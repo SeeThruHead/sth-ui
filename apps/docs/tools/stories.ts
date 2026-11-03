@@ -27,7 +27,12 @@ const renderOf = (story: string): string | undefined => {
     .replace(/,\s*\{\s*centered: true\s*\}(\s*)\)$/, "$1)")
 }
 
-const mentions = (text: string, name: string): boolean => new RegExp(`\\b${name}\\b`).test(text)
+const withoutStrings = (text: string): string =>
+  text
+    .replace(/"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'/g, '""')
+    .replace(/`[^`]*`/g, (template) => [...template.matchAll(/\$\{([^}]*)\}/g)].map((found) => found[1]).join(" "))
+
+const mentions = (text: string, name: string): boolean => new RegExp(`\\b${name}\\b`).test(withoutStrings(text))
 
 const helpersFor = (code: string, helpers: ReadonlyArray<Declaration>): ReadonlyArray<Declaration> => {
   const grow = (found: ReadonlyArray<Declaration>): ReadonlyArray<Declaration> => {

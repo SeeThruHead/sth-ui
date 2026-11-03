@@ -14,6 +14,8 @@ import { Badge } from "./components/Badge/Badge.ts"
 import type { BadgeConfig } from "./components/Badge/Badge.ts"
 import { Box } from "./components/Box/Box.ts"
 import type { BoxConfig } from "./components/Box/Box.ts"
+import { Burger } from "./components/Burger/Burger.ts"
+import type { BurgerConfig } from "./components/Burger/Burger.ts"
 import { Button } from "./components/Button/Button.ts"
 import type { ButtonConfig } from "./components/Button/Button.ts"
 import { ButtonGroup, ButtonGroupSection } from "./components/Button/ButtonGroup.ts"
@@ -82,6 +84,7 @@ export type Components = {
   readonly AvatarGroup?: AvatarGroupConfig
   readonly Badge?: BadgeConfig
   readonly Box?: BoxConfig
+  readonly Burger?: BurgerConfig
   readonly Button?: ButtonConfig
   readonly ButtonGroup?: ButtonGroupConfig
   readonly ButtonGroupSection?: ButtonGroupSectionConfig
@@ -131,6 +134,7 @@ export const createUi = (config: UiConfig = {}) => {
     AvatarGroup: AvatarGroup(components),
     Badge: Badge(components),
     Box: Box(components),
+    Burger: Burger(components),
     Button: Button(components),
     ButtonGroup: ButtonGroup(components),
     ButtonGroupSection: ButtonGroupSection(components),

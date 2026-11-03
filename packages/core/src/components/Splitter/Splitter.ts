@@ -8,8 +8,7 @@ import type { Child } from "../../content.ts"
 import { magnitude, resolvePanel, working } from "../../hooks/splitter.ts"
 import type { Frame, KeyMove, PaneSize } from "../../hooks/splitter.ts"
 import type { ComponentConfig, StylesApiProps, Sx } from "../../styles/StylesApi.ts"
-import { colorValue, isAccentName } from "../../theme/accent.ts"
-import { filledColors } from "../../theme/accents.ts"
+import { themeColor } from "../../theme/accent.ts"
 import { palette } from "../../theme/palette.stylex.ts"
 import { accent, colors } from "../../theme/tokens.stylex.ts"
 import { frameOf, isDragging, Message, Orientation } from "./model.ts"
@@ -208,8 +207,6 @@ const keyMove = (model: Model, key: string): Option.Option<KeyMove> =>
     model.dir === "rtl" && key.startsWith("Arrow") ? flipped[move] : move
   )
 
-const handleColorOf = (color: string): string => (isAccentName(color) ? filledColors[color] : colorValue(color))
-
 export const Splitter =
   (config: { readonly Splitter?: SplitterConfig }) =>
   <M>(h: HtmlBuilder<M>, input: SplitterProps<M>): Html => {
@@ -284,7 +281,7 @@ export const Splitter =
           vertical && styles.vertical,
           setDefinedVars(
             [splitterVars.lineSize, mapDefined(props.lineSize, sizeValue)],
-            [splitterVars.handleColor, mapDefined(props.handleColor, handleColorOf)]
+            [splitterVars.handleColor, mapDefined(props.handleColor, themeColor)]
           )
         ),
         h.Id(model.id),

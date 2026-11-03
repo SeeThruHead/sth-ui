@@ -1,6 +1,6 @@
 import { Option, Predicate } from "effect"
 import type { Sx } from "../styles/StylesApi.ts"
-import { accents } from "./accents.ts"
+import { accents, filledColors } from "./accents.ts"
 import type { AccentName } from "./accents.ts"
 import { palette } from "./palette.stylex.ts"
 
@@ -26,3 +26,5 @@ export const accentStyle = (color: string | undefined, custom: (value: string) =
 
   return isAccentName(name) ? [accents[name]] : [custom(color)]
 }
+
+export const themeColor = (color: string): string => (isAccentName(color) ? filledColors[color] : colorValue(color))
