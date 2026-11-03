@@ -9,6 +9,18 @@ const config: Config = {
   onBrokenLinks: "throw",
   markdown: { hooks: { onBrokenMarkdownLinks: "throw" } },
   clientModules: ["./src/fonts.ts"],
+  themes: [
+    [
+      "@easyops-cn/docusaurus-search-local",
+      {
+        hashed: true,
+        indexBlog: false,
+        docsRouteBasePath: "/",
+        searchBarShortcutHint: true,
+        highlightSearchTermsOnTargetPage: false
+      }
+    ]
+  ],
   i18n: { defaultLocale: "en", locales: ["en"] },
   presets: [
     [
@@ -21,16 +33,13 @@ const config: Config = {
     ]
   ],
   themeConfig: {
-    colorMode: { defaultMode: "light", respectPrefersColorScheme: true },
+    colorMode: { defaultMode: "light", respectPrefersColorScheme: false },
     navbar: {
       title: "sth-ui",
       logo: { alt: "", src: "img/logo.svg" },
       items: [
-        { to: "/", label: "Getting started", position: "left", activeBaseRegex: "^/$" },
-        { to: "/theming/theme", label: "Theming", position: "left" },
-        { to: "/styling/styles-api", label: "Styling", position: "left" },
-        { to: "/buttons/button", label: "Components", position: "left" },
-        { href: "pathname:///storybook/index.html", label: "Storybook", position: "right" }
+        { href: "pathname:///storybook/index.html", label: "Storybook", position: "left" },
+        { type: "search", position: "right" }
       ]
     },
     docs: { sidebar: { hideable: false, autoCollapseCategories: false } },

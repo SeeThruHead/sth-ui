@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react"
 import useBaseUrl from "@docusaurus/useBaseUrl"
+import { useColorMode } from "@docusaurus/theme-common"
 import styles from "./Site.module.css"
 
 type Choice = { readonly label: string; readonly options: ReadonlyArray<string> }
@@ -44,10 +45,14 @@ const fitHeight = (frame: HTMLIFrameElement, body: HTMLElement) => {
   frame.style.height = `${Math.max(body.scrollHeight, 80)}px`
 }
 
+const observes = (view: Window | null): view is Window & typeof globalThis => view !== null && "ResizeObserver" in view
+
 const followContent = (frame: HTMLIFrameElement): (() => void) => {
   const body = frame.contentDocument?.body
+  const view = frame.contentWindow
   if (body === undefined || body === null) return () => undefined
-  const observer = new ResizeObserver(() => fitHeight(frame, body))
+  if (!observes(view)) return () => undefined
+  const observer = new view.ResizeObserver(() => view.requestAnimationFrame(() => fitHeight(frame, body)))
   observer.observe(body)
 
   return () => observer.disconnect()
@@ -63,11 +68,12 @@ export const Example = ({
   readonly height?: number
 }) => {
   const [theme, setTheme] = useState("Mantine")
-  const [scheme, setScheme] = useState("light")
+  const { colorMode } = useColorMode()
+  const [scheme, setScheme] = useState<string>(colorMode)
   const [width, setWidth] = useState("desktop")
   const frame = useRef<HTMLIFrameElement>(null)
   const base = useBaseUrl("/storybook/iframe.html")
-  const source = `${base}?id=${story}&viewMode=story&globals=theme:${theme};scheme:${scheme}`
+  const source = `${base}?id=${story}&viewMode=story&embed=true&globals=theme:${theme};scheme:${scheme}`
 
   const stop = useRef<() => void>(() => undefined)
   const loaded = useCallback(() => {
@@ -77,6 +83,7 @@ export const Example = ({
   }, [height])
 
   useEffect(() => () => stop.current(), [])
+  useEffect(() => setScheme(colorMode), [colorMode])
 
   return (
     <figure className={styles.example}>
