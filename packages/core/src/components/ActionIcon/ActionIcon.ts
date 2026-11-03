@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import type { Html, HtmlBuilder } from "foldkit/html"
 import type { Child } from "../../content.ts"
 import { shared } from "../../styles/shared.ts"
-import { setDefinedVars, stylesApi, withDefaults } from "../../styles/StylesApi.ts"
+import { setVars, stylesApi, withDefaults } from "../../styles/StylesApi.ts"
 import type { ComponentConfig, StylesApiProps } from "../../styles/StylesApi.ts"
 import { accentStyle } from "../../theme/accent.ts"
 import { customAccent } from "../../theme/customAccent.ts"
@@ -113,9 +113,9 @@ const isActionIconSize = (size: string): size is ActionIconSize => Object.hasOwn
 
 const sizeStyle = (size: ActionIconOptions["size"]) => {
   if (size === undefined) return null
-  if (Predicate.isNumber(size)) return setDefinedVars([actionIconVars.size, rem(size)])
+  if (Predicate.isNumber(size)) return setVars([actionIconVars.size, rem(size)])
 
-  return isActionIconSize(size) ? sizes[size] : setDefinedVars([actionIconVars.size, size])
+  return isActionIconSize(size) ? sizes[size] : setVars([actionIconVars.size, size])
 }
 
 export const ActionIcon = (config: { readonly ActionIcon?: ActionIconConfig; readonly Loader?: LoaderConfig }) => {

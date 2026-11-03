@@ -1,4 +1,4 @@
-import { everyPoint, sizeValue, spacing } from "../../styles/styleProps.ts"
+import { everyPoint, points, sizeValue, spacing } from "../../styles/styleProps.ts"
 import type { Breakpoint, Point, Responsive, StyleValue } from "../../styles/styleProps.ts"
 import { shellVars } from "./AppShell.stylex.ts"
 import { shellNames } from "./names.ts"
@@ -46,8 +46,6 @@ type Side = {
 }
 
 type Edge = { readonly height: string; readonly offset: string }
-
-const points: ReadonlyArray<Point> = ["base", "xs", "sm", "md", "lg", "xl"]
 
 const at = <Value>(value: Responsive<Value>, point: Point): Value | undefined =>
   everyPoint(value).find(([found]) => found === point)?.[1]

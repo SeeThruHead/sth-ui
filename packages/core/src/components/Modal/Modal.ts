@@ -6,7 +6,7 @@ import { rem } from "../../theme/units.ts"
 import { modalVars } from "./Modal.stylex.ts"
 import type { ModalBaseConfig, ModalBaseOptions, ModalBasePart, ModalBaseProps } from "./ModalBase.ts"
 import { radiusValue, sizeValue } from "../../styles/styleProps.ts"
-import { mapDefined, setDefinedVars, stylesApi, withDefaults } from "../../styles/StylesApi.ts"
+import { mapDefined, setDefinedVars, setVars, stylesApi, withDefaults } from "../../styles/StylesApi.ts"
 import { modalBase } from "./ModalBase.ts"
 
 export { Message, Model, OutMessage, bodyId, close, init, open, titleId, update } from "./ModalBase.ts"
@@ -62,9 +62,9 @@ const isModalSize = (size: string): size is ModalSize => Object.hasOwn(sizes, si
 
 const sizeStyle = (size: ModalOptions["size"]) => {
   if (size === undefined) return null
-  if (Predicate.isNumber(size)) return setDefinedVars([modalVars.size, rem(size)])
+  if (Predicate.isNumber(size)) return setVars([modalVars.size, rem(size)])
 
-  return isModalSize(size) ? sizes[size] : setDefinedVars([modalVars.size, size])
+  return isModalSize(size) ? sizes[size] : setVars([modalVars.size, size])
 }
 
 export const Modal = (config: ModalBaseConfig & { readonly Modal?: ModalConfig }) => {

@@ -7,7 +7,7 @@ import type { ModalBaseConfig, ModalBaseOptions, ModalBasePart, ModalBaseProps }
 import type { TransitionName } from "../Transition/Transition.ts"
 import { drawerVars } from "./Drawer.stylex.ts"
 import { radiusValue, sizeValue } from "../../styles/styleProps.ts"
-import { mapDefined, setDefinedVars, stylesApi, withDefaults } from "../../styles/StylesApi.ts"
+import { mapDefined, setDefinedVars, setVars, stylesApi, withDefaults } from "../../styles/StylesApi.ts"
 import { modalBase } from "../Modal/ModalBase.ts"
 
 export { Message, Model, OutMessage, bodyId, close, init, open, titleId, update } from "../Modal/ModalBase.ts"
@@ -75,9 +75,9 @@ const isDrawerSize = (size: string): size is DrawerSize => Object.hasOwn(sizes, 
 
 const sizeStyle = (size: DrawerOptions["size"]) => {
   if (size === undefined) return null
-  if (Predicate.isNumber(size)) return setDefinedVars([drawerVars.size, rem(size)])
+  if (Predicate.isNumber(size)) return setVars([drawerVars.size, rem(size)])
 
-  return isDrawerSize(size) ? sizes[size] : setDefinedVars([drawerVars.size, size])
+  return isDrawerSize(size) ? sizes[size] : setVars([drawerVars.size, size])
 }
 
 export const Drawer = (config: ModalBaseConfig & { readonly Drawer?: DrawerConfig }) => {

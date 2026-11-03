@@ -143,7 +143,7 @@ export type Point = "base" | Breakpoint
 
 const isResponsive = <Value>(value: Responsive<Value>): value is ResponsiveValue<Value> => Predicate.isObject(value)
 
-const points: ReadonlyArray<Point> = ["base", ...breakpointNames]
+export const points: ReadonlyArray<Point> = ["base", ...breakpointNames]
 
 export const cascade = <Value>(value: ResponsiveValue<Value>): ReadonlyArray<readonly [Point, Value]> =>
   points.reduce<ReadonlyArray<readonly [Point, Value]>>((found, point) => {
