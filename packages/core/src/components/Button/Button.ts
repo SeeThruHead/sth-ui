@@ -128,7 +128,7 @@ const styles = stylex.create({
   loader: { position: "absolute", left: "50%", top: "50%", transform: "translate(-50%, calc(-50% + 1px))" }
 })
 
-const variants = stylex.create({
+export const variants = stylex.create({
   filled: {
     backgroundColor: { default: accent.filled, ":hover": accent.filledHover },
     color: colors.white
@@ -176,7 +176,7 @@ export const sizes = stylex.create({
   "compact-xl": { [buttonVars.height]: "40px", [buttonVars.paddingX]: "14px", [buttonVars.fontSize]: fontSize.xl }
 })
 
-const radii = stylex.create({
+export const radii = stylex.create({
   xs: { [buttonVars.radius]: radius.xs },
   sm: { [buttonVars.radius]: radius.sm },
   md: { [buttonVars.radius]: radius.md },

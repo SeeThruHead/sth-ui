@@ -89,10 +89,10 @@ const sectionVariants = stylex.create({
   }
 })
 
-const borderWidthOf = (width: number | string | undefined): string | undefined =>
+export const borderWidthOf = (width: number | string | undefined): string | undefined =>
   typeof width === "number" ? rem(width) : width
 
-const positionOf = (index: number, count: number): GroupPosition => {
+export const positionOf = (index: number, count: number): GroupPosition => {
   if (count === 1) return "only"
   if (index === 0) return "first"
 
