@@ -12,7 +12,7 @@ export default defineConfig({
     browser: {
       enabled: true,
       headless: true,
-      provider: playwright({}),
+      provider: playwright({ launchOptions: { channel: "chrome", chromiumSandbox: true } }),
       instances: [{ browser: "chromium" as const }],
       connectTimeout: 60_000
     },

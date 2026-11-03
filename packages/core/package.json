@@ -16,7 +16,7 @@
     "test:components": "bun --bun vitest run --config vitest.components.config.ts",
     "storybook": "storybook dev --port 6120 --no-open",
     "storybook:build": "storybook build --output-dir dist/storybook",
-    "browsers:install": "playwright install --with-deps chromium"
+    "browsers:install": "playwright install --with-deps chrome"
   },
   "dependencies": {
     "@foldkit/ui": "0.170.0",

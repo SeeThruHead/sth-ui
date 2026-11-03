@@ -17,7 +17,10 @@ differ only by theme. Built on `@foldkit/ui`'s accessible primitives where one e
   project's typecheck, lint, format check and tests (100% coverage). On the Mac run one project at a time, always
   with `--concurrency 1`, and leave the full docs build (`docs:check`) to CI: together with the browser tests it
   overloads the Mac Shane is using.
-- If the component tests stop with "Failed to connect to the browser session", headless Chromium is stuck on
+- Browser tests run in the installed Google Chrome with its sandbox on (`channel: "chrome"`,
+  `chromiumSandbox: true`), never Playwright's bundled Chromium; CI installs it with `playwright install chrome` and
+  runs them in their own step.
+- If the component tests stop with "Failed to connect to the browser session", headless Chrome is stuck on
   macOS's pasteboard service, not on a test: `killall pboard` (launchd restarts it) and run again.
 - Storybook: `bun run storybook` in `packages/core` (port 6120).
 - Docs: `bun run start` in `apps/docs` (port 3220) builds Storybook, props and status pages, then serves the site.

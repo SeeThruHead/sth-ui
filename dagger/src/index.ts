@@ -1,5 +1,9 @@
 import { dag, Directory, object, func } from "@dagger.io/dagger"
 
+const chromeSandboxNeedsNamespacesSeccompBlocks = { insecureRootCapabilities: true }
+
+const browserTasks = ["core:test-components"]
+
 @object()
 export class SthUiCi {
   @func()
@@ -24,7 +28,15 @@ export class SthUiCi {
         "-c",
         "for app in apps/* packages/*; do if grep -q '\"browsers:install\"' $app/package.json; then (cd $app && bun run browsers:install); fi; done"
       ])
-      .withExec(["bun", "run", "moon", "run", ":check", "--concurrency", "4"])
+      .withExec(["chown", "-R", "bun:bun", "/repo"])
+      .withUser("bun")
+      .withExec(["git", "config", "--global", "--add", "safe.directory", "/repo"])
+      .withExec(["bun", "run", "moon", "run", ":typecheck", ":lint", ":format", ":build", "--concurrency", "4"])
+      .withExec(["bun", "run", "moon", "run", "core:test-logic", "lint:test", "testing:test", "--concurrency", "4"])
+      .withExec(
+        ["bun", "run", "moon", "run", ...browserTasks, "--concurrency", "1"],
+        chromeSandboxNeedsNamespacesSeccompBlocks
+      )
       .stdout()
   }
 }
