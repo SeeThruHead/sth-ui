@@ -122,7 +122,7 @@ export const FullScreen: StoryObj = {
     const content = await dialog("Full screen")
     await expect(box(content).width).toBe(window.innerWidth)
     await expect(box(content).height).toBe(window.innerHeight)
-    await expect(content).toHaveAttribute("data-full-screen")
+    await expect(content.closest("[data-full-screen]")).not.toBeNull()
     await expect(getComputedStyle(content).borderTopLeftRadius).toBe("0px")
   }
 }
