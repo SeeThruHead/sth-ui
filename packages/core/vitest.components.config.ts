@@ -20,7 +20,14 @@ export default defineConfig({
       enabled: true,
       provider: "istanbul",
       include: ["src/components/**", "src/styles/**", "src/theme/**", "src/Ui.ts"],
-      exclude: ["**/*.stories.ts", "**/*.test.ts", "**/*.stylex.ts", "**/model.ts", "src/styles/stylexClass.ts"],
+      exclude: [
+        "**/*.stories.ts",
+        "**/*.test.ts",
+        "**/*.stylex.ts",
+        "**/model.ts",
+        "**/initials.ts",
+        "src/styles/stylexClass.ts"
+      ],
       reporter: ["text-summary", "text", "json"],
       reportsDirectory: "coverage/components",
       thresholds: { lines: 100, branches: 100, functions: 100, statements: 100 }
