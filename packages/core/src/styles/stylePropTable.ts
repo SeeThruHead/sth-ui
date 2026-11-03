@@ -61,6 +61,16 @@ export const responsiveTable = {
   flex: ["identity", "flex"]
 } satisfies { readonly [name: string]: readonly [StylePropKind, string] }
 
+export const flexTable = {
+  fxGap: ["spacing", "gap"],
+  fxRowGap: ["spacing", "rowGap"],
+  fxColumnGap: ["spacing", "columnGap"],
+  fxAlign: ["identity", "alignItems"],
+  fxJustify: ["identity", "justifyContent"],
+  fxWrap: ["identity", "flexWrap"],
+  fxDirection: ["identity", "flexDirection"]
+} satisfies { readonly [name: string]: readonly [StylePropKind, string] }
+
 export const inlineTable = {
   bd: ["border", "border"],
   bg: ["color", "background"]

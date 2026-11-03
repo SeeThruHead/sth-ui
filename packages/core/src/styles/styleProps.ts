@@ -5,7 +5,7 @@ import type { AccentName } from "../theme/accents.ts"
 import { colors, font, fontSize, heading, lineHeight, radius, shadow, space } from "../theme/tokens.stylex.ts"
 import { rem } from "../theme/units.ts"
 import { stylePropRules } from "./stylePropRules.ts"
-import { breakpointNames, inlineTable, responsiveTable } from "./stylePropTable.ts"
+import { breakpointNames, flexTable, inlineTable, responsiveTable } from "./stylePropTable.ts"
 import type { StylePropKind } from "./stylePropTable.ts"
 import { stylePropVars } from "./stylePropVars.stylex.ts"
 import { setStyle, setVars } from "./inline.ts"
@@ -157,8 +157,12 @@ const isResponsiveName = (name: string): name is ResponsiveName => Object.hasOwn
 
 const isInlineName = (name: string): name is InlineName => Object.hasOwn(inlineTable, name)
 
-const responsiveStyles = (name: ResponsiveName, value: Responsive<StyleValue>): ReadonlyArray<Sx> => {
-  const [kind, property] = responsiveTable[name]
+type FlexName = keyof typeof flexTable
+
+const ruleTable = { ...responsiveTable, ...flexTable }
+
+const responsiveStyles = (name: ResponsiveName | FlexName, value: Responsive<StyleValue>): ReadonlyArray<Sx> => {
+  const [kind, property] = ruleTable[name]
   const resolve = resolvers[kind]
   if (!isResponsive(value)) return [setStyle([property, resolve(value)])]
 
@@ -178,6 +182,33 @@ const inlineStyles = (name: InlineName, value: StyleValue): ReadonlyArray<Sx> =>
 
   return [setStyle([property, resolvers[kind](value)])]
 }
+
+export type FlexProps = {
+  readonly gap?: Responsive<StyleValue>
+  readonly rowGap?: Responsive<StyleValue>
+  readonly columnGap?: Responsive<StyleValue>
+  readonly align?: Responsive<string>
+  readonly justify?: Responsive<string>
+  readonly wrap?: Responsive<string>
+  readonly direction?: Responsive<string>
+}
+
+const flexNames: { readonly [Name in keyof FlexProps]-?: FlexName } = {
+  gap: "fxGap",
+  rowGap: "fxRowGap",
+  columnGap: "fxColumnGap",
+  align: "fxAlign",
+  justify: "fxJustify",
+  wrap: "fxWrap",
+  direction: "fxDirection"
+}
+
+const isFlexProp = (name: string): name is keyof FlexProps => Object.hasOwn(flexNames, name)
+
+export const flexStyles = (props: FlexProps): ReadonlyArray<Sx> =>
+  Object.entries(props).flatMap(([name, value]: readonly [string, Responsive<StyleValue>]) =>
+    isFlexProp(name) ? responsiveStyles(flexNames[name], value) : []
+  )
 
 export const everyPoint = <Value>(value: Responsive<Value>): ReadonlyArray<readonly [Point, Value]> =>
   cascade(isResponsive(value) ? value : { base: value })

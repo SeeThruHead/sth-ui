@@ -1,6 +1,6 @@
-import { breakpointNames, responsiveTable } from "../src/styles/stylePropTable.ts"
+import { breakpointNames, flexTable, responsiveTable } from "../src/styles/stylePropTable.ts"
 
-const props = Object.entries(responsiveTable)
+const props = Object.entries({ ...responsiveTable, ...flexTable })
 
 const varsFile = [
   'import * as stylex from "@stylexjs/stylex"',

@@ -482,5 +482,75 @@ export const stylePropRules = stylex.create({
       [breakpoints.lg]: stylePropVars.flex_lg,
       [breakpoints.xl]: stylePropVars.flex_xl
     }
+  },
+  fxGap: {
+    gap: {
+      default: stylePropVars.fxGap_base,
+      [breakpoints.xs]: stylePropVars.fxGap_xs,
+      [breakpoints.sm]: stylePropVars.fxGap_sm,
+      [breakpoints.md]: stylePropVars.fxGap_md,
+      [breakpoints.lg]: stylePropVars.fxGap_lg,
+      [breakpoints.xl]: stylePropVars.fxGap_xl
+    }
+  },
+  fxRowGap: {
+    rowGap: {
+      default: stylePropVars.fxRowGap_base,
+      [breakpoints.xs]: stylePropVars.fxRowGap_xs,
+      [breakpoints.sm]: stylePropVars.fxRowGap_sm,
+      [breakpoints.md]: stylePropVars.fxRowGap_md,
+      [breakpoints.lg]: stylePropVars.fxRowGap_lg,
+      [breakpoints.xl]: stylePropVars.fxRowGap_xl
+    }
+  },
+  fxColumnGap: {
+    columnGap: {
+      default: stylePropVars.fxColumnGap_base,
+      [breakpoints.xs]: stylePropVars.fxColumnGap_xs,
+      [breakpoints.sm]: stylePropVars.fxColumnGap_sm,
+      [breakpoints.md]: stylePropVars.fxColumnGap_md,
+      [breakpoints.lg]: stylePropVars.fxColumnGap_lg,
+      [breakpoints.xl]: stylePropVars.fxColumnGap_xl
+    }
+  },
+  fxAlign: {
+    alignItems: {
+      default: stylePropVars.fxAlign_base,
+      [breakpoints.xs]: stylePropVars.fxAlign_xs,
+      [breakpoints.sm]: stylePropVars.fxAlign_sm,
+      [breakpoints.md]: stylePropVars.fxAlign_md,
+      [breakpoints.lg]: stylePropVars.fxAlign_lg,
+      [breakpoints.xl]: stylePropVars.fxAlign_xl
+    }
+  },
+  fxJustify: {
+    justifyContent: {
+      default: stylePropVars.fxJustify_base,
+      [breakpoints.xs]: stylePropVars.fxJustify_xs,
+      [breakpoints.sm]: stylePropVars.fxJustify_sm,
+      [breakpoints.md]: stylePropVars.fxJustify_md,
+      [breakpoints.lg]: stylePropVars.fxJustify_lg,
+      [breakpoints.xl]: stylePropVars.fxJustify_xl
+    }
+  },
+  fxWrap: {
+    flexWrap: {
+      default: stylePropVars.fxWrap_base,
+      [breakpoints.xs]: stylePropVars.fxWrap_xs,
+      [breakpoints.sm]: stylePropVars.fxWrap_sm,
+      [breakpoints.md]: stylePropVars.fxWrap_md,
+      [breakpoints.lg]: stylePropVars.fxWrap_lg,
+      [breakpoints.xl]: stylePropVars.fxWrap_xl
+    }
+  },
+  fxDirection: {
+    flexDirection: {
+      default: stylePropVars.fxDirection_base,
+      [breakpoints.xs]: stylePropVars.fxDirection_xs,
+      [breakpoints.sm]: stylePropVars.fxDirection_sm,
+      [breakpoints.md]: stylePropVars.fxDirection_md,
+      [breakpoints.lg]: stylePropVars.fxDirection_lg,
+      [breakpoints.xl]: stylePropVars.fxDirection_xl
+    }
   }
 })
