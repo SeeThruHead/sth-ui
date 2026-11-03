@@ -1,14 +1,35 @@
 ---
 title: Overlay
-generated: true
 ---
 
+import { Example } from "@site/src/components/Example"
+import { Props } from "@site/src/components/Props"
 import { Status } from "@site/src/components/Status"
 
 # Overlay
 
-Overlays parent element with div element with any color and opacity.
+A tinted layer over its positioned parent, or the whole window with `fixed`. Modal, Drawer and LoadingOverlay
+use it as their backdrop.
 
-<Status status="planned" ticket="su-cibt" />
+<Status status="built" ticket="su-cibt" />
 
-Not implemented yet. This page fills in with live examples, props and theming once the component is built.
+<Example story="overlays-overlay--usage" caption="Default, a white tint, a gradient, and a blur" />
+
+## Colour, gradient and blur
+
+`color` (any CSS colour or theme colour) and `backgroundOpacity` (default 0.6) make the tint; `gradient` replaces
+it with a CSS gradient. `blur` blurs what is behind it. `radius` rounds it to match a card, and `zIndex`
+defaults to the theme's modal layer.
+
+## Content
+
+`center` centres its children, for a call to action over a card.
+
+<Example story="overlays-overlay--centered-content" caption="A centred button over a card" />
+
+`fixed` covers the window instead of its parent, and `onClick` takes a Message, which is how a modal closes when
+you click its backdrop.
+
+## Props
+
+<Props file="components/Overlay/Overlay.ts" />
