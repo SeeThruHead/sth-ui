@@ -172,4 +172,38 @@ const orange = stylex.createTheme(accent, {
 
 export const accents = { dark, gray, red, pink, grape, violet, indigo, blue, cyan, teal, green, lime, yellow, orange }
 
+export const filledColors: { readonly [Name in keyof typeof accents]: string } = {
+  dark: `light-dark(${palette.dark6}, ${palette.dark8})`,
+  gray: `light-dark(${palette.gray6}, ${palette.gray8})`,
+  red: `light-dark(${palette.red6}, ${palette.red8})`,
+  pink: `light-dark(${palette.pink6}, ${palette.pink8})`,
+  grape: `light-dark(${palette.grape6}, ${palette.grape8})`,
+  violet: `light-dark(${palette.violet6}, ${palette.violet8})`,
+  indigo: `light-dark(${palette.indigo6}, ${palette.indigo8})`,
+  blue: `light-dark(${palette.blue6}, ${palette.blue8})`,
+  cyan: `light-dark(${palette.cyan6}, ${palette.cyan8})`,
+  teal: `light-dark(${palette.teal6}, ${palette.teal8})`,
+  green: `light-dark(${palette.green6}, ${palette.green8})`,
+  lime: `light-dark(${palette.lime6}, ${palette.lime8})`,
+  yellow: `light-dark(${palette.yellow6}, ${palette.yellow8})`,
+  orange: `light-dark(${palette.orange6}, ${palette.orange8})`
+}
+
+export const textColors: { readonly [Name in keyof typeof accents]: string } = {
+  dark: `light-dark(${palette.dark6}, ${palette.dark4})`,
+  gray: `light-dark(${palette.gray6}, ${palette.gray4})`,
+  red: `light-dark(${palette.red6}, ${palette.red4})`,
+  pink: `light-dark(${palette.pink6}, ${palette.pink4})`,
+  grape: `light-dark(${palette.grape6}, ${palette.grape4})`,
+  violet: `light-dark(${palette.violet6}, ${palette.violet4})`,
+  indigo: `light-dark(${palette.indigo6}, ${palette.indigo4})`,
+  blue: `light-dark(${palette.blue6}, ${palette.blue4})`,
+  cyan: `light-dark(${palette.cyan6}, ${palette.cyan4})`,
+  teal: `light-dark(${palette.teal6}, ${palette.teal4})`,
+  green: `light-dark(${palette.green6}, ${palette.green4})`,
+  lime: `light-dark(${palette.lime6}, ${palette.lime4})`,
+  yellow: `light-dark(${palette.yellow6}, ${palette.yellow4})`,
+  orange: `light-dark(${palette.orange6}, ${palette.orange4})`
+}
+
 export type AccentName = keyof typeof accents

@@ -4,13 +4,7 @@ import { playwright } from "@vitest/browser-playwright"
 import { defineConfig } from "vitest/config"
 
 export default defineConfig({
-  plugins: [
-    stylex({
-      devMode: "full",
-      enableMediaQueryOrder: false
-    }),
-    storybookTest({ configDir: ".storybook" })
-  ],
+  plugins: [stylex({ devMode: "full", enableMediaQueryOrder: false }), storybookTest({ configDir: ".storybook" })],
   test: {
     name: "core-components",
     testTimeout: 20_000,

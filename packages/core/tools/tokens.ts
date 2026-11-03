@@ -30,6 +30,14 @@ const accentsFile = [
   ...colours.map(accentTheme),
   `export const accents = { ${colours.map(([name]) => name).join(", ")} }`,
   "",
+  "export const filledColors: { readonly [Name in keyof typeof accents]: string } = {",
+  ...colours.map(([name]) => `  ${name}: \`light-dark(\${palette.${name}6}, \${palette.${name}8})\`,`),
+  "}",
+  "",
+  "export const textColors: { readonly [Name in keyof typeof accents]: string } = {",
+  ...colours.map(([name]) => `  ${name}: \`light-dark(\${palette.${name}6}, \${palette.${name}4})\`,`),
+  "}",
+  "",
   "export type AccentName = keyof typeof accents",
   ""
 ].join("\n")

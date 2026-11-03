@@ -1,0 +1,180 @@
+import { Option, Predicate } from "effect"
+import { isAccentName, shadeValue } from "../theme/accent.ts"
+import { filledColors, textColors } from "../theme/accents.ts"
+import type { AccentName } from "../theme/accents.ts"
+import { colors, font, fontSize, heading, lineHeight, radius, space } from "../theme/tokens.stylex.ts"
+import { rem } from "../theme/units.ts"
+import { stylePropRules } from "./stylePropRules.ts"
+import { breakpointNames, inlineTable, responsiveTable } from "./stylePropTable.ts"
+import type { StylePropKind } from "./stylePropTable.ts"
+import { stylePropVars } from "./stylePropVars.stylex.ts"
+import { setStyle, setVars } from "./inline.ts"
+import type { Sx } from "./inline.ts"
+
+export type Breakpoint = (typeof breakpointNames)[number]
+
+export type StyleValue = string | number
+
+export type ResponsiveValue<Value> = { readonly base?: Value } & { readonly [Point in Breakpoint]?: Value }
+
+export type Responsive<Value> = Value | ResponsiveValue<Value>
+
+type ResponsiveName = keyof typeof responsiveTable
+
+type InlineName = keyof typeof inlineTable
+
+export type StyleProps = { readonly [Name in ResponsiveName]?: Responsive<StyleValue> } & {
+  readonly [Name in InlineName]?: StyleValue
+}
+
+const sizeScale = (group: {
+  readonly xs: string
+  readonly sm: string
+  readonly md: string
+  readonly lg: string
+  readonly xl: string
+}): { readonly [key: string]: string } => ({ xs: group.xs, sm: group.sm, md: group.md, lg: group.lg, xl: group.xl })
+
+const spaceScale = sizeScale(space)
+
+const radiusScale = sizeScale(radius)
+
+const fontSizeScale = sizeScale(fontSize)
+
+const lineHeightScale = sizeScale(lineHeight)
+
+const named = (scale: { readonly [key: string]: string }, value: string): Option.Option<string> =>
+  Option.fromNullishOr(Object.hasOwn(scale, value) ? scale[value] : undefined)
+
+const spacing = (value: StyleValue): string => {
+  if (Predicate.isNumber(value)) return rem(value)
+  const negative = value.startsWith("-")
+
+  return Option.match(named(spaceScale, value.replace("-", "")), {
+    onNone: () => value,
+    onSome: (token) => (negative ? `calc(${token} * -1)` : token)
+  })
+}
+
+const size = (value: StyleValue): string => (Predicate.isNumber(value) ? rem(value) : value)
+
+const fromScale = (scale: { readonly [key: string]: string }) => (value: StyleValue) =>
+  Predicate.isNumber(value) ? rem(value) : Option.getOrElse(named(scale, value), () => value)
+
+const headingSizes: { readonly [key: string]: string } = {
+  h1: heading.h1Size,
+  h2: heading.h2Size,
+  h3: heading.h3Size,
+  h4: heading.h4Size,
+  h5: heading.h5Size,
+  h6: heading.h6Size
+}
+
+const headingLines: { readonly [key: string]: string } = {
+  h1: heading.h1Line,
+  h2: heading.h2Line,
+  h3: heading.h3Line,
+  h4: heading.h4Line,
+  h5: heading.h5Line,
+  h6: heading.h6Line
+}
+
+const families: { readonly [key: string]: string } = {
+  text: font.body,
+  mono: font.mono,
+  monospace: font.mono,
+  heading: font.headings,
+  headings: font.headings
+}
+
+const namedColors: { readonly [key: string]: string } = {
+  dimmed: colors.dimmed,
+  bright: colors.bright,
+  white: colors.white,
+  black: colors.black
+}
+
+const color = (value: string, themed: { readonly [Name in AccentName]: string }): string => {
+  const special = named(namedColors, value)
+  if (Option.isSome(special)) return special.value
+  if (isAccentName(value)) return themed[value]
+
+  return Option.getOrElse(shadeValue(value), () => value)
+}
+
+const border = (value: StyleValue): string => {
+  if (Predicate.isNumber(value)) return `${rem(value)} solid`
+  const words = value.split(" ").filter((word) => word.length > 0)
+  const paint = words.slice(2).join(" ")
+
+  return [...words.slice(0, 2), ...(paint === "" ? [] : [color(paint, filledColors)])].join(" ")
+}
+
+const resolvers: { readonly [Kind in StylePropKind]: (value: StyleValue) => string } = {
+  spacing,
+  size,
+  radius: fromScale(radiusScale),
+  fontSize: (value) =>
+    Predicate.isNumber(value)
+      ? rem(value)
+      : Option.getOrElse(
+          Option.orElse(named(fontSizeScale, value), () => named(headingSizes, value)),
+          () => value
+        ),
+  lineHeight: (value) =>
+    Option.getOrElse(
+      Option.orElse(named(lineHeightScale, String(value)), () => named(headingLines, String(value))),
+      () => String(value)
+    ),
+  fontFamily: (value) => Option.getOrElse(named(families, String(value)), () => String(value)),
+  color: (value) => color(String(value), filledColors),
+  textColor: (value) => color(String(value), textColors),
+  identity: String,
+  border
+}
+
+const isResponsive = (value: Responsive<StyleValue>): value is ResponsiveValue<StyleValue> => Predicate.isObject(value)
+
+const points: ReadonlyArray<"base" | Breakpoint> = ["base", ...breakpointNames]
+
+const cascade = (value: ResponsiveValue<StyleValue>): ReadonlyArray<readonly ["base" | Breakpoint, StyleValue]> =>
+  points.reduce<ReadonlyArray<readonly ["base" | Breakpoint, StyleValue]>>((found, point) => {
+    const own = value[point]
+    const previous = found.at(-1)?.[1]
+    const chosen = own ?? previous
+    return chosen === undefined ? found : [...found, [point, chosen]]
+  }, [])
+
+const isResponsiveName = (name: string): name is ResponsiveName => Object.hasOwn(responsiveTable, name)
+
+const isInlineName = (name: string): name is InlineName => Object.hasOwn(inlineTable, name)
+
+const responsiveStyles = (name: ResponsiveName, value: Responsive<StyleValue>): ReadonlyArray<Sx> => {
+  const [kind, property] = responsiveTable[name]
+  const resolve = resolvers[kind]
+  if (!isResponsive(value)) return [setStyle([property, resolve(value)])]
+
+  return [
+    stylePropRules[name],
+    setVars(
+      ...cascade(value).map(([point, chosen]): readonly [string, string] => [
+        stylePropVars[`${name}_${point}`],
+        resolve(chosen)
+      ])
+    )
+  ]
+}
+
+const inlineStyles = (name: InlineName, value: StyleValue): ReadonlyArray<Sx> => {
+  const [kind, property] = inlineTable[name]
+
+  return [setStyle([property, resolvers[kind](value)])]
+}
+
+export const styleProps = (props: StyleProps): ReadonlyArray<Sx> =>
+  Object.entries(props).flatMap(([name, value]: readonly [string, Responsive<StyleValue>]) => {
+    if (isResponsiveName(name)) return responsiveStyles(name, value)
+    if (isInlineName(name) && !isResponsive(value)) return inlineStyles(name, value)
+
+    return []
+  })

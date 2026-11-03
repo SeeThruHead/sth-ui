@@ -31,6 +31,16 @@ sth-ui already compiles StyleX.
   primary accent; a component with `color="red"` applies `accents.red` to its own root. A colour outside the
   palette (`#7048e8`) fills the accent slots with a dynamic style built from `color-mix()`.
 
+## Style props
+
+Every component takes Mantine's style props (`m`, `p`, `w`, `c`, `bg`, `fz`, `bd`...) on its root, as Box does.
+A plain value becomes an inline style, as in Mantine. A responsive value (`{ base: "xs", sm: "xl" }`) uses
+generated StyleX rules: one variable per prop per breakpoint (`src/styles/stylePropVars.stylex.ts`) and one rule
+per prop with a non-overlapping media range per breakpoint (`src/styles/stylePropRules.ts`), both written by
+`tools/styleProps.ts`. The value for each breakpoint is cascaded in TypeScript and every breakpoint is set, so a
+child never inherits a parent's value. `bd` and `bg` are inline only (StyleX has no border or background
+shorthand). Breakpoints are compile-time constants (`src/theme/breakpoints.stylex.ts`, Mantine's em values).
+
 ## Configuration that is not style
 
 What Mantine keeps in `theme.components` besides styles stays a plain object: `createUi({ components })` gives each
@@ -56,3 +66,9 @@ Popover, Select...) builds on `@foldkit/ui`'s accessible primitive and exposes i
 - No `--mantine-*` CSS variables to override; themes override StyleX variable groups instead.
 - No `classNames`, static `mantine-*` classes or `vars` props; the Styles API takes StyleX styles per part.
 - `theme.scale`, `rem()` scaling and `fontSmoothing` are not ported: StyleX themes override sizes directly.
+- Breakpoints are fixed at build time; `lightHidden`/`darkHidden` are not ported (light-dark() only works for colours).
+
+## Testing at a width
+
+Stories that depend on width set Storybook's viewport global (`globals: { viewport: { value: "phone" } }`);
+the Storybook Vitest addon resizes the page to it, which Vitest's own viewport option does not do here.

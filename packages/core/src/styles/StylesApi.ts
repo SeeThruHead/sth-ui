@@ -1,15 +1,19 @@
 import * as stylex from "@stylexjs/stylex"
-import type { CompiledStyles, StyleXStyles } from "@stylexjs/stylex"
-import { Option, Predicate } from "effect"
+import type { StyleXStyles } from "@stylexjs/stylex"
+import { Option } from "effect"
 import type { Attribute, HtmlBuilder } from "foldkit/html"
+import { isCompiled, isInline } from "./inline.ts"
+import type { Sx } from "./inline.ts"
+import { styleProps } from "./styleProps.ts"
+import type { StyleProps } from "./styleProps.ts"
 
-export type VarValues = { readonly _tag: "VarValues"; readonly values: ReadonlyArray<readonly [string, string]> }
+export type { Inline, Sx } from "./inline.ts"
 
-export type Sx = CompiledStyles | StyleXStyles | VarValues | null | undefined
+export { setStyle, setVars } from "./inline.ts"
 
 export type PartStyles<Part extends string> = { readonly [Name in Part]?: StyleXStyles }
 
-export type StylesApiProps<Part extends string> = {
+export type StylesApiProps<Part extends string> = StyleProps & {
   readonly styles?: PartStyles<Part>
   readonly unstyled?: boolean
   readonly attributes?: { readonly [Name in Part]?: { readonly [attribute: string]: string } }
@@ -26,24 +30,13 @@ export type GetStyles<M, Part extends string> = (
   ...styles: ReadonlyArray<Sx>
 ) => ReadonlyArray<Attribute<M>>
 
-const varName = (token: string): string => token.replace(/^var\(/, "").replace(/\)$/, "")
-
-export const setVars = (...values: ReadonlyArray<readonly [token: string, value: string]>): VarValues => ({
-  _tag: "VarValues",
-  values: values.map(([token, value]) => [varName(token), value])
-})
-
-const isVarValues = (style: Sx): style is VarValues => Predicate.isTagged(style, "VarValues")
-
-const isCompiled = (style: Sx): style is Exclude<Sx, VarValues> => !isVarValues(style)
-
 export const withDefaults = <Options, Props extends Options>(
   config: ComponentConfig<Options, string> | undefined,
   props: Props
 ): Props => (config === undefined ? props : { ...config.defaultProps, ...props })
 
 export const sx = <M>(h: HtmlBuilder<M>, ...styles: ReadonlyArray<Sx>): ReadonlyArray<Attribute<M>> => {
-  const values = styles.filter(isVarValues).flatMap((style) => style.values)
+  const values = styles.filter(isInline).flatMap((style) => style.values)
   const { className } = stylex.props(...styles.filter(isCompiled))
 
   const classes = Option.match(Option.fromNullishOr(className), { onNone: () => [], onSome: (name) => [h.Class(name)] })
@@ -60,11 +53,11 @@ export const stylesApi =
     root: Part
   ): GetStyles<M, Part> =>
   (part, ...styles) => {
-    const own = props.unstyled === true ? styles.filter(isVarValues) : styles
+    const own = props.unstyled === true ? styles.filter(isInline) : styles
     const extra = Object.entries(props.attributes?.[part] ?? {}).map(([name, value]) => h.Attribute(name, value))
 
     return [
-      ...sx(h, ...own, config?.styles?.[part], props.styles?.[part]),
+      ...sx(h, ...own, config?.styles?.[part], props.styles?.[part], ...(part === root ? styleProps(props) : [])),
       ...(part === root && props.id !== undefined ? [h.Id(props.id)] : []),
       ...extra
     ]

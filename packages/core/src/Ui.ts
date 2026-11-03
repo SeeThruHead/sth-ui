@@ -1,3 +1,5 @@
+import { Box } from "./components/Box/Box.ts"
+import type { BoxConfig } from "./components/Box/Box.ts"
 import { Button } from "./components/Button/Button.ts"
 import type { ButtonConfig } from "./components/Button/Button.ts"
 import { Loader } from "./components/Loader/Loader.ts"
@@ -7,6 +9,7 @@ import { UnstyledButton } from "./components/UnstyledButton/UnstyledButton.ts"
 import type { UnstyledButtonConfig } from "./components/UnstyledButton/UnstyledButton.ts"
 
 export type Components = {
+  readonly Box?: BoxConfig
   readonly Button?: ButtonConfig
   readonly Loader?: LoaderConfig
   readonly UnstyledButton?: UnstyledButtonConfig
@@ -19,6 +22,7 @@ export const createUi = (config: UiConfig = {}) => {
 
   return {
     ThemeProvider,
+    Box: Box(components),
     Button: Button(components),
     Loader: Loader(components),
     UnstyledButton: UnstyledButton(components)
