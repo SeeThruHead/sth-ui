@@ -1,0 +1,20 @@
+name: ci
+on:
+  push:
+    branches: [main]
+    paths-ignore: [".tickets/**", "**/*.md"]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: boat
+    env:
+      DAGGER_NO_NAG: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check every project
+        run: dagger call check --source .

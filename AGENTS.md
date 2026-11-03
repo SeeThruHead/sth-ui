@@ -1,0 +1,32 @@
+# sth-ui
+
+Mantine, ported to Foldkit and Effect: the same components with the same configurability (a theme object, the
+Styles API on every named part, per-component defaults, slot ordering), so Shane's apps share components and
+differ only by theme. Built on `@foldkit/ui`'s accessible primitives where one exists. Mantine's MIT notice is in
+`NOTICE`. Read `docs/architecture.md` for how theming and the Styles API work and why.
+
+| Path | What |
+| --- | --- |
+| `packages/core` | `@sth-ui/core`: the theme, the Styles API and every Mantine core component |
+| `packages/lint`, `packages/testing` | the house lint rules (and the AI attribution hook) and shared vitest suites |
+| `apps/docs` | the Docusaurus site: a page per component with live examples, props and theming |
+
+## Commands
+
+- Each command is a package script; moon wraps them. `bun run moon run core:check` runs a project's typecheck,
+  lint, format check and tests (100% coverage). One project at a time on the Mac.
+- Storybook: `bun run storybook` in `packages/core` (port 6120).
+- Tickets: `tk ls`; the port is the epic `Port Mantine to Foldkit`, one ticket per component.
+
+## What the linter enforces
+
+The house rules (`packages/lint`): no loops, `let`, mutation, casts, comments, nested ifs, multi-line logic;
+deterministic time and randomness; `Effect.run*` only at entry points and `tools/`.
+
+## What reviewers check instead
+
+- Every component follows Mantine's API: same prop names and defaults, same named parts (`classNames`,
+  `styles`, `vars`), same CSS variables (`--sth-*` for `--mantine-*`), same data attributes.
+- Components find things by role and accessible name in stories; every story has a play function that asserts
+  what a person sees.
+- No component owns global CSS; theme values reach components only through CSS variables.
