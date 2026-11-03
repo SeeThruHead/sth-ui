@@ -12,7 +12,7 @@ The page frame: header, navbar, aside, footer and main, placed for you and respo
 
 <Status status="built" ticket="su-rksd" />
 
-<Example story="layout-appshell--usage" caption="Header and navbar; try Phone, where the navbar hides" />
+<Example height={520} story="layout-appshell--usage" caption="Header and navbar; try Phone, where the navbar hides" />
 
 ## Parts
 
@@ -43,24 +43,29 @@ rows, and `grow` makes one take the space left. The parts render as `header`, `n
 the whole width, and `collapsed: { mobile, desktop }`. `header` and `footer` take a `height`, `collapsed`, and
 `offset: false` to sit over the page instead of pushing it.
 
-<Example story="layout-appshell--header-navbar-aside-footer" caption="All four parts, sizes by breakpoint" />
+<Example
+  height={520}
+  story="layout-appshell--header-navbar-aside-footer"
+  caption="All four parts, sizes by breakpoint"
+/>
 
 ## Alt layout
 
 `layout="alt"` runs the navbar and aside the full height, with the header and footer between them.
 
-<Example story="layout-appshell--alt-layout" caption="Navbar and aside the full height" />
+<Example height={520} story="layout-appshell--alt-layout" caption="Navbar and aside the full height" />
 
 ## Static mode
 
 `mode="static"` lays the shell out as a grid inside its parent instead of fixing it to the window, so it can
 live in a box. The navbar and aside stick while the main area scrolls.
 
-<Example story="layout-appshell--static-mode" caption="A shell in a 420px box" />
+<Example height={520} story="layout-appshell--static-mode" caption="A shell in a 420px box" />
 
 ## Collapsing and disabling
 
 <Example
+  height={520}
   story="layout-appshell--collapsed-and-no-offset"
   caption="Header, navbar and aside collapsed; footer over the page"
 />

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react"
+import React, { useCallback, useEffect, useRef, useState } from "react"
 import useBaseUrl from "@docusaurus/useBaseUrl"
 import styles from "./Site.module.css"
 
@@ -40,13 +40,28 @@ const Picker = ({
   )
 }
 
-const fitHeight = (frame: HTMLIFrameElement | null) => {
-  const body = frame?.contentDocument?.body
-  if (frame === null || body === undefined || body === null) return
+const fitHeight = (frame: HTMLIFrameElement, body: HTMLElement) => {
   frame.style.height = `${Math.max(body.scrollHeight, 80)}px`
 }
 
-export const Example = ({ story, caption }: { readonly story: string; readonly caption?: string }) => {
+const followContent = (frame: HTMLIFrameElement): (() => void) => {
+  const body = frame.contentDocument?.body
+  if (body === undefined || body === null) return () => undefined
+  const observer = new ResizeObserver(() => fitHeight(frame, body))
+  observer.observe(body)
+
+  return () => observer.disconnect()
+}
+
+export const Example = ({
+  story,
+  caption,
+  height
+}: {
+  readonly story: string
+  readonly caption?: string
+  readonly height?: number
+}) => {
   const [theme, setTheme] = useState("Mantine")
   const [scheme, setScheme] = useState("light")
   const [width, setWidth] = useState("desktop")
@@ -54,10 +69,14 @@ export const Example = ({ story, caption }: { readonly story: string; readonly c
   const base = useBaseUrl("/storybook/iframe.html")
   const source = `${base}?id=${story}&viewMode=story&globals=theme:${theme};scheme:${scheme}`
 
-  useEffect(() => {
-    const timer = window.setInterval(() => fitHeight(frame.current), 500)
-    return () => window.clearInterval(timer)
-  }, [source, width])
+  const stop = useRef<() => void>(() => undefined)
+  const loaded = useCallback(() => {
+    stop.current()
+    if (frame.current === null || height !== undefined) return
+    stop.current = followContent(frame.current)
+  }, [height])
+
+  useEffect(() => () => stop.current(), [])
 
   return (
     <figure className={styles.example}>
@@ -76,7 +95,8 @@ export const Example = ({ story, caption }: { readonly story: string; readonly c
           title={caption ?? story}
           className={width === "phone" ? styles.phone : styles.frame}
           src={source}
-          onLoad={() => fitHeight(frame.current)}
+          style={height === undefined ? undefined : { height: `${height}px` }}
+          onLoad={loaded}
         />
       </div>
       <a className={styles.open} href={`${useBaseUrl("/storybook/")}?path=/story/${story}`}>
