@@ -12,6 +12,8 @@ import { Loader } from "./components/Loader/Loader.ts"
 import type { LoaderConfig } from "./components/Loader/Loader.ts"
 import { Paper } from "./components/Paper/Paper.ts"
 import type { PaperConfig } from "./components/Paper/Paper.ts"
+import { Space } from "./components/Space/Space.ts"
+import type { SpaceConfig } from "./components/Space/Space.ts"
 import { Stack } from "./components/Stack/Stack.ts"
 import type { StackConfig } from "./components/Stack/Stack.ts"
 import { Text } from "./components/Text/Text.ts"
@@ -32,6 +34,7 @@ export type Components = {
   readonly Group?: GroupConfig
   readonly Loader?: LoaderConfig
   readonly Paper?: PaperConfig
+  readonly Space?: SpaceConfig
   readonly Stack?: StackConfig
   readonly Text?: TextConfig
   readonly Title?: TitleConfig
@@ -53,6 +56,7 @@ export const createUi = (config: UiConfig = {}) => {
     Group: Group(components),
     Loader: Loader(components),
     Paper: Paper(components),
+    Space: Space(components),
     Stack: Stack(components),
     Text: Text(components),
     Title: Title(components),
