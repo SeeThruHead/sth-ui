@@ -53,13 +53,7 @@ const update = (model: Model, message: Message): { readonly model: Model } =>
     Logged: ({ event }) => ({ model: { ...model, events: [...model.events, event] } })
   })
 
-const whenAttached = (container: HTMLElement, start: () => void): void => {
-  const check = (): void => {
-    if (container.isConnected) return start()
-    requestAnimationFrame(check)
-  }
-  queueMicrotask(check)
-}
+const afterStorybookAttaches = (start: () => void): void => queueMicrotask(start)
 
 const chosen = (globals: Globals["globals"], name: string, fallback: string): string => {
   const value = globals[name]
@@ -94,7 +88,7 @@ export const app =
     const ui = createUi(config ?? theme.config)
     const scheme = schemeOf(chosen(context.globals, "scheme", "light"))
 
-    whenAttached(container, () => {
+    afterStorybookAttaches(() => {
       const handle = Runtime.embed(
         Runtime.makeElement({
           Model: build.Model,
