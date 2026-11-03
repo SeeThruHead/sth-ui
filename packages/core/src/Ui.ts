@@ -5,6 +5,8 @@ import type { ButtonConfig } from "./components/Button/Button.ts"
 import { Loader } from "./components/Loader/Loader.ts"
 import type { LoaderConfig } from "./components/Loader/Loader.ts"
 import { ThemeProvider } from "./components/ThemeProvider/ThemeProvider.ts"
+import { VisuallyHidden } from "./components/VisuallyHidden/VisuallyHidden.ts"
+import type { VisuallyHiddenConfig } from "./components/VisuallyHidden/VisuallyHidden.ts"
 import { UnstyledButton } from "./components/UnstyledButton/UnstyledButton.ts"
 import type { UnstyledButtonConfig } from "./components/UnstyledButton/UnstyledButton.ts"
 
@@ -13,6 +15,7 @@ export type Components = {
   readonly Button?: ButtonConfig
   readonly Loader?: LoaderConfig
   readonly UnstyledButton?: UnstyledButtonConfig
+  readonly VisuallyHidden?: VisuallyHiddenConfig
 }
 
 export type UiConfig = { readonly components?: Components }
@@ -25,7 +28,8 @@ export const createUi = (config: UiConfig = {}) => {
     Box: Box(components),
     Button: Button(components),
     Loader: Loader(components),
-    UnstyledButton: UnstyledButton(components)
+    UnstyledButton: UnstyledButton(components),
+    VisuallyHidden: VisuallyHidden(components)
   }
 }
 

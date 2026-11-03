@@ -1,14 +1,24 @@
 ---
 title: VisuallyHidden
-generated: true
 ---
 
+import { Example } from "@site/src/components/Example"
+import { Props } from "@site/src/components/Props"
 import { Status } from "@site/src/components/Status"
 
 # VisuallyHidden
 
-Hide element visually but keep it accessible for screen readers.
+Text that screen readers announce but nobody sees: a name for a button that shows only an icon, or extra
+context for a link.
 
-<Status status="planned" ticket="su-0v8e" />
+<Status status="built" ticket="su-0v8e" />
 
-Not implemented yet. This page fills in with live examples, props and theming once the component is built.
+<Example story="miscellaneous-visuallyhidden--usage" caption="An icon button named by hidden text" />
+
+The text stays in the page (one pixel, clipped, taken out of the flow), so it is read out and found by search,
+unlike `display: none`. It takes style props, `mod`, `styles` and `attributes` like every component; its one part
+is `root`.
+
+## Props
+
+<Props file="components/VisuallyHidden/VisuallyHidden.ts" />
