@@ -1,14 +1,27 @@
 ---
 title: Paper
-generated: true
 ---
 
+import { Example } from "@site/src/components/Example"
+import { Props } from "@site/src/components/Props"
 import { Status } from "@site/src/components/Status"
 
 # Paper
 
-Renders white or dark background depending on color scheme.
+A surface with the page's background, the theme radius and an optional shadow and border: the base for cards,
+dropdowns and dialogs.
 
-<Status status="planned" ticket="su-q55o" />
+<Status status="built" ticket="su-q55o" />
 
-Not implemented yet. This page fills in with live examples, props and theming once the component is built.
+<Example story="miscellaneous-paper--usage" caption="Paper with a shadow" />
+
+## Radius, shadow and border
+
+`radius` and `shadow` take a theme size or any CSS value; `withBorder` adds a one pixel border that follows the
+colour scheme. `component` picks the element.
+
+<Example story="miscellaneous-paper--radius-shadow-border" caption="Border, radius and shadows" />
+
+## Props
+
+<Props file="components/Paper/Paper.ts" />

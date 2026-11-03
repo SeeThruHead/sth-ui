@@ -2,7 +2,7 @@ import { Option, Predicate } from "effect"
 import { isAccentName, shadeValue } from "../theme/accent.ts"
 import { filledColors, textColors } from "../theme/accents.ts"
 import type { AccentName } from "../theme/accents.ts"
-import { colors, font, fontSize, heading, lineHeight, radius, space } from "../theme/tokens.stylex.ts"
+import { colors, font, fontSize, heading, lineHeight, radius, shadow, space } from "../theme/tokens.stylex.ts"
 import { rem } from "../theme/units.ts"
 import { stylePropRules } from "./stylePropRules.ts"
 import { breakpointNames, inlineTable, responsiveTable } from "./stylePropTable.ts"
@@ -110,10 +110,16 @@ const border = (value: StyleValue): string => {
   return [...words.slice(0, 2), ...(paint === "" ? [] : [color(paint, filledColors)])].join(" ")
 }
 
+export const radiusValue = fromScale(radiusScale)
+
+const shadowScale = sizeScale(shadow)
+
+export const shadowValue = (value: string): string => Option.getOrElse(named(shadowScale, value), () => value)
+
 const resolvers: { readonly [Kind in StylePropKind]: (value: StyleValue) => string } = {
   spacing,
   size,
-  radius: fromScale(radiusScale),
+  radius: radiusValue,
   fontSize: (value) =>
     Predicate.isNumber(value)
       ? rem(value)
