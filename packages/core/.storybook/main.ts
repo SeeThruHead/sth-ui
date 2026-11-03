@@ -18,6 +18,9 @@ const config: StorybookConfig = {
         "foldkit/runtime",
         "foldkit/message",
         "foldkit/command",
+        "foldkit/mount",
+        "foldkit/schema",
+        "foldkit/subscription",
         "storybook/test"
       ]
     }

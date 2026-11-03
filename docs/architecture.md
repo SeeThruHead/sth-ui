@@ -64,6 +64,28 @@ Foldkit is the Elm architecture: no component state. A component that needs stat
 Popover, Select...) builds on `@foldkit/ui`'s accessible primitive and exposes its `Model`, `Message`, `init` and
 `update`, so the app's Model holds it. Plain components take values and Messages (`checked`, `onChange`).
 
+## Components with state
+
+Splitter is the first, and the pattern for the rest. Mantine's hook becomes three pieces the app wires up:
+
+- The engine is pure functions in `src/hooks/` (as Mantine keeps `useSplitter` in `@mantine/hooks`), unit tested
+  in the logic suite.
+- The component module exports `Model`, `Message`, `OutMessage`, `init`, `update` and `subscriptions`. `update`
+  returns the next model and the out messages that stand for Mantine's callbacks. Functions on the model stand
+  for its imperative ref.
+- The view takes `model` and `toParentMessage`. It measures itself with a `Mount` (a `ResizeObserver` started
+  when the element appears), and anything that must hear the whole document (a drag) is a subscription that
+  runs only while the model says so.
+
+A subscription starts after the update that enables it, so a quick press and release can finish before it
+listens. Splitter also ends a drag on the handle's own pointer-up, and ignores pointer and keyboard changes
+until it has been measured.
+
+Stories host one with `app` from `src/stories/harness.ts`: a small Elm app per story with its own `Model`,
+`Message`, `update` and lifted subscriptions. A crash renders the failing message and the error in an `alert`,
+so a failed test shows why. Drags in play functions use one `userEvent.setup()` session, so a press and its
+release belong to the same pointer.
+
 ## Differences from Mantine worth knowing
 
 - No `--mantine-*` CSS variables to override; themes override StyleX variable groups instead.

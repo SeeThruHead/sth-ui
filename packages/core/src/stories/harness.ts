@@ -1,7 +1,8 @@
-import { Schema } from "effect"
+import { Option, Schema } from "effect"
 import { Runtime } from "foldkit"
 import type { Html, HtmlBuilder } from "foldkit/html"
 import { defineMessageUnion } from "foldkit/message"
+import type { Subscriptions } from "foldkit/subscription"
 import { createUi } from "../Ui.ts"
 import type { UiConfig } from "../Ui.ts"
 import type { Ui } from "../Ui.ts"
@@ -31,6 +32,14 @@ export type Kit = {
 
 export type Globals = { readonly globals: { readonly [name: string]: unknown } }
 
+export type StoryApp<AppModel, AppMessage extends { readonly _tag: string }> = {
+  readonly Model: Schema.Codec<AppModel>
+  readonly init: () => AppModel
+  readonly update: (model: AppModel, message: AppMessage) => { readonly model: AppModel }
+  readonly subscriptions?: Subscriptions<AppModel, AppMessage>
+  readonly view: (model: AppModel, h: HtmlBuilder<AppMessage>, ui: Ui) => ReadonlyArray<Html>
+}
+
 const update = (model: Model, message: Message): { readonly model: Model } =>
   Message.match(message, {
     Set: ({ key, value }) => ({ model: { ...model, values: { ...model.values, [key]: value } } }),
@@ -58,48 +67,45 @@ const schemeOf = (value: string): "light" | "dark" | "auto" => {
   return "light"
 }
 
-export type StoryOptions = { readonly values?: { readonly [key: string]: string }; readonly config?: UiConfig }
+export const eventsView = <AppMessage>(h: HtmlBuilder<AppMessage>, events: ReadonlyArray<string>): Html =>
+  h.output(
+    [h.AriaLabel("Events"), h.Style({ display: "block", marginTop: "12px", fontSize: "12px" })],
+    [events.join(", ")]
+  )
 
-export const story =
-  (view: (kit: Kit) => Html, options: StoryOptions = {}) =>
+export const app =
+  <AppModel, AppMessage extends { readonly _tag: string }>(build: StoryApp<AppModel, AppMessage>, config?: UiConfig) =>
   (_args: unknown, context: Globals): HTMLElement => {
     const container = document.createElement("div")
     container.setAttribute("id", "sth-story")
     const theme: StoryTheme = themes[chosen(context.globals, "theme", "Mantine")] ?? { themes: [], config: {} }
-    const ui = createUi(options.config ?? theme.config)
+    const ui = createUi(config ?? theme.config)
     const scheme = schemeOf(chosen(context.globals, "scheme", "light"))
 
     whenAttached(container, () =>
       Runtime.embed(
         Runtime.makeElement({
-          Model,
-          init: () => ({ model: { values: options.values ?? {}, events: [] } }),
-          update,
-          view: (model: Model, h: HtmlBuilder<Message>) =>
+          Model: build.Model,
+          init: () => ({ model: build.init() }),
+          update: build.update,
+          ...(build.subscriptions === undefined ? {} : { subscriptions: build.subscriptions }),
+          view: (model: AppModel, h: HtmlBuilder<AppMessage>) =>
             ui.ThemeProvider(h, {
               colorScheme: scheme,
               themes: theme.themes,
               ...(theme.primaryColor === undefined ? {} : { primaryColor: theme.primaryColor }),
-              children: [
-                h.div(
-                  [h.Style({ padding: "16px" })],
-                  [
-                    view({
-                      h,
-                      ui,
-                      value: (key, fallback = "") => model.values[key] ?? fallback,
-                      set: (key, value) => Message.Set({ key, value }),
-                      log: (event) => Message.Logged({ event }),
-                      events: model.events
-                    }),
-                    h.output(
-                      [h.AriaLabel("Events"), h.Style({ display: "block", marginTop: "12px", fontSize: "12px" })],
-                      [model.events.join(", ")]
-                    )
-                  ]
-                )
-              ]
+              children: [h.div([h.Style({ padding: "16px" })], build.view(model, h, ui))]
             }),
+          crash: {
+            view: (crashed, h) =>
+              h.div(
+                [h.Role("alert")],
+                [
+                  `Story crashed: ${crashed.error.message}`,
+                  h.pre([], [`${JSON.stringify(Option.getOrNull(crashed.message))}\n${String(crashed.error.cause)}`])
+                ]
+              )
+          },
           container
         })
       )
@@ -107,3 +113,26 @@ export const story =
 
     return container
   }
+
+export type StoryOptions = { readonly values?: { readonly [key: string]: string }; readonly config?: UiConfig }
+
+export const story = (view: (kit: Kit) => Html, options: StoryOptions = {}) =>
+  app<Model, Message>(
+    {
+      Model,
+      init: () => ({ values: options.values ?? {}, events: [] }),
+      update,
+      view: (model, h, ui) => [
+        view({
+          h,
+          ui,
+          value: (key, fallback = "") => model.values[key] ?? fallback,
+          set: (key, value) => Message.Set({ key, value }),
+          log: (event) => Message.Logged({ event }),
+          events: model.events
+        }),
+        eventsView(h, model.events)
+      ]
+    },
+    options.config
+  )

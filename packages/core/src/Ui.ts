@@ -22,6 +22,8 @@ import { Paper } from "./components/Paper/Paper.ts"
 import type { PaperConfig } from "./components/Paper/Paper.ts"
 import { SimpleGrid } from "./components/SimpleGrid/SimpleGrid.ts"
 import type { SimpleGridConfig } from "./components/SimpleGrid/SimpleGrid.ts"
+import { Splitter } from "./components/Splitter/Splitter.ts"
+import type { SplitterConfig } from "./components/Splitter/Splitter.ts"
 import { Space } from "./components/Space/Space.ts"
 import type { SpaceConfig } from "./components/Space/Space.ts"
 import { Stack } from "./components/Stack/Stack.ts"
@@ -50,6 +52,7 @@ export type Components = {
   readonly Paper?: PaperConfig
   readonly SimpleGrid?: SimpleGridConfig
   readonly Space?: SpaceConfig
+  readonly Splitter?: SplitterConfig
   readonly Stack?: StackConfig
   readonly Text?: TextConfig
   readonly Title?: TitleConfig
@@ -77,6 +80,7 @@ export const createUi = (config: UiConfig = {}) => {
     Paper: Paper(components),
     SimpleGrid: SimpleGrid(components),
     Space: Space(components),
+    Splitter: Splitter(components),
     Stack: Stack(components),
     Text: Text(components),
     Title: Title(components),

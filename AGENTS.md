@@ -13,8 +13,10 @@ differ only by theme. Built on `@foldkit/ui`'s accessible primitives where one e
 
 ## Commands
 
-- Each command is a package script; moon wraps them. `bun run moon run core:check` runs a project's typecheck,
-  lint, format check and tests (100% coverage). One project at a time on the Mac.
+- Each command is a package script; moon wraps them. `bun run moon run core:check --concurrency 1` runs a
+  project's typecheck, lint, format check and tests (100% coverage). On the Mac run one project at a time, always
+  with `--concurrency 1`, and leave the full docs build (`docs:check`) to CI: together with the browser tests it
+  overloads the Mac Shane is using.
 - Storybook: `bun run storybook` in `packages/core` (port 6120).
 - Docs: `bun run start` in `apps/docs` (port 3220) builds Storybook, props and status pages, then serves the site.
   `bun run build` is what CI checks (broken links fail it). A component's page replaces its generated status
