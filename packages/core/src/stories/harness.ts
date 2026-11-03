@@ -3,6 +3,7 @@ import { Runtime } from "foldkit"
 import type { Html, HtmlBuilder } from "foldkit/html"
 import { defineMessageUnion } from "foldkit/message"
 import { createUi } from "../Ui.ts"
+import type { UiConfig } from "../Ui.ts"
 import type { Ui } from "../Ui.ts"
 import { themes } from "./themes.ts"
 import type { StoryTheme } from "./themes.ts"
@@ -57,20 +58,22 @@ const schemeOf = (value: string): "light" | "dark" | "auto" => {
   return "light"
 }
 
+export type StoryOptions = { readonly values?: { readonly [key: string]: string }; readonly config?: UiConfig }
+
 export const story =
-  (view: (kit: Kit) => Html, values: { readonly [key: string]: string } = {}) =>
+  (view: (kit: Kit) => Html, options: StoryOptions = {}) =>
   (_args: unknown, context: Globals): HTMLElement => {
     const container = document.createElement("div")
     container.setAttribute("id", "sth-story")
     const theme: StoryTheme = themes[chosen(context.globals, "theme", "Mantine")] ?? { themes: [], config: {} }
-    const ui = createUi(theme.config)
+    const ui = createUi(options.config ?? theme.config)
     const scheme = schemeOf(chosen(context.globals, "scheme", "light"))
 
     whenAttached(container, () =>
       Runtime.embed(
         Runtime.makeElement({
           Model,
-          init: () => ({ model: { values, events: [] } }),
+          init: () => ({ model: { values: options.values ?? {}, events: [] } }),
           update,
           view: (model: Model, h: HtmlBuilder<Message>) =>
             ui.ThemeProvider(h, {

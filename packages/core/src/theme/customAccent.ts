@@ -1,24 +1,14 @@
-import * as stylex from "@stylexjs/stylex"
+import { setVars } from "../styles/StylesApi.ts"
 import { accent } from "./tokens.stylex.ts"
 
-const dynamic = stylex.create({
-  accent: (filled: string, hover: string, light: string, lightHover: string, outlineHover: string) => ({
-    [accent.filled]: filled,
-    [accent.filledHover]: hover,
-    [accent.light]: light,
-    [accent.lightHover]: lightHover,
-    [accent.lightColor]: filled,
-    [accent.outline]: filled,
-    [accent.outlineHover]: outlineHover,
-    [accent.text]: filled
-  })
-})
-
 export const customAccent = (value: string) =>
-  dynamic.accent(
-    value,
-    `color-mix(in srgb, ${value}, black 10%)`,
-    `color-mix(in srgb, ${value}, transparent 90%)`,
-    `color-mix(in srgb, ${value}, transparent 88%)`,
-    `color-mix(in srgb, ${value}, transparent 95%)`
+  setVars(
+    [accent.filled, value],
+    [accent.filledHover, `color-mix(in srgb, ${value}, black 10%)`],
+    [accent.light, `color-mix(in srgb, ${value}, transparent 90%)`],
+    [accent.lightHover, `color-mix(in srgb, ${value}, transparent 88%)`],
+    [accent.lightColor, value],
+    [accent.outline, value],
+    [accent.outlineHover, `color-mix(in srgb, ${value}, transparent 95%)`],
+    [accent.text, value]
   )

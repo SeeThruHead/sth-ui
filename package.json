@@ -36,5 +36,11 @@
   },
   "patchedDependencies": {
     "foldkit@0.170.0": "patches/foldkit@0.170.0.patch"
-  }
+  },
+  "browserslist": [
+    "last 2 Chrome versions",
+    "last 2 Safari versions",
+    "last 2 iOS versions",
+    "last 2 Firefox versions"
+  ]
 }

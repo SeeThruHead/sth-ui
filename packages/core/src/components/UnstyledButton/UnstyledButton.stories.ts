@@ -1,0 +1,49 @@
+import type { Meta, StoryObj } from "@storybook/html-vite"
+import { expect, userEvent, within } from "storybook/test"
+import { story } from "../../stories/harness.ts"
+
+const meta: Meta = { title: "Buttons/UnstyledButton" }
+
+export default meta
+
+export const Usage: StoryObj = {
+  render: story(({ h, ui, log }) =>
+    h.div(
+      [],
+      [
+        ui.UnstyledButton(h, { onClick: log("button"), children: ["Plain button"] }),
+        ui.UnstyledButton(h, { component: "a", href: "#top", children: ["Plain link"] }),
+        ui.UnstyledButton(h, { component: "div", onClick: log("div"), label: "Div button", children: ["⋯"] }),
+        ui.UnstyledButton(h, { component: "span", disabled: true, onClick: log("span"), children: ["Disabled span"] }),
+        ui.UnstyledButton(h, { type: "submit", disabled: true, onClick: log("submit"), children: ["Disabled submit"] })
+      ]
+    )
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const plain = await canvas.findByRole("button", { name: "Plain button" })
+    await expect(plain).toHaveAttribute("type", "button")
+    await expect(getComputedStyle(plain).backgroundColor).toBe("rgba(0, 0, 0, 0)")
+    await userEvent.click(plain)
+    await expect(canvas.getByRole("link", { name: "Plain link" })).toHaveAttribute("href", "#top")
+    const div = canvas.getByRole("button", { name: "Div button" })
+    await expect(div).toHaveAttribute("tabindex", "0")
+    await userEvent.click(div)
+    const span = canvas.getByRole("button", { name: "Disabled span" })
+    await expect(span).toHaveAttribute("aria-disabled", "true")
+    await expect(span).toHaveAttribute("tabindex", "-1")
+    await userEvent.click(span)
+    await expect(canvas.getByRole("button", { name: "Disabled submit" })).toHaveAttribute("type", "submit")
+    await expect(canvas.getByRole("status", { name: "Events" }).textContent).toBe("button, div")
+  }
+}
+
+export const KeyboardFocus: StoryObj = {
+  render: story(({ h, ui }) => ui.UnstyledButton(h, { children: ["Focus me"] })),
+  play: async ({ canvasElement }) => {
+    const button = await within(canvasElement).findByRole("button", { name: "Focus me" })
+    await userEvent.tab()
+    await expect(button).toHaveFocus()
+    await expect(getComputedStyle(button).outlineStyle).toBe("solid")
+  }
+}

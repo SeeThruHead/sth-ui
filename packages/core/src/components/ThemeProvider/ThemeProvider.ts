@@ -2,13 +2,15 @@ import * as stylex from "@stylexjs/stylex"
 import type { CompiledStyles } from "@stylexjs/stylex"
 import type { Html, HtmlBuilder } from "foldkit/html"
 import type { Child } from "../../content.ts"
+import { stylesApi } from "../../styles/StylesApi.ts"
+import type { StylesApiProps } from "../../styles/StylesApi.ts"
 import { accents } from "../../theme/accents.ts"
 import type { AccentName } from "../../theme/accents.ts"
 import { colors, font, fontSize, lineHeight } from "../../theme/tokens.stylex.ts"
 
 export type ColorSchemeChoice = "light" | "dark" | "auto"
 
-export type ThemeProviderProps = {
+export type ThemeProviderProps = StylesApiProps<"root"> & {
   readonly themes?: ReadonlyArray<CompiledStyles>
   readonly primaryColor?: AccentName
   readonly colorScheme?: ColorSchemeChoice
@@ -35,12 +37,19 @@ const schemes = stylex.create({
 
 export const ThemeProvider = <M>(h: HtmlBuilder<M>, props: ThemeProviderProps): Html => {
   const scheme = props.colorScheme ?? "light"
-  const { className } = stylex.props(
-    props.primaryColor === undefined ? null : accents[props.primaryColor],
-    ...(props.themes ?? []),
-    styles.root,
-    schemes[scheme]
-  )
+  const getStyles = stylesApi<M, "root">(h, props, undefined, "root")
 
-  return h.div([h.Class(className ?? ""), h.DataAttribute("color-scheme", scheme)], props.children)
+  return h.div(
+    [
+      ...getStyles(
+        "root",
+        props.primaryColor === undefined ? null : accents[props.primaryColor],
+        ...(props.themes ?? []),
+        styles.root,
+        schemes[scheme]
+      ),
+      h.DataAttribute("color-scheme", scheme)
+    ],
+    props.children
+  )
 }

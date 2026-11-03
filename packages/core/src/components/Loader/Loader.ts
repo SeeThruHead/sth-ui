@@ -1,7 +1,7 @@
 import * as stylex from "@stylexjs/stylex"
 import type { Html, HtmlBuilder } from "foldkit/html"
 import type { Child } from "../../content.ts"
-import { stylesApi, withDefaults } from "../../styles/StylesApi.ts"
+import { setVars, stylesApi, sx, withDefaults } from "../../styles/StylesApi.ts"
 import type { ComponentConfig, StylesApiProps } from "../../styles/StylesApi.ts"
 import { accentStyle } from "../../theme/accent.ts"
 import { accent } from "../../theme/tokens.stylex.ts"
@@ -45,9 +45,7 @@ const sizes = stylex.create({
   sm: { [loaderVars.size]: "22px" },
   md: { [loaderVars.size]: "36px" },
   lg: { [loaderVars.size]: "44px" },
-  xl: { [loaderVars.size]: "58px" },
-  custom: (size: string) => ({ [loaderVars.size]: size }),
-  color: (color: string) => ({ [loaderVars.color]: color })
+  xl: { [loaderVars.size]: "58px" }
 })
 
 const styles = stylex.create({
@@ -123,10 +121,10 @@ const isLoaderSize = (size: string): size is LoaderSize => ["xs", "sm", "md", "l
 
 const sizeStyle = (size: LoaderOptions["size"]) => {
   if (size === undefined) return null
-  if (typeof size === "number") return sizes.custom(rem(size))
+  if (typeof size === "number") return setVars([loaderVars.size, rem(size)])
   if (isLoaderSize(size)) return sizes[size]
 
-  return sizes.custom(size)
+  return setVars([loaderVars.size, size])
 }
 
 export const Loader =
@@ -135,7 +133,7 @@ export const Loader =
     const props = withDefaults(config.Loader, input)
     const getStyles = stylesApi(h, props, config.Loader, "root")
     const type = props.type ?? "oval"
-    const color = accentStyle(props.color, (value) => sizes.color(value))
+    const color = accentStyle(props.color, (value) => setVars([loaderVars.color, value]))
     const root = (shape: stylex.StyleXStyles) => getStyles("root", styles.base, ...color, sizeStyle(props.size), shape)
     const status = [h.Role("status"), h.AriaLabel(props.label ?? "Loading")]
     if (props.children !== undefined) return h.span([...root(null), ...status], props.children)
@@ -143,6 +141,6 @@ export const Loader =
 
     return h.span(
       [...root(type === "bars" ? styles.bars : styles.dots), ...status],
-      pieceStyles(type).map((piece) => h.span([h.Class(stylex.props(...piece).className ?? "")], []))
+      pieceStyles(type).map((piece) => h.span(sx(h, ...piece), []))
     )
   }

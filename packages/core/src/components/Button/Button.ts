@@ -2,7 +2,7 @@ import * as stylex from "@stylexjs/stylex"
 import type { Html, HtmlBuilder } from "foldkit/html"
 import type { Child } from "../../content.ts"
 import { shared } from "../../styles/shared.ts"
-import { stylesApi, withDefaults } from "../../styles/StylesApi.ts"
+import { setVars, stylesApi, sx, withDefaults } from "../../styles/StylesApi.ts"
 import type { ComponentConfig, StylesApiProps } from "../../styles/StylesApi.ts"
 import { accentStyle, colorValue, isAccentName } from "../../theme/accent.ts"
 import { customAccent } from "../../theme/customAccent.ts"
@@ -123,14 +123,7 @@ const styles = stylex.create({
   section: { display: "flex", alignItems: "center" },
   sectionLeft: { marginInlineEnd: space.xs },
   sectionRight: { marginInlineStart: space.xs },
-  loader: { position: "absolute", left: "50%", top: "50%", transform: "translate(-50%, calc(-50% + 1px))" },
-  justify: (justify: string) => ({ [buttonVars.justify]: justify }),
-  radius: (value: string) => ({ [buttonVars.radius]: value }),
-  gradient: (from: string, to: string, angle: string) => ({
-    [gradient.from]: from,
-    [gradient.to]: to,
-    [gradient.angle]: angle
-  })
+  loader: { position: "absolute", left: "50%", top: "50%", transform: "translate(-50%, calc(-50% + 1px))" }
 })
 
 const variants = stylex.create({
@@ -210,7 +203,7 @@ export const groupPositionStyle = (position: GroupPosition | undefined, orientat
 
 const radiusStyle = (value: ButtonOptions["radius"]) => {
   if (value === undefined) return null
-  if (typeof value === "number") return styles.radius(rem(value))
+  if (typeof value === "number") return setVars([buttonVars.radius, rem(value)])
 
   return radii[value]
 }
@@ -218,7 +211,13 @@ const radiusStyle = (value: ButtonOptions["radius"]) => {
 const gradientEnd = (color: string): string => (isAccentName(color) ? colorValue(`${color}.6`) : colorValue(color))
 
 const gradientStyle = (value: ButtonGradient | undefined) =>
-  value === undefined ? null : styles.gradient(gradientEnd(value.from), gradientEnd(value.to), `${value.deg ?? 0}deg`)
+  value === undefined
+    ? null
+    : setVars(
+        [gradient.from, gradientEnd(value.from)],
+        [gradient.to, gradientEnd(value.to)],
+        [gradient.angle, `${value.deg ?? 0}deg`]
+      )
 
 const defaultOrder: ReadonlyArray<ButtonSlot> = ["leftSection", "label", "rightSection"]
 
@@ -240,7 +239,7 @@ export const Button = (config: { readonly Button?: ButtonConfig; readonly Loader
     }
     const loaderView = loading
       ? [
-          h.span([h.Class(stylex.props(styles.veil).className ?? ""), h.AriaHidden(true)], []),
+          h.span([...sx(h, styles.veil), h.AriaHidden(true)], []),
           h.span(
             [...getStyles("loader", styles.loader), h.AriaHidden(true)],
             [loader(h, { color: "currentColor", size: `calc(${buttonVars.height} / 1.8)`, ...props.loaderProps })]
@@ -257,7 +256,7 @@ export const Button = (config: { readonly Button?: ButtonConfig; readonly Loader
           styles.root,
           props.size === undefined ? null : sizes[props.size],
           radiusStyle(props.radius),
-          props.justify === undefined ? null : styles.justify(props.justify),
+          props.justify === undefined ? null : setVars([buttonVars.justify, props.justify]),
           gradientStyle(props.gradient),
           variants[props.variant ?? "filled"],
           props.autoContrast === true && styles.contrast,

@@ -161,6 +161,7 @@ export const StylesApi: StoryObj = {
     ui.Button(h, {
       radius: "xl",
       size: "lg",
+      id: "styled-button",
       styles: { root: custom.spaced, label: custom.label, section: custom.section },
       attributes: { root: { "data-promo": "" }, label: { "data-testing": "label" } },
       rightSection: "★",
@@ -170,6 +171,7 @@ export const StylesApi: StoryObj = {
   play: async ({ canvasElement }) => {
     const button = await within(canvasElement).findByRole("button", { name: "Styled ★" })
     await expect(button).toHaveAttribute("data-promo")
+    await expect(button).toHaveAttribute("id", "styled-button")
     await expect(button.getBoundingClientRect().height).toBe(50)
     await expect(getComputedStyle(button).letterSpacing).toBe("2px")
     const label = within(button).getByText("Styled")
@@ -186,5 +188,84 @@ export const Unstyled: StoryObj = {
     const button = await within(canvasElement).findByRole("button", { name: "Bare" })
     await expect(getComputedStyle(button).backgroundColor).not.toBe("rgb(34, 139, 230)")
     await expect(getComputedStyle(button).height).not.toBe("36px")
+  }
+}
+
+export const GroupPositions: StoryObj = {
+  render: story(({ h, ui }) =>
+    h.div(
+      [],
+      [
+        h.div(
+          [h.Role("group"), h.AriaLabel("Horizontal")],
+          (["first", "middle", "last"] as const).map((groupPosition) =>
+            ui.Button(h, { variant: "default", groupPosition, children: [groupPosition] })
+          )
+        ),
+        h.div(
+          [
+            h.Role("group"),
+            h.AriaLabel("Vertical"),
+            h.Style({ display: "flex", flexDirection: "column", width: "120px" })
+          ],
+          (["first", "middle", "last", "only"] as const).map((groupPosition) =>
+            ui.Button(h, { groupPosition, groupOrientation: "vertical", children: [`v ${groupPosition}`] })
+          )
+        )
+      ]
+    )
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const first = await canvas.findByRole("button", { name: "first" })
+    await expect(getComputedStyle(first).borderTopRightRadius).toBe("0px")
+    await expect(getComputedStyle(first).borderTopLeftRadius).toBe("8px")
+    await expect(getComputedStyle(canvas.getByRole("button", { name: "middle" })).borderTopLeftRadius).toBe("0px")
+    await expect(getComputedStyle(canvas.getByRole("button", { name: "last" })).borderTopRightRadius).toBe("8px")
+    await expect(getComputedStyle(canvas.getByRole("button", { name: "v first" })).borderBottomLeftRadius).toBe("0px")
+    await expect(getComputedStyle(canvas.getByRole("button", { name: "v middle" })).borderTopLeftRadius).toBe("0px")
+    await expect(getComputedStyle(canvas.getByRole("button", { name: "v last" })).borderTopLeftRadius).toBe("0px")
+    await expect(getComputedStyle(canvas.getByRole("button", { name: "v only" })).borderTopLeftRadius).toBe("8px")
+  }
+}
+
+export const GradientAndRadius: StoryObj = {
+  render: story(({ h, ui }) =>
+    h.div(
+      [h.Style(row)],
+      [
+        ui.Button(h, { variant: "gradient", gradient: { from: "violet", to: "pink.4", deg: 90 }, children: ["Named"] }),
+        ui.Button(h, { variant: "gradient", gradient: { from: "#000000", to: "#ffffff" }, children: ["Hex"] }),
+        ui.Button(h, { radius: 3, children: ["Three pixels"] }),
+        ui.Button(h, { radius: "xs", children: ["Extra small"] })
+      ]
+    )
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(getComputedStyle(await canvas.findByRole("button", { name: "Named" })).backgroundImage).toBe(
+      "linear-gradient(90deg, rgb(121, 80, 242) 0%, rgb(247, 131, 172) 100%)"
+    )
+    await expect(getComputedStyle(canvas.getByRole("button", { name: "Hex" })).backgroundImage).toBe(
+      "linear-gradient(0deg, rgb(0, 0, 0) 0%, rgb(255, 255, 255) 100%)"
+    )
+    await expect(getComputedStyle(canvas.getByRole("button", { name: "Three pixels" })).borderTopLeftRadius).toBe("3px")
+    await expect(getComputedStyle(canvas.getByRole("button", { name: "Extra small" })).borderTopLeftRadius).toBe("2px")
+  }
+}
+
+export const DefaultsFromUi: StoryObj = {
+  render: story(({ h, ui }) => ui.Button(h, { children: ["Configured"] }), {
+    config: {
+      components: {
+        Button: { defaultProps: { variant: "outline", size: "xl", radius: "xl" }, styles: { label: custom.label } }
+      }
+    }
+  }),
+  play: async ({ canvasElement }) => {
+    const button = await within(canvasElement).findByRole("button", { name: "Configured" })
+    await expect(button.getBoundingClientRect().height).toBe(60)
+    await expect(getComputedStyle(button).backgroundColor).toBe("rgba(0, 0, 0, 0)")
+    await expect(getComputedStyle(within(button).getByText("Configured")).textTransform).toBe("uppercase")
   }
 }

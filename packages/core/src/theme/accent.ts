@@ -8,19 +8,21 @@ const shades = new Map<string, string>(
   Object.entries(palette).filter((entry): entry is [string, string] => typeof entry[1] === "string")
 )
 
+const baseName = (color: string): string => color.split(".", 1).join("")
+
 export const isAccentName = (color: string): color is AccentName => color in accents
 
-export const shadeValue = (color: string): Option.Option<string> => {
-  const [name = "", shade] = color.split(".")
-
-  return shade === undefined ? Option.none() : Option.fromNullishOr(shades.get(`${name}${shade}`))
-}
+export const shadeValue = (color: string): Option.Option<string> =>
+  color.includes(".") ? Option.fromNullishOr(shades.get(color.replace(".", ""))) : Option.none()
 
 export const colorValue = (color: string): string => Option.getOrElse(shadeValue(color), () => color)
 
 export const accentStyle = (color: string | undefined, custom: (value: string) => Sx): ReadonlyArray<Sx> => {
   if (color === undefined) return []
   if (isAccentName(color)) return [accents[color]]
+  const shade = shadeValue(color)
+  if (Option.isSome(shade)) return [custom(shade.value)]
+  const name = baseName(color)
 
-  return [custom(colorValue(color))]
+  return isAccentName(name) ? [accents[name]] : [custom(color)]
 }

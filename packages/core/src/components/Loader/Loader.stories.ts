@@ -57,3 +57,21 @@ export const CustomContent: StoryObj = {
     await expect(await within(canvasElement).findByRole("img", { name: "Hourglass" })).toBeVisible()
   }
 }
+
+export const DefaultLabel: StoryObj = {
+  render: story(({ h, ui }) => ui.Loader(h, {})),
+  play: async ({ canvasElement }) => {
+    await expect(await within(canvasElement).findByRole("status", { name: "Loading" })).toBeVisible()
+  }
+}
+
+export const DefaultsFromUi: StoryObj = {
+  render: story(({ h, ui }) => ui.Loader(h, { label: "Configured" }), {
+    config: { components: { Loader: { defaultProps: { type: "dots", size: "xs" } } } }
+  }),
+  play: async ({ canvasElement }) => {
+    const loader = await within(canvasElement).findByRole("status", { name: "Configured" })
+    await expect(loader.children).toHaveLength(3)
+    await expect(loader.getBoundingClientRect().width).toBe(18)
+  }
+}

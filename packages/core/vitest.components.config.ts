@@ -25,9 +25,9 @@ export default defineConfig({
     coverage: {
       enabled: true,
       provider: "istanbul",
-      include: ["src/components/**", "src/styles/StylesApi.ts", "src/styles/shared.ts", "src/Ui.ts"],
-      exclude: ["**/*.stories.ts", "**/*.test.ts"],
-      reporter: ["text-summary", "text"],
+      include: ["src/components/**", "src/styles/**", "src/theme/**", "src/Ui.ts"],
+      exclude: ["**/*.stories.ts", "**/*.test.ts", "**/*.stylex.ts"],
+      reporter: ["text-summary", "text", "json"],
       thresholds: { lines: 100, branches: 100, functions: 100, statements: 100 }
     }
   }
