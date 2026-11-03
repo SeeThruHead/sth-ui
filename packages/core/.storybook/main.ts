@@ -1,0 +1,26 @@
+import type { StorybookConfig } from "@storybook/html-vite"
+
+const config: StorybookConfig = {
+  framework: "@storybook/html-vite",
+  stories: ["../src/**/*.stories.ts"],
+  addons: [],
+  core: { disableTelemetry: true },
+  viteFinal: (vite) => ({
+    ...vite,
+    optimizeDeps: {
+      ...vite.optimizeDeps,
+      include: [
+        ...(vite.optimizeDeps?.include ?? []),
+        "effect",
+        "foldkit",
+        "foldkit/html",
+        "foldkit/runtime",
+        "foldkit/message",
+        "foldkit/command",
+        "storybook/test"
+      ]
+    }
+  })
+}
+
+export default config
