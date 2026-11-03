@@ -4,7 +4,9 @@ import type { Child } from "../../content.ts"
 import { shared } from "../../styles/shared.ts"
 import { setVars, stylesApi, sx, withDefaults } from "../../styles/StylesApi.ts"
 import type { ComponentConfig, StylesApiProps } from "../../styles/StylesApi.ts"
-import { accentStyle, colorValue, isAccentName } from "../../theme/accent.ts"
+import { accentStyle } from "../../theme/accent.ts"
+import { gradientStyle } from "../../theme/gradient.ts"
+import type { Gradient } from "../../theme/gradient.ts"
 import { customAccent } from "../../theme/customAccent.ts"
 import { accent, colors, fontSize, fontWeight, gradient, radius, space } from "../../theme/tokens.stylex.ts"
 import { rem } from "../../theme/units.ts"
@@ -28,7 +30,7 @@ export type GroupPosition = "only" | "first" | "middle" | "last"
 
 export type GroupOrientation = "horizontal" | "vertical"
 
-export type ButtonGradient = { readonly from: string; readonly to: string; readonly deg?: number }
+export type ButtonGradient = Gradient
 
 export type ButtonOptions = {
   readonly size?: ButtonSize
@@ -207,17 +209,6 @@ const radiusStyle = (value: ButtonOptions["radius"]) => {
 
   return radii[value]
 }
-
-const gradientEnd = (color: string): string => (isAccentName(color) ? colorValue(`${color}.6`) : colorValue(color))
-
-const gradientStyle = (value: ButtonGradient | undefined) =>
-  value === undefined
-    ? null
-    : setVars(
-        [gradient.from, gradientEnd(value.from)],
-        [gradient.to, gradientEnd(value.to)],
-        [gradient.angle, `${value.deg ?? 0}deg`]
-      )
 
 const defaultOrder: ReadonlyArray<ButtonSlot> = ["leftSection", "label", "rightSection"]
 
