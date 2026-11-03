@@ -137,6 +137,6 @@ export const ThemedInDark: StoryObj = {
     const content = await portalled(canvasElement)
     await waitFor(() => expect(getComputedStyle(content).colorScheme).toBe("dark"))
     await expect(getComputedStyle(content).backgroundColor).toBe("rgb(36, 36, 36)")
-    await expect(getComputedStyle(content).fontFamily).toContain("system-ui")
+    await expect(getComputedStyle(content).fontFamily).toContain("Segoe UI")
   }
 }
