@@ -29,7 +29,8 @@ sth-ui already compiles StyleX.
 - Mantine's `primaryColor` and a component's `color` prop are both an accent theme: `src/theme/accents.ts` has
   `stylex.createTheme(accent, ...)` for every palette colour, generated with the palette. `ThemeProvider` takes a
   primary accent; a component with `color="red"` applies `accents.red` to its own root. A colour outside the
-  palette (`#7048e8`) fills the accent slots with a dynamic style built from `color-mix()`.
+  palette (`#7048e8`) fills the accent slots inline through `setVars`, with hovers and tints built from `color-mix()`.
+  Runtime values never use StyleX dynamic style functions: they compile to branches no test can reach.
 
 ## Style props
 
