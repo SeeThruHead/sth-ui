@@ -1,7 +1,7 @@
 ---
 id: su-a3bf
 status: open
-deps: [su-mrcn]
+deps: [su-mrcn, su-m6hw]
 links: []
 created: 2026-11-03T03:51:15Z
 type: feature

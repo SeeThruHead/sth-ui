@@ -1,7 +1,7 @@
 ---
 id: su-4x8j
 status: open
-deps: [su-h3dq]
+deps: [su-h3dq, su-m6hw]
 links: []
 created: 2026-11-03T03:50:35Z
 type: feature

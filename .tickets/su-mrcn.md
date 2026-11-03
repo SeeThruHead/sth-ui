@@ -1,7 +1,7 @@
 ---
 id: su-mrcn
 status: open
-deps: []
+deps: [su-m6hw]
 links: []
 created: 2026-11-03T03:51:14Z
 type: feature
