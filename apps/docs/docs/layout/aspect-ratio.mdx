@@ -1,14 +1,31 @@
 ---
 title: AspectRatio
-generated: true
 ---
 
+import { Example } from "@site/src/components/Example"
+import { Props } from "@site/src/components/Props"
 import { Status } from "@site/src/components/Status"
 
 # AspectRatio
 
-Maintain responsive consistent width/height ratio.
+Keeps its content at a fixed width-to-height ratio as the width changes.
 
-<Status status="planned" ticket="su-f1um" />
+<Status status="built" ticket="su-f1um" />
 
-Not implemented yet. This page fills in with live examples, props and theming once the component is built.
+<Example story="layout-aspectratio--usage" caption="16 by 9 at up to 480px" />
+
+## Ratio
+
+`ratio` is width divided by height (`16 / 9`, `4 / 3`); the default is 1, a square.
+
+<Example story="layout-aspectratio--square-by-default" caption="Square, and 1 by 2" />
+
+## Images and video
+
+Mantine sets `object-fit: cover` on an image or video child through a child selector. StyleX styles only an
+element's own classes, so AspectRatio gives each child a cell of the right ratio, which ordinary content fills;
+give a picture its own `object-fit` (the Image component's `fit`).
+
+## Props
+
+<Props file="components/AspectRatio/AspectRatio.ts" />

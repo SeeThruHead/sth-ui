@@ -1,3 +1,5 @@
+import { AspectRatio } from "./components/AspectRatio/AspectRatio.ts"
+import type { AspectRatioConfig } from "./components/AspectRatio/AspectRatio.ts"
 import { Box } from "./components/Box/Box.ts"
 import type { BoxConfig } from "./components/Box/Box.ts"
 import { Button } from "./components/Button/Button.ts"
@@ -31,6 +33,7 @@ import { UnstyledButton } from "./components/UnstyledButton/UnstyledButton.ts"
 import type { UnstyledButtonConfig } from "./components/UnstyledButton/UnstyledButton.ts"
 
 export type Components = {
+  readonly AspectRatio?: AspectRatioConfig
   readonly Box?: BoxConfig
   readonly Button?: ButtonConfig
   readonly Center?: CenterConfig
@@ -55,6 +58,7 @@ export const createUi = (config: UiConfig = {}) => {
 
   return {
     ThemeProvider,
+    AspectRatio: AspectRatio(components),
     Box: Box(components),
     Button: Button(components),
     Center: Center(components),
