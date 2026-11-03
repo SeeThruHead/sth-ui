@@ -1,14 +1,25 @@
 ---
 title: Center
-generated: true
 ---
 
+import { Example } from "@site/src/components/Example"
+import { Props } from "@site/src/components/Props"
 import { Status } from "@site/src/components/Status"
 
 # Center
 
-Centers content vertically and horizontally.
+Centres its content horizontally and vertically.
 
-<Status status="planned" ticket="su-pk7p" />
+<Status status="built" ticket="su-pk7p" />
 
-Not implemented yet. This page fills in with live examples, props and theming once the component is built.
+<Example story="layout-center--usage" caption="Text centred in a 400 by 100 box" />
+
+## Inline
+
+`inline` uses `inline-flex`, to line up an icon and text inside a link or button. `component` picks the element.
+
+<Example story="layout-center--inline" caption="An arrow and text inside a link" />
+
+## Props
+
+<Props file="components/Center/Center.ts" />
