@@ -34,4 +34,6 @@ deterministic time and randomness; `Effect.run*` only at entry points and `tools
   what a person sees.
 - Stories the docs embed never click or type: their play function only checks what is on screen. Interaction
   gets its own story (`Clicking`), or the docs page shows the result of the test instead of the component.
+- Stories size their stage with a maximum width (`maw`), not a fixed one, so the docs page (about 860px wide) and
+  phones never clip them; tests run at 1440 and still measure the full size.
 - No component owns global CSS; theme values reach components only through CSS variables.

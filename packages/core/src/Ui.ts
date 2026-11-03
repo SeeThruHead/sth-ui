@@ -6,6 +6,8 @@ import { Center } from "./components/Center/Center.ts"
 import type { CenterConfig } from "./components/Center/Center.ts"
 import { Container } from "./components/Container/Container.ts"
 import type { ContainerConfig } from "./components/Container/Container.ts"
+import { Grid } from "./components/Grid/Grid.ts"
+import type { GridConfig } from "./components/Grid/Grid.ts"
 import { Group } from "./components/Group/Group.ts"
 import type { GroupConfig } from "./components/Group/Group.ts"
 import { Loader } from "./components/Loader/Loader.ts"
@@ -33,6 +35,7 @@ export type Components = {
   readonly Button?: ButtonConfig
   readonly Center?: CenterConfig
   readonly Container?: ContainerConfig
+  readonly Grid?: GridConfig
   readonly Group?: GroupConfig
   readonly Loader?: LoaderConfig
   readonly Paper?: PaperConfig
@@ -56,6 +59,7 @@ export const createUi = (config: UiConfig = {}) => {
     Button: Button(components),
     Center: Center(components),
     Container: Container(components),
+    Grid: Grid(components),
     Group: Group(components),
     Loader: Loader(components),
     Paper: Paper(components),
