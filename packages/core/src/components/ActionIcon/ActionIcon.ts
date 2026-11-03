@@ -1,3 +1,4 @@
+import { Predicate } from "effect"
 import * as stylex from "@stylexjs/stylex"
 import type { Html, HtmlBuilder } from "foldkit/html"
 import type { Child } from "../../content.ts"
@@ -112,7 +113,7 @@ const isActionIconSize = (size: string): size is ActionIconSize => Object.hasOwn
 
 const sizeStyle = (size: ActionIconOptions["size"]) => {
   if (size === undefined) return null
-  if (typeof size === "number") return setDefinedVars([actionIconVars.size, rem(size)])
+  if (Predicate.isNumber(size)) return setDefinedVars([actionIconVars.size, rem(size)])
 
   return isActionIconSize(size) ? sizes[size] : setDefinedVars([actionIconVars.size, size])
 }

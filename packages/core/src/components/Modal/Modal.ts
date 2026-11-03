@@ -1,3 +1,4 @@
+import { Predicate } from "effect"
 import * as stylex from "@stylexjs/stylex"
 import type { Html, HtmlBuilder } from "foldkit/html"
 import { setDefinedVars, stylesApi, withDefaults } from "../../styles/StylesApi.ts"
@@ -6,6 +7,7 @@ import { rem } from "../../theme/units.ts"
 import { modalVars } from "./Modal.stylex.ts"
 import { modalBase, radiusOf } from "./ModalBase.ts"
 import type { ModalBaseConfig, ModalBaseOptions, ModalBasePart, ModalBaseProps } from "./ModalBase.ts"
+import { optionalSize } from "../../styles/styleProps.ts"
 
 export { Message, Model, OutMessage, bodyId, close, init, open, titleId, update } from "./ModalBase.ts"
 export type { Result } from "./ModalBase.ts"
@@ -58,12 +60,9 @@ const sizes = stylex.create({
 
 const isModalSize = (size: string): size is ModalSize => Object.hasOwn(sizes, size)
 
-export const lengthOf = (value: string | number | undefined): string | undefined =>
-  typeof value === "number" ? rem(value) : value
-
 const sizeStyle = (size: ModalOptions["size"]) => {
   if (size === undefined) return null
-  if (typeof size === "number") return setDefinedVars([modalVars.size, rem(size)])
+  if (Predicate.isNumber(size)) return setDefinedVars([modalVars.size, rem(size)])
 
   return isModalSize(size) ? sizes[size] : setDefinedVars([modalVars.size, size])
 }
@@ -81,7 +80,10 @@ export const Modal = (config: ModalBaseConfig & { readonly Modal?: ModalConfig }
       root: [
         styles.root,
         sizeStyle(props.size),
-        setDefinedVars([modalVars.xOffset, lengthOf(props.xOffset)], [modalVars.yOffset, lengthOf(props.yOffset)])
+        setDefinedVars(
+          [modalVars.xOffset, optionalSize(props.xOffset)],
+          [modalVars.yOffset, optionalSize(props.yOffset)]
+        )
       ],
       inner: [styles.inner, centered && styles.centered, full && styles.innerFull],
       content: [styles.content, full && styles.contentFull],

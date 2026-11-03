@@ -58,6 +58,9 @@ export const spacing = (value: StyleValue): string => {
 
 export const size = (value: StyleValue): string => (Predicate.isNumber(value) ? rem(value) : value)
 
+export const optionalSize = (value: StyleValue | undefined): string | undefined =>
+  value === undefined ? undefined : size(value)
+
 const fromScale = (scale: { readonly [key: string]: string }) => (value: StyleValue) =>
   Predicate.isNumber(value) ? rem(value) : Option.getOrElse(named(scale, value), () => value)
 

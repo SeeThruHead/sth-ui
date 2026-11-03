@@ -13,10 +13,10 @@ import { colorValue, isAccentName } from "../../theme/accent.ts"
 import { filledColors } from "../../theme/accents.ts"
 import { palette } from "../../theme/palette.stylex.ts"
 import { accent, colors } from "../../theme/tokens.stylex.ts"
-import { rem } from "../../theme/units.ts"
 import { frameOf, isDragging, Message, Orientation } from "./model.ts"
 import type { Container, Model } from "./model.ts"
 import { splitterVars } from "./Splitter.stylex.ts"
+import { optionalSize } from "../../styles/styleProps.ts"
 
 export * from "./model.ts"
 
@@ -210,8 +210,6 @@ const keyMove = (model: Model, key: string): Option.Option<KeyMove> =>
 
 const handleColorOf = (color: string): string => (isAccentName(color) ? filledColors[color] : colorValue(color))
 
-const lineSizeOf = (size: number | string): string => (Predicate.isNumber(size) ? rem(size) : size)
-
 export const Splitter =
   (config: { readonly Splitter?: SplitterConfig }) =>
   <M>(h: HtmlBuilder<M>, input: SplitterProps<M>): Html => {
@@ -285,7 +283,7 @@ export const Splitter =
           styles.root,
           vertical && styles.vertical,
           setDefinedVars(
-            [splitterVars.lineSize, props.lineSize === undefined ? undefined : lineSizeOf(props.lineSize)],
+            [splitterVars.lineSize, optionalSize(props.lineSize)],
             [splitterVars.handleColor, props.handleColor === undefined ? undefined : handleColorOf(props.handleColor)]
           )
         ),

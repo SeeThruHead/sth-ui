@@ -1,3 +1,4 @@
+import { Predicate } from "effect"
 import * as stylex from "@stylexjs/stylex"
 import type { Html, HtmlBuilder } from "foldkit/html"
 import type { Child } from "../../content.ts"
@@ -52,7 +53,7 @@ const isHeadingSize = (size: string): size is keyof typeof headingSizes => /^h[1
 
 const sizeStyle = (size: TitleSize | undefined) => {
   if (size === undefined) return null
-  if (typeof size === "number") return setStyle(["fontSize", rem(size)])
+  if (Predicate.isNumber(size)) return setStyle(["fontSize", rem(size)])
   if (isHeadingSize(size)) return headingSizes[size]
 
   return themeSizes[size]

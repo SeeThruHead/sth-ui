@@ -1,5 +1,5 @@
 import * as Animation from "@foldkit/ui/animation"
-import { Option } from "effect"
+import { Option, Predicate } from "effect"
 import * as Command from "foldkit/command"
 import type { Attribute, Html, HtmlBuilder } from "foldkit/html"
 import { defineMessageUnion } from "foldkit/message"
@@ -80,7 +80,7 @@ const closed = (model: Model): boolean =>
   model.transitionState === "EnterStart" || model.transitionState === "LeaveAnimating"
 
 const presetOf = (transition: TransitionOptions["transition"]): TransitionStyles =>
-  typeof transition === "object" ? transition : transitions[transition ?? "fade"]
+  Predicate.isObject(transition) ? transition : transitions[transition ?? "fade"]
 
 export const isVisible = (model: Model): boolean => model.isShowing || leaving(model)
 

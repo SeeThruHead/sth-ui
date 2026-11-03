@@ -1,12 +1,11 @@
 import * as stylex from "@stylexjs/stylex"
 import type { Html, HtmlBuilder } from "foldkit/html"
 import type { Child } from "../../content.ts"
-import { radiusValue } from "../../styles/styleProps.ts"
+import { radiusValue, size } from "../../styles/styleProps.ts"
 import { setDefinedStyle, stylesApi, withDefaults } from "../../styles/StylesApi.ts"
 import type { ComponentConfig, StylesApiProps } from "../../styles/StylesApi.ts"
 import { colorValue } from "../../theme/accent.ts"
 import { zIndex } from "../../theme/tokens.stylex.ts"
-import { rem } from "../../theme/units.ts"
 import type { BoxElement } from "../Box/Box.ts"
 
 export type OverlayPart = "root"
@@ -51,7 +50,7 @@ const tint = (color: string | undefined, opacity: number | undefined): string | 
 const blurOf = (blur: number | string | undefined): string | undefined => {
   if (blur === undefined || blur === 0) return undefined
 
-  return `blur(${typeof blur === "number" ? rem(blur) : blur})`
+  return `blur(${size(blur)})`
 }
 
 export const Overlay =

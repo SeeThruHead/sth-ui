@@ -3,12 +3,13 @@ import type { Html, HtmlBuilder } from "foldkit/html"
 import { setDefinedVars, stylesApi, withDefaults } from "../../styles/StylesApi.ts"
 import type { ComponentConfig, StylesApiProps } from "../../styles/StylesApi.ts"
 import { buttonVars } from "../Button/Button.stylex.ts"
-import { ButtonGroupSection, borderWidthOf, positionOf } from "../Button/ButtonGroup.ts"
+import { ButtonGroupSection, positionOf } from "../Button/ButtonGroup.ts"
 import type { ButtonGroupSectionConfig, ButtonGroupSectionProps } from "../Button/ButtonGroup.ts"
 import type { ButtonConfig, GroupOrientation } from "../Button/Button.ts"
 import type { LoaderConfig } from "../Loader/Loader.ts"
 import { ActionIcon } from "./ActionIcon.ts"
 import type { ActionIconConfig, ActionIconProps } from "./ActionIcon.ts"
+import { optionalSize } from "../../styles/styleProps.ts"
 
 export type ActionIconSectionSize = keyof typeof sectionSizes
 
@@ -88,7 +89,7 @@ export const ActionIconGroup = (config: {
           "group",
           styles.group,
           orientation === "vertical" && styles.vertical,
-          setDefinedVars([buttonVars.groupBorderWidth, borderWidthOf(props.borderWidth)])
+          setDefinedVars([buttonVars.groupBorderWidth, optionalSize(props.borderWidth)])
         ),
         h.Role("group"),
         h.DataAttribute("orientation", orientation)

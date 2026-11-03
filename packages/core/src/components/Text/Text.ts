@@ -1,3 +1,4 @@
+import { Predicate } from "effect"
 import * as stylex from "@stylexjs/stylex"
 import type { Html, HtmlBuilder } from "foldkit/html"
 import type { Child } from "../../content.ts"
@@ -82,7 +83,7 @@ export const wraps = stylex.create({
 
 const sizeStyle = (size: TextOptions["size"]) => {
   if (size === undefined) return null
-  if (typeof size === "number") return setVars([fontSize.md, rem(size)])
+  if (Predicate.isNumber(size)) return setVars([fontSize.md, rem(size)])
 
   return sizes[size]
 }

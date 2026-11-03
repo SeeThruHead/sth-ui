@@ -1,3 +1,4 @@
+import { Predicate } from "effect"
 import * as stylex from "@stylexjs/stylex"
 import type { Html, HtmlBuilder } from "foldkit/html"
 import type { Child } from "../../content.ts"
@@ -229,7 +230,7 @@ export const groupPositionStyle = (position: GroupPosition | undefined, orientat
 
 export const radiusStyle = (value: ButtonOptions["radius"]) => {
   if (value === undefined) return null
-  if (typeof value === "number") return setVars([buttonVars.radius, rem(value)])
+  if (Predicate.isNumber(value)) return setVars([buttonVars.radius, rem(value)])
 
   return radii[value]
 }

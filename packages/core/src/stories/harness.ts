@@ -1,4 +1,4 @@
-import { Option, Schema } from "effect"
+import { Option, Predicate, Schema } from "effect"
 import { Runtime } from "foldkit"
 import type * as Command from "foldkit/command"
 import type { Html, HtmlBuilder } from "foldkit/html"
@@ -58,7 +58,7 @@ const afterStorybookAttaches = (start: () => void): void => queueMicrotask(start
 const chosen = (globals: Globals["globals"], name: string, fallback: string): string => {
   const value = globals[name]
 
-  return typeof value === "string" ? value : fallback
+  return Predicate.isString(value) ? value : fallback
 }
 
 const schemeOf = (value: string): "light" | "dark" | "auto" => {

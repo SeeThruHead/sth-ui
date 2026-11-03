@@ -8,11 +8,11 @@ import { customAccent } from "../../theme/customAccent.ts"
 import { gradientStyle } from "../../theme/gradient.ts"
 import type { Gradient } from "../../theme/gradient.ts"
 import { accent, colors, fontWeight, gradient } from "../../theme/tokens.stylex.ts"
-import { rem } from "../../theme/units.ts"
 import { Button, groupPositionStyle, radiusStyle, sizes } from "./Button.ts"
 import type { ButtonConfig, ButtonProps, ButtonRadius, ButtonSize, GroupOrientation, GroupPosition } from "./Button.ts"
 import type { LoaderConfig } from "../Loader/Loader.ts"
 import { buttonVars } from "./Button.stylex.ts"
+import { optionalSize } from "../../styles/styleProps.ts"
 
 export type ButtonGroupPart = "group"
 
@@ -89,9 +89,6 @@ const sectionVariants = stylex.create({
   }
 })
 
-export const borderWidthOf = (width: number | string | undefined): string | undefined =>
-  typeof width === "number" ? rem(width) : width
-
 export const positionOf = (index: number, count: number): GroupPosition => {
   if (count === 1) return "only"
   if (index === 0) return "first"
@@ -155,7 +152,7 @@ export const ButtonGroup = (config: {
           "group",
           styles.group,
           orientation === "vertical" && styles.vertical,
-          setDefinedVars([buttonVars.groupBorderWidth, borderWidthOf(props.borderWidth)])
+          setDefinedVars([buttonVars.groupBorderWidth, optionalSize(props.borderWidth)])
         ),
         h.Role("group"),
         h.DataAttribute("orientation", orientation)

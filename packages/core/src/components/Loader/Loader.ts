@@ -1,3 +1,4 @@
+import { Predicate } from "effect"
 import * as stylex from "@stylexjs/stylex"
 import type { Attribute, Html, HtmlBuilder } from "foldkit/html"
 import type { Child } from "../../content.ts"
@@ -126,7 +127,7 @@ const isLoaderSize = (size: string): size is LoaderSize => ["xs", "sm", "md", "l
 
 const sizeStyle = (size: LoaderOptions["size"]) => {
   if (size === undefined) return null
-  if (typeof size === "number") return setVars([loaderVars.size, rem(size)])
+  if (Predicate.isNumber(size)) return setVars([loaderVars.size, rem(size)])
   if (isLoaderSize(size)) return sizes[size]
 
   return setVars([loaderVars.size, size])

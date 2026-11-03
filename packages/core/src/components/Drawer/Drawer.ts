@@ -1,13 +1,14 @@
+import { Predicate } from "effect"
 import * as stylex from "@stylexjs/stylex"
 import type { Html, HtmlBuilder } from "foldkit/html"
 import { setDefinedVars, stylesApi, withDefaults } from "../../styles/StylesApi.ts"
 import type { ComponentConfig } from "../../styles/StylesApi.ts"
 import { rem } from "../../theme/units.ts"
-import { lengthOf } from "../Modal/Modal.ts"
 import { modalBase, radiusOf } from "../Modal/ModalBase.ts"
 import type { ModalBaseConfig, ModalBaseOptions, ModalBasePart, ModalBaseProps } from "../Modal/ModalBase.ts"
 import type { TransitionName } from "../Transition/Transition.ts"
 import { drawerVars } from "./Drawer.stylex.ts"
+import { optionalSize } from "../../styles/styleProps.ts"
 
 export { Message, Model, OutMessage, bodyId, close, init, open, titleId, update } from "../Modal/ModalBase.ts"
 export type { Result } from "../Modal/ModalBase.ts"
@@ -74,7 +75,7 @@ const isDrawerSize = (size: string): size is DrawerSize => Object.hasOwn(sizes, 
 
 const sizeStyle = (size: DrawerOptions["size"]) => {
   if (size === undefined) return null
-  if (typeof size === "number") return setDefinedVars([drawerVars.size, rem(size)])
+  if (Predicate.isNumber(size)) return setDefinedVars([drawerVars.size, rem(size)])
 
   return isDrawerSize(size) ? sizes[size] : setDefinedVars([drawerVars.size, size])
 }
@@ -89,7 +90,7 @@ export const Drawer = (config: ModalBaseConfig & { readonly Drawer?: DrawerConfi
     const vertical = position === "top" || position === "bottom"
 
     return base(h, props, getStyles, {
-      root: [styles.root, sizeStyle(props.size), setDefinedVars([drawerVars.offset, lengthOf(props.offset)])],
+      root: [styles.root, sizeStyle(props.size), setDefinedVars([drawerVars.offset, optionalSize(props.offset)])],
       inner: [styles.inner, positions[position]],
       content: [styles.content, vertical ? across.vertical : across.horizontal],
       header: [styles.header],

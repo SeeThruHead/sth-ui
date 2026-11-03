@@ -1,8 +1,9 @@
+import { Predicate } from "effect"
 import * as stylex from "@stylexjs/stylex"
 import type { Html, HtmlBuilder } from "foldkit/html"
 import type { Child } from "../../content.ts"
 import { shared } from "../../styles/shared.ts"
-import { radiusValue } from "../../styles/styleProps.ts"
+import { optionalSize, radiusValue } from "../../styles/styleProps.ts"
 import { setDefinedVars, stylesApi, sx, withDefaults } from "../../styles/StylesApi.ts"
 import type { ComponentConfig, StylesApiProps } from "../../styles/StylesApi.ts"
 import { palette } from "../../theme/palette.stylex.ts"
@@ -86,13 +87,10 @@ export const closeIcon = <M>(h: HtmlBuilder<M>): Html =>
 
 const sizeStyle = (size: CloseButtonOptions["size"]) => {
   if (size === undefined) return null
-  if (typeof size === "number") return setDefinedVars([closeButtonVars.size, rem(size)])
+  if (Predicate.isNumber(size)) return setDefinedVars([closeButtonVars.size, rem(size)])
 
   return sizes[size]
 }
-
-const lengthOf = (value: number | string | undefined): string | undefined =>
-  typeof value === "number" ? rem(value) : value
 
 export const CloseButton =
   (config: { readonly CloseButton?: CloseButtonConfig }) =>
@@ -110,7 +108,7 @@ export const CloseButton =
           sizeStyle(props.size),
           setDefinedVars(
             [closeButtonVars.radius, props.radius === undefined ? undefined : radiusValue(props.radius)],
-            [closeButtonVars.iconSize, lengthOf(props.iconSize)]
+            [closeButtonVars.iconSize, optionalSize(props.iconSize)]
           ),
           (props.variant ?? "subtle") === "subtle" && styles.subtle,
           shared.focusRing,
