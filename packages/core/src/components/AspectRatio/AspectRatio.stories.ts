@@ -1,12 +1,13 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, within } from "storybook/test"
 import { story } from "../../stories/harness.ts"
+import { present } from "../../stories/dom.ts"
 
 const meta: Meta = { title: "Layout/AspectRatio", globals: { viewport: { value: "wide", isRotated: false } } }
 
 export default meta
 
-const box = (element: HTMLElement | null | undefined) => element?.getBoundingClientRect() ?? new DOMRect()
+const box = (element: HTMLElement | null | undefined) => present(element?.getBoundingClientRect())
 
 export const Usage: StoryObj = {
   render: story(({ h, ui }) =>

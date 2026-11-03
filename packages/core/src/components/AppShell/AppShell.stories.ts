@@ -11,6 +11,7 @@ import {
   appShellSection
 } from "./AppShell.ts"
 import type { AppShellProps } from "./AppShell.ts"
+import { present } from "../../stories/dom.ts"
 
 const meta: Meta = {
   title: "Layout/AppShell",
@@ -20,9 +21,9 @@ const meta: Meta = {
 
 export default meta
 
-const box = (element: Element | null | undefined) => element?.getBoundingClientRect() ?? new DOMRect()
+const box = (element: Element | null | undefined) => present(element?.getBoundingClientRect())
 
-const css = (element: Element | null | undefined) => getComputedStyle(element ?? document.body)
+const css = (element: Element | null | undefined) => getComputedStyle(present(element))
 
 const header = ({ h, ui, value, set }: Kit) =>
   appShellHeader({

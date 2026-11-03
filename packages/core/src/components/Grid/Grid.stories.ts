@@ -4,6 +4,7 @@ import type { Kit } from "../../stories/harness.ts"
 import { story } from "../../stories/harness.ts"
 import { gridCol } from "./Grid.ts"
 import type { GridCol } from "./Grid.ts"
+import { present } from "../../stories/dom.ts"
 
 const meta: Meta = { title: "Layout/Grid", globals: { viewport: { value: "wide", isRotated: false } } }
 
@@ -105,8 +106,8 @@ export const GrowAndColumns: StoryObj = {
     await expect(width(await colOf(canvasElement, "Full width by default"))).toBeCloseTo(900, 0)
     const centred = await colOf(canvasElement, "Centred")
     const inner = centred?.parentElement
-    await expect(getComputedStyle(inner ?? canvasElement).justifyContent).toBe("center")
-    await expect(getComputedStyle(inner?.parentElement ?? canvasElement).overflow).toBe("hidden")
+    await expect(getComputedStyle(present(inner)).justifyContent).toBe("center")
+    await expect(getComputedStyle(present(inner?.parentElement)).overflow).toBe("hidden")
   }
 }
 
@@ -132,7 +133,7 @@ export const ResponsiveOnPhone: StoryObj = {
     const second = await colOf(canvasElement, "Second")
     await expect(width(first)).toBeCloseTo(width(first?.parentElement), 0)
     await expect((second?.getBoundingClientRect().top ?? 0) < (first?.getBoundingClientRect().top ?? 0)).toBe(true)
-    await expect(getComputedStyle(first?.parentElement ?? canvasElement).rowGap).toBe("5px")
+    await expect(getComputedStyle(present(first?.parentElement)).rowGap).toBe("5px")
   }
 }
 
@@ -142,8 +143,8 @@ export const ResponsiveOnDesktop: StoryObj = {
     const first = await colOf(canvasElement, "First")
     const second = await colOf(canvasElement, "Second")
     await expect(left(first) < left(second)).toBe(true)
-    await expect(getComputedStyle(first?.parentElement ?? canvasElement).columnGap).toBe("32px")
-    await expect(getComputedStyle(second ?? canvasElement).alignSelf).toBe("center")
+    await expect(getComputedStyle(present(first?.parentElement)).columnGap).toBe("32px")
+    await expect(getComputedStyle(present(second)).alignSelf).toBe("center")
   }
 }
 

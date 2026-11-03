@@ -9,6 +9,7 @@ import type { Kit } from "../../stories/harness.ts"
 import { app, story } from "../../stories/harness.ts"
 import type { Ui } from "../../Ui.ts"
 import * as Transition from "../Transition/Transition.ts"
+import { present } from "../../stories/dom.ts"
 
 const meta: Meta = { title: "Overlays/LoadingOverlay" }
 
@@ -35,11 +36,11 @@ export const Usage: StoryObj = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const loader = await canvas.findByRole("status", { name: "Loading" })
-    const root = loader.parentElement?.parentElement ?? canvasElement
-    const card = canvas.getByText("Profile form").parentElement ?? canvasElement
+    const root = present(loader.parentElement?.parentElement)
+    const card = present(canvas.getByText("Profile form").parentElement)
     await expect(root.getBoundingClientRect().height).toBe(card.getBoundingClientRect().height)
     await expect(getComputedStyle(root).zIndex).toBe("400")
-    const overlay = root.lastElementChild ?? root
+    const overlay = present(root.lastElementChild)
     await expect(getComputedStyle(overlay).backgroundColor).toBe("color(srgb 1 1 1 / 0.75)")
   }
 }
@@ -49,7 +50,7 @@ export const Dark: StoryObj = {
   render: story(({ h, ui }) => form(h, ui, ui.LoadingOverlay(h, { visible: true }))),
   play: async ({ canvasElement }) => {
     const loader = await within(canvasElement).findByRole("status", { name: "Loading" })
-    const overlay = loader.parentElement?.parentElement?.lastElementChild ?? canvasElement
+    const overlay = present(loader.parentElement?.parentElement?.lastElementChild)
     await expect(getComputedStyle(overlay).backgroundColor).toContain("0.231373 0.231373 0.231373 / 0.75")
   }
 }
@@ -83,11 +84,11 @@ export const Clicking: StoryObj = {
     const canvas = within(canvasElement)
     await userEvent.click(await canvas.findByRole("button", { name: "Toggle loading" }))
     const loader = await canvas.findByRole("status", { name: "Saving" })
-    const root = loader.parentElement?.parentElement ?? canvasElement
+    const root = present(loader.parentElement?.parentElement)
     await expect(getComputedStyle(root).zIndex).toBe("1000")
-    await expect(getComputedStyle(loader.parentElement ?? root).zIndex).toBe("1001")
-    await expect(getComputedStyle(root.lastElementChild ?? root).backdropFilter).toBe("blur(2px)")
-    await expect(getComputedStyle(root.lastElementChild ?? root).outlineStyle).toBe("dashed")
+    await expect(getComputedStyle(present(loader.parentElement)).zIndex).toBe("1001")
+    await expect(getComputedStyle(present(root.lastElementChild)).backdropFilter).toBe("blur(2px)")
+    await expect(getComputedStyle(present(root.lastElementChild)).outlineStyle).toBe("dashed")
     await userEvent.click(canvas.getByRole("button", { name: "Toggle loading" }))
     await waitFor(() => expect(canvas.queryByRole("status", { name: "Saving" })).toBeNull())
   }
@@ -131,7 +132,7 @@ export const Fading: StoryObj = {
     const canvas = within(canvasElement)
     await userEvent.click(await canvas.findByRole("button", { name: "Toggle fade" }))
     const loader = await canvas.findByRole("status", { name: "Loading" })
-    await expect(getComputedStyle(loader.parentElement?.parentElement ?? loader).transitionDuration).toBe("0.15s")
+    await expect(getComputedStyle(present(loader.parentElement?.parentElement)).transitionDuration).toBe("0.15s")
     await userEvent.click(canvas.getByRole("button", { name: "Toggle fade" }))
     await waitFor(() => expect(canvas.queryByRole("status", { name: "Loading" })).toBeNull())
   }

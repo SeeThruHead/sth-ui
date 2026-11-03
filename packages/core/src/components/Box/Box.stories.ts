@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, within } from "storybook/test"
 import { story } from "../../stories/harness.ts"
+import { present } from "../../stories/dom.ts"
 
 const meta: Meta = { title: "Layout/Box" }
 
@@ -72,7 +73,7 @@ export const StyleProps: StoryObj = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await canvas.findByText("Type")
-    const spacing = style(canvasElement.querySelector<HTMLElement>("#spacing") ?? document.body)
+    const spacing = style(present(canvasElement.querySelector<HTMLElement>("#spacing")))
     await expect(spacing.marginBottom).toBe("16px")
     await expect(spacing.marginTop).toBe("-12px")
     await expect(spacing.paddingTop).toBe("20px")
@@ -83,7 +84,7 @@ export const StyleProps: StoryObj = {
     await expect(spacing.borderTopStyle).toBe("dashed")
     await expect(spacing.backgroundColor).toBe("rgb(243, 217, 250)")
     await expect(spacing.color).toBe("rgb(190, 75, 219)")
-    const type = style(canvasElement.querySelector<HTMLElement>("#type") ?? document.body)
+    const type = style(present(canvasElement.querySelector<HTMLElement>("#type")))
     await expect(type.fontFamily).toContain("monospace")
     await expect(type.fontSize).toBe("18px")
     await expect(type.fontWeight).toBe("700")
@@ -93,7 +94,7 @@ export const StyleProps: StoryObj = {
     await expect(type.fontStyle).toBe("italic")
     await expect(type.opacity).toBe("0.8")
     await expect(type.color).toBe("rgb(134, 142, 150)")
-    const layout = style(canvasElement.querySelector<HTMLElement>("#layout") ?? document.body)
+    const layout = style(present(canvasElement.querySelector<HTMLElement>("#layout")))
     await expect(layout.display).toBe("flex")
     await expect(layout.top).toBe("4px")
     await expect(layout.backgroundColor).toBe("rgb(18, 52, 86)")
@@ -101,12 +102,12 @@ export const StyleProps: StoryObj = {
     await expect(layout.fontSize).toBe("22px")
     await expect(layout.fontFamily).toBe("Georgia, serif")
     await expect(layout.backgroundRepeat).toBe("no-repeat")
-    const named = style(canvasElement.querySelector<HTMLElement>("#named") ?? document.body)
+    const named = style(present(canvasElement.querySelector<HTMLElement>("#named")))
     await expect(named.borderTopColor).toBe("rgb(250, 82, 82)")
     await expect(named.color).toBe("rgb(255, 135, 135)")
     await expect(named.backgroundColor).toBe("rgb(255, 255, 255)")
     await expect(named.fontSize).toBe("13px")
-    const rawElement = canvasElement.querySelector<HTMLElement>("#raw") ?? document.body
+    const rawElement = present(canvasElement.querySelector<HTMLElement>("#raw"))
     const raw = style(rawElement)
     await expect(rawElement.style.borderTopWidth).toBe("4px")
     await expect(raw.borderTopStyle).toBe("none")
@@ -131,7 +132,7 @@ export const ResponsiveOnPhone: StoryObj = {
   play: async ({ canvasElement }) => {
     await expect(window.innerWidth).toBe(390)
     await within(canvasElement).findByText("Padding xs on phones, xl from sm up")
-    const box = style(canvasElement.querySelector<HTMLElement>("#responsive") ?? document.body)
+    const box = style(present(canvasElement.querySelector<HTMLElement>("#responsive")))
     await expect(box.paddingTop).toBe("10px")
     await expect(box.color).toBe("rgb(34, 139, 230)")
     await expect(box.fontSize).toBe("16px")
@@ -143,7 +144,7 @@ export const ResponsiveOnDesktop: StoryObj = {
   render: responsive,
   play: async ({ canvasElement }) => {
     await within(canvasElement).findByText("Padding xs on phones, xl from sm up")
-    const box = style(canvasElement.querySelector<HTMLElement>("#responsive") ?? document.body)
+    const box = style(present(canvasElement.querySelector<HTMLElement>("#responsive")))
     await expect(box.paddingTop).toBe("32px")
     await expect(box.color).toBe("rgb(250, 82, 82)")
     await expect(box.fontSize).toBe("30px")

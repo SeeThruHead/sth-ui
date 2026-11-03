@@ -4,6 +4,7 @@ import { expect, within } from "storybook/test"
 import type { LoaderView } from "./Loader.ts"
 import { loaderVars } from "./Loader.stylex.ts"
 import { story } from "../../stories/harness.ts"
+import { present } from "../../stories/dom.ts"
 
 const meta: Meta = { title: "Feedback/Loader" }
 
@@ -48,8 +49,7 @@ export const SizesAndColors: StoryObj = {
       "rgb(250, 82, 82)"
     )
     await expect(
-      getComputedStyle(canvas.getByRole("status", { name: "Fifty pixels" }).children[0] ?? document.body)
-        .backgroundColor
+      getComputedStyle(present(canvas.getByRole("status", { name: "Fifty pixels" }).children[0])).backgroundColor
     ).toBe("rgb(18, 184, 134)")
   }
 }

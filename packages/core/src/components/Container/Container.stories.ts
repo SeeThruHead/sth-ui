@@ -4,6 +4,7 @@ import { story } from "../../stories/harness.ts"
 import * as stylex from "@stylexjs/stylex"
 import { palette } from "../../theme/palette.stylex.ts"
 import { breakout } from "./Container.ts"
+import { present } from "../../stories/dom.ts"
 
 const band = stylex.create({ row: { backgroundColor: palette.indigo3 } })
 
@@ -19,8 +20,8 @@ export const Usage: StoryObj = {
   ),
   play: async ({ canvasElement }) => {
     const container = (await within(canvasElement).findByText("Default container, 960px wide at most")).parentElement
-    await expect(width(container ?? canvasElement)).toBe(960)
-    await expect(getComputedStyle(container ?? canvasElement).paddingLeft).toBe("16px")
+    await expect(width(present(container))).toBe(960)
+    await expect(getComputedStyle(present(container)).paddingLeft).toBe("16px")
   }
 }
 
@@ -41,7 +42,7 @@ export const SizesAndFluid: StoryObj = {
     await expect(width(canvas.getByText("Size 400"))).toBe(400)
     await expect(width(canvas.getByText("Size 30rem"))).toBe(480)
     const fluid = canvas.getByText("Fluid ignores size")
-    await expect(width(fluid)).toBe(width(fluid.parentElement ?? fluid))
+    await expect(width(fluid)).toBe(width(present(fluid.parentElement)))
   }
 }
 
@@ -64,8 +65,8 @@ export const GridWithBreakout: StoryObj = {
     await expect(width(main)).toBe(500)
     const row = canvas.getByText("Breakout row, full width; its content lines up")
     await expect(width(row)).toBe(500)
-    const fullRow = row.parentElement?.parentElement ?? row
-    await expect(width(fullRow)).toBe(width(fullRow.parentElement ?? fullRow))
+    const fullRow = present(row.parentElement?.parentElement)
+    await expect(width(fullRow)).toBe(width(present(fullRow.parentElement)))
     await expect(getComputedStyle(fullRow).backgroundColor).toBe("rgb(145, 167, 255)")
   }
 }
@@ -79,6 +80,6 @@ export const BlockKeepsBreakoutContent: StoryObj = {
   ),
   play: async ({ canvasElement }) => {
     const text = await within(canvasElement).findByText("In block, a breakout is ordinary content")
-    await expect(width(text.parentElement ?? text)).toBe(720)
+    await expect(width(present(text.parentElement))).toBe(720)
   }
 }

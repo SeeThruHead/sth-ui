@@ -7,6 +7,7 @@ import { app, eventsView } from "../../stories/harness.ts"
 import type { Ui } from "../../Ui.ts"
 import * as Transition from "./Transition.ts"
 import type { TransitionProps } from "./Transition.ts"
+import { present } from "../../stories/dom.ts"
 
 const meta: Meta = { title: "Miscellaneous/Transition" }
 
@@ -60,13 +61,13 @@ export const Clicking: StoryObj = {
     await expect(canvas.queryByText("Dropdown")).toBeNull()
     await userEvent.click(await canvas.findByRole("button", { name: "Show dropdown" }))
     await waitFor(() => expect(events(canvasElement)).toHaveTextContent("entering, entered"))
-    const box = canvas.getByText("Dropdown").parentElement ?? canvasElement
+    const box = present(canvas.getByText("Dropdown").parentElement)
     await expect(getComputedStyle(box).opacity).toBe("1")
     await expect(getComputedStyle(box).transformOrigin).toContain("0px")
     await expect(getComputedStyle(box).transitionDuration).toBe("0.12s")
     await userEvent.click(canvas.getByRole("button", { name: "Hide dropdown" }))
     await waitFor(() =>
-      expect(getComputedStyle(canvas.getByText("Dropdown").parentElement ?? box).transitionDuration).toBe("0.2s")
+      expect(getComputedStyle(present(canvas.getByText("Dropdown").parentElement)).transitionDuration).toBe("0.2s")
     )
     await waitFor(() => expect(events(canvasElement)).toHaveTextContent("exiting, exited"))
     await expect(canvas.queryByText("Dropdown")).toBeNull()
@@ -78,13 +79,13 @@ export const KeepMounted: StoryObj = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const hidden = await canvas.findByText("Dropdown")
-    await expect(getComputedStyle(hidden.parentElement ?? hidden).display).toBe("none")
+    await expect(getComputedStyle(present(hidden.parentElement)).display).toBe("none")
     await userEvent.click(canvas.getByRole("button", { name: "Show dropdown" }))
     await waitFor(() => expect(events(canvasElement)).toHaveTextContent("entered"))
-    await expect(getComputedStyle(canvas.getByText("Dropdown").parentElement ?? hidden).transitionDelay).toBe("0.05s")
+    await expect(getComputedStyle(present(canvas.getByText("Dropdown").parentElement)).transitionDelay).toBe("0.05s")
     await userEvent.click(canvas.getByRole("button", { name: "Hide dropdown" }))
     await waitFor(() => expect(events(canvasElement)).toHaveTextContent("exited"))
-    await expect(getComputedStyle(canvas.getByText("Dropdown").parentElement ?? hidden).display).toBe("none")
+    await expect(getComputedStyle(present(canvas.getByText("Dropdown").parentElement)).display).toBe("none")
   }
 }
 
@@ -103,7 +104,7 @@ export const CustomTransition: StoryObj = {
   ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    const box = (await canvas.findByText("Dropdown")).parentElement ?? canvasElement
+    const box = present((await canvas.findByText("Dropdown")).parentElement)
     await expect(getComputedStyle(box).transform).toBe("matrix(1, 0, 0, 1, 0, 0)")
     await expect(box).not.toHaveAttribute("data-transition")
     await userEvent.click(canvas.getByRole("button", { name: "Hide dropdown" }))
@@ -140,7 +141,7 @@ export const Presets: StoryObj = {
     const canvas = within(canvasElement)
     await expect(await canvas.findByText("pop-bottom-right")).toBeVisible()
     await expect(names).toHaveLength(21)
-    const scale = canvas.getByText("scale-x").parentElement ?? canvasElement
+    const scale = present(canvas.getByText("scale-x").parentElement)
     await expect(getComputedStyle(scale).opacity).toBe("1")
   }
 }

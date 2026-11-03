@@ -2,12 +2,13 @@ import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, userEvent, waitFor, within } from "storybook/test"
 import { story } from "../../stories/harness.ts"
 import { groupButton, groupSection } from "./ButtonGroup.ts"
+import { present } from "../../stories/dom.ts"
 
 const meta: Meta = { title: "Buttons/ButtonGroup" }
 
 export default meta
 
-const css = (element: Element | null | undefined) => getComputedStyle(element ?? document.body)
+const css = (element: Element | null | undefined) => getComputedStyle(present(element))
 
 export const Usage: StoryObj = {
   render: story(({ h, ui }) =>

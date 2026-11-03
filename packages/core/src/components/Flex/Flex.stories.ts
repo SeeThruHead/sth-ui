@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, within } from "storybook/test"
 import type { Kit } from "../../stories/harness.ts"
 import { story } from "../../stories/harness.ts"
+import { present } from "../../stories/dom.ts"
 
 const meta: Meta = { title: "Layout/Flex" }
 
@@ -10,7 +11,7 @@ export default meta
 const buttons = ({ h, ui }: Kit, labels: ReadonlyArray<string>) =>
   labels.map((label) => ui.Button(h, { variant: "default", children: [label] }))
 
-const parent = (element: HTMLElement) => getComputedStyle(element.parentElement ?? element)
+const parent = (element: HTMLElement) => getComputedStyle(present(element.parentElement))
 
 export const Usage: StoryObj = {
   render: story((kit) =>
@@ -52,7 +53,7 @@ export const ResponsiveOnPhone: StoryObj = {
     const one = await within(canvasElement).findByRole("button", { name: "One" })
     await expect(parent(one).flexDirection).toBe("column")
     await expect(parent(one).rowGap).toBe("4px")
-    await expect((one.parentElement ?? one).tagName).toBe("SECTION")
+    await expect(present(one.parentElement).tagName).toBe("SECTION")
   }
 }
 

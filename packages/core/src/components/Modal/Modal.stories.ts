@@ -8,6 +8,7 @@ import { app, eventsView } from "../../stories/harness.ts"
 import type { Ui } from "../../Ui.ts"
 import * as Modal from "./Modal.ts"
 import type { ModalProps } from "./Modal.ts"
+import { present } from "../../stories/dom.ts"
 
 const meta: Meta = { title: "Overlays/Modal", parameters: { layout: "fullscreen" } }
 
@@ -55,7 +56,7 @@ const modalStory = (options: Options, opened = false) =>
 
 const dialog = (name = "Authentication") => within(document.body).findByRole("dialog", { name })
 
-const box = (element: Element | null | undefined) => element?.getBoundingClientRect() ?? new DOMRect()
+const box = (element: Element | null | undefined) => present(element?.getBoundingClientRect())
 
 export const Usage: StoryObj = {
   render: modalStory({ title: "Authentication" }, true),
@@ -84,7 +85,7 @@ export const Clicking: StoryObj = {
     await expect(getComputedStyle(document.body).overflow).not.toBe("hidden")
     await userEvent.click(opener)
     await dialog()
-    await userEvent.click(document.querySelector("[data-modal-overlay]") ?? document.body)
+    await userEvent.click(present(document.querySelector("[data-modal-overlay]")))
     await waitFor(() => expect(within(document.body).queryByRole("dialog")).toBeNull())
     await userEvent.click(opener)
     await userEvent.click(within(await dialog()).getByRole("button", { name: "Close" }))
@@ -108,7 +109,7 @@ export const Centered: StoryObj = {
     await expect(box(content).width).toBe(620)
     await expect(getComputedStyle(content).borderTopLeftRadius).toBe("32px")
     await expect(
-      getComputedStyle(within(content).getByText("Sign in to continue.").parentElement ?? content).paddingLeft
+      getComputedStyle(present(within(content).getByText("Sign in to continue.").parentElement)).paddingLeft
     ).toBe("32px")
   }
 }
@@ -153,9 +154,9 @@ export const Options: StoryObj = {
     await expect(within(content).queryByRole("button", { name: "Close" })).toBeNull()
     await waitFor(() => expect(getComputedStyle(document.body).overflow).not.toBe("hidden"))
     await userEvent.keyboard("{Escape}")
-    await userEvent.click(canvasElement.querySelector("[data-modal-overlay]") ?? document.body)
+    await userEvent.click(present(canvasElement.querySelector("[data-modal-overlay]")))
     await expect(within(canvasElement).getByRole("dialog")).toBeVisible()
-    await expect(getComputedStyle(canvasElement.querySelector("[data-modal-overlay]") ?? content).backdropFilter).toBe(
+    await expect(getComputedStyle(present(canvasElement.querySelector("[data-modal-overlay]"))).backdropFilter).toBe(
       "blur(2px)"
     )
   }

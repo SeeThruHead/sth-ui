@@ -4,12 +4,13 @@ import type { Kit } from "../../stories/harness.ts"
 import { story } from "../../stories/harness.ts"
 import type { OverlayProps } from "./Overlay.ts"
 import type { Message } from "../../stories/harness.ts"
+import { present } from "../../stories/dom.ts"
 
 const meta: Meta = { title: "Overlays/Overlay" }
 
 export default meta
 
-const css = (element: Element | null | undefined) => getComputedStyle(element ?? document.body)
+const css = (element: Element | null | undefined) => getComputedStyle(present(element))
 
 const card = ({ h, ui }: Kit, label: string, overlay: OverlayProps<Message>) =>
   ui.Box(h, {
@@ -72,7 +73,7 @@ export const CenteredContent: StoryObj = {
     const overlay = overlayOf(canvasElement, "Centered")
     await expect(overlay).toHaveAttribute("data-center")
     await expect(middle(button.getBoundingClientRect())).toBeCloseTo(
-      middle(overlay?.getBoundingClientRect() ?? new DOMRect()),
+      middle(present(overlay?.getBoundingClientRect())),
       0
     )
   }

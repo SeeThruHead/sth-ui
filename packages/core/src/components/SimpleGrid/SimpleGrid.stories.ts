@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, within } from "storybook/test"
 import type { Kit } from "../../stories/harness.ts"
 import { story } from "../../stories/harness.ts"
+import { present } from "../../stories/dom.ts"
 
 const meta: Meta = { title: "Layout/SimpleGrid" }
 
@@ -13,7 +14,7 @@ const cells = ({ h, ui }: Kit, count: number) =>
   )
 
 const columnsOf = (cell: HTMLElement): number =>
-  getComputedStyle(cell.parentElement ?? cell).gridTemplateColumns.split(" ").length
+  getComputedStyle(present(cell.parentElement)).gridTemplateColumns.split(" ").length
 
 const responsive = story((kit) =>
   kit.ui.SimpleGrid(kit.h, {
@@ -31,8 +32,8 @@ export const Usage: StoryObj = {
   play: async ({ canvasElement }) => {
     const first = await within(canvasElement).findByText("Cell 1")
     await expect(columnsOf(first)).toBe(3)
-    await expect(getComputedStyle(first.parentElement ?? first).columnGap).toBe("20px")
-    await expect(getComputedStyle(first.parentElement ?? first).rowGap).toBe("10px")
+    await expect(getComputedStyle(present(first.parentElement)).columnGap).toBe("20px")
+    await expect(getComputedStyle(present(first.parentElement)).rowGap).toBe("10px")
   }
 }
 
@@ -42,7 +43,7 @@ export const ResponsiveOnPhone: StoryObj = {
   play: async ({ canvasElement }) => {
     const first = await within(canvasElement).findByText("Cell 1")
     await expect(columnsOf(first)).toBe(1)
-    await expect(getComputedStyle(first.parentElement ?? first).columnGap).toBe("10px")
+    await expect(getComputedStyle(present(first.parentElement)).columnGap).toBe("10px")
   }
 }
 
@@ -52,7 +53,7 @@ export const ResponsiveOnDesktop: StoryObj = {
   play: async ({ canvasElement }) => {
     const first = await within(canvasElement).findByText("Cell 1")
     await expect(columnsOf(first)).toBe(5)
-    await expect(getComputedStyle(first.parentElement ?? first).columnGap).toBe("32px")
+    await expect(getComputedStyle(present(first.parentElement)).columnGap).toBe("32px")
   }
 }
 
@@ -70,7 +71,7 @@ export const ContainerQueries: StoryObj = {
     const first = await within(canvasElement).findByText("Cell 1")
     await expect(window.innerWidth).toBeGreaterThan(1200)
     await expect(columnsOf(first)).toBe(2)
-    await expect(getComputedStyle(first.parentElement?.parentElement ?? first).containerType).toBe("inline-size")
+    await expect(getComputedStyle(present(first.parentElement?.parentElement)).containerType).toBe("inline-size")
   }
 }
 
@@ -94,7 +95,7 @@ export const MinColumnWidth: StoryObj = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const [fill, fit] = await canvas.findAllByText("Cell 1")
-    await expect(columnsOf(fill ?? canvasElement)).toBe(3)
+    await expect(columnsOf(present(fill))).toBe(3)
     await expect(fit?.getBoundingClientRect().width).toBeGreaterThan(300)
     await expect(fit?.getBoundingClientRect().height).toBe(60)
   }

@@ -3,6 +3,7 @@ import { expect, userEvent, waitFor, within } from "storybook/test"
 import type { Kit } from "../../stories/harness.ts"
 import { story } from "../../stories/harness.ts"
 import { groupActionIcon, groupActionIconSection } from "./ActionIconGroup.ts"
+import { present } from "../../stories/dom.ts"
 
 const meta: Meta = { title: "Buttons/ActionIcon" }
 
@@ -10,7 +11,7 @@ export default meta
 
 const star = ({ h }: Kit) => h.span([h.AriaHidden(true)], ["★"])
 
-const css = (element: Element | null | undefined) => getComputedStyle(element ?? document.body)
+const css = (element: Element | null | undefined) => getComputedStyle(present(element))
 
 const width = (element: Element | null | undefined) => element?.getBoundingClientRect().width ?? 0
 

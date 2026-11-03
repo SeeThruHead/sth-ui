@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, within } from "storybook/test"
 import type { Kit } from "../../stories/harness.ts"
 import { story } from "../../stories/harness.ts"
+import { present } from "../../stories/dom.ts"
 
 const meta: Meta = { title: "Layout/Stack" }
 
@@ -10,7 +11,7 @@ export default meta
 const buttons = ({ h, ui }: Kit, labels: ReadonlyArray<string>) =>
   labels.map((label) => ui.Button(h, { variant: "default", children: [label] }))
 
-const parentStyle = (element: HTMLElement) => getComputedStyle(element.parentElement ?? element)
+const parentStyle = (element: HTMLElement) => getComputedStyle(present(element.parentElement))
 
 export const Usage: StoryObj = {
   render: story((kit) => kit.ui.Stack(kit.h, { maw: 360, children: buttons(kit, ["First", "Second", "Third"]) })),
@@ -21,7 +22,7 @@ export const Usage: StoryObj = {
     await expect(parentStyle(first).rowGap).toBe("16px")
     const second = canvas.getByRole("button", { name: "Second" })
     await expect(second.getBoundingClientRect().top - first.getBoundingClientRect().bottom).toBe(16)
-    await expect(first.getBoundingClientRect().width).toBe((first.parentElement ?? first).getBoundingClientRect().width)
+    await expect(first.getBoundingClientRect().width).toBe(present(first.parentElement).getBoundingClientRect().width)
   }
 }
 

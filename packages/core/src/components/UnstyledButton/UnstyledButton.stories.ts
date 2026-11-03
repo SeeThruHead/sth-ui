@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, userEvent, within } from "storybook/test"
 import { story } from "../../stories/harness.ts"
+import { present } from "../../stories/dom.ts"
 
 const meta: Meta = { title: "Buttons/UnstyledButton" }
 
@@ -20,7 +21,7 @@ export const Usage: StoryObj = {
     const button = await within(canvasElement).findByRole("button", { name: "Button without styles" })
     await expect(button).toHaveAttribute("data-kind", "card")
     await expect(getComputedStyle(button).paddingTop).toBe("16px")
-    await expect(getComputedStyle(button).fontFamily).toBe(getComputedStyle(button.parentElement ?? button).fontFamily)
+    await expect(getComputedStyle(button).fontFamily).toBe(getComputedStyle(present(button.parentElement)).fontFamily)
   }
 }
 

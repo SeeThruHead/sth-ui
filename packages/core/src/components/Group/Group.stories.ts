@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, within } from "storybook/test"
 import type { Kit } from "../../stories/harness.ts"
 import { story } from "../../stories/harness.ts"
+import { present } from "../../stories/dom.ts"
 
 const meta: Meta = { title: "Layout/Group" }
 
@@ -19,7 +20,7 @@ export const Usage: StoryObj = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const first = await canvas.findByRole("button", { name: "First" })
-    const group = first.parentElement ?? first
+    const group = present(first.parentElement)
     await expect(style(group).display).toBe("flex")
     await expect(style(group).columnGap).toBe("16px")
     await expect(style(group).alignItems).toBe("center")
@@ -45,11 +46,11 @@ export const Positions: StoryObj = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const left = await canvas.findByRole("button", { name: "Left" })
-    await expect(style(left.parentElement ?? left).justifyContent).toBe("space-between")
-    await expect(style(left.parentElement ?? left).columnGap).toBe("10px")
+    await expect(style(present(left.parentElement)).justifyContent).toBe("space-between")
+    await expect(style(present(left.parentElement)).columnGap).toBe("10px")
     const end = canvas.getByRole("button", { name: "End" })
-    await expect(style(end.parentElement ?? end).justifyContent).toBe("flex-end")
-    await expect(style(end.parentElement ?? end).columnGap).toBe("4px")
+    await expect(style(present(end.parentElement)).justifyContent).toBe("flex-end")
+    await expect(style(present(end.parentElement)).columnGap).toBe("4px")
   }
 }
 
@@ -62,7 +63,7 @@ export const NoWrap: StoryObj = {
   ),
   play: async ({ canvasElement }) => {
     const one = await within(canvasElement).findByRole("button", { name: "One" })
-    await expect(style(one.parentElement ?? one).flexWrap).toBe("nowrap")
+    await expect(style(present(one.parentElement)).flexWrap).toBe("nowrap")
   }
 }
 
@@ -84,11 +85,11 @@ export const Grow: StoryObj = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const short = await canvas.findByRole("button", { name: "Short" })
-    const cells = [short, canvas.getByRole("button", { name: "Mid" })].map((button) => button.parentElement ?? button)
+    const cells = [short, canvas.getByRole("button", { name: "Mid" })].map((button) => present(button.parentElement))
     await expect(cells[0]?.getBoundingClientRect().width).toBeCloseTo(cells[1]?.getBoundingClientRect().width ?? 0, 0)
     await expect(short.getBoundingClientRect().width).toBeCloseTo(cells[0]?.getBoundingClientRect().width ?? 0, 0)
-    await expect(style(cells[0] ?? short).maxWidth).not.toBe("none")
-    const free = canvas.getByRole("button", { name: "Free" }).parentElement ?? short
+    await expect(style(present(cells[0])).maxWidth).not.toBe("none")
+    const free = present(canvas.getByRole("button", { name: "Free" }).parentElement)
     await expect(style(free).maxWidth).toBe("none")
     await expect(style(free).flexGrow).toBe("1")
   }

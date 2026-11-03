@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, within } from "storybook/test"
 import { story } from "../../stories/harness.ts"
+import { present } from "../../stories/dom.ts"
 
 const meta: Meta = { title: "Miscellaneous/Paper" }
 
@@ -28,9 +29,9 @@ export const Usage: StoryObj = {
   play: async ({ canvasElement }) => {
     const paper = (await within(canvasElement).findByText("Paper is the most basic ui component")).parentElement
     await expect(paper).not.toBeNull()
-    await expect(style(paper ?? canvasElement).boxShadow).toContain("rgba(0, 0, 0, 0.05)")
-    await expect(style(paper ?? canvasElement).borderTopLeftRadius).toBe("8px")
-    await expect(style(paper ?? canvasElement).backgroundColor).toBe("rgb(255, 255, 255)")
+    await expect(style(present(paper)).boxShadow).toContain("rgba(0, 0, 0, 0.05)")
+    await expect(style(present(paper)).borderTopLeftRadius).toBe("8px")
+    await expect(style(present(paper)).backgroundColor).toBe("rgb(255, 255, 255)")
   }
 }
 

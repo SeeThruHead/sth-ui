@@ -3,6 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { expect, within } from "storybook/test"
 import { story } from "../stories/harness.ts"
 import { accent, fontWeight } from "../theme/tokens.stylex.ts"
+import { present } from "../stories/dom.ts"
 
 const meta: Meta = { title: "Theming/Styles API" }
 
@@ -43,7 +44,7 @@ export const EveryPart: StoryObj = {
     await expect(label).toHaveAttribute("data-part", "label")
     await expect(getComputedStyle(label).fontWeight).toBe("400")
     await expect(getComputedStyle(within(button).getByText("★")).color).toBe("rgb(250, 82, 82)")
-    await expect(getComputedStyle(label.parentElement ?? label).columnGap).toBe("4px")
+    await expect(getComputedStyle(present(label.parentElement)).columnGap).toBe("4px")
   }
 }
 
