@@ -1,4 +1,4 @@
-import { Effect, Function, Schema, Stream } from "effect"
+import { Effect, Function, MutableRef, Schema, Stream } from "effect"
 import type { Html, HtmlBuilder } from "foldkit/html"
 import * as Mount from "foldkit/mount"
 import type { Child } from "../../content.ts"
@@ -41,17 +41,17 @@ const outsideFocus = (node: Element): Element | null => {
 }
 
 const trap = (node: Element) => {
-  const openers = new Map<"opener", Element>()
+  const opener = MutableRef.make<Element | null>(null)
   const enter = (): void => {
-    const opener = outsideFocus(node)
-    if (opener === null) return
-    openers.set("opener", opener)
+    const outside = outsideFocus(node)
+    if (outside === null) return
+    MutableRef.set(opener, outside)
     focusIn(node)
   }
   const leave = (): void => {
-    const opener = openers.get("opener")
-    openers.delete("opener")
-    if (opener instanceof HTMLElement && returnsFocus(node)) opener.focus({ preventScroll: true })
+    const previous = MutableRef.get(opener)
+    MutableRef.set(opener, null)
+    if (previous instanceof HTMLElement && returnsFocus(node)) previous.focus({ preventScroll: true })
   }
   const onKeyDown = (event: KeyboardEvent): void => {
     if (ignores(node, event)) return
