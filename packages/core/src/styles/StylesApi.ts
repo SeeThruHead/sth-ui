@@ -1,8 +1,8 @@
-import * as stylex from "@stylexjs/stylex"
 import type { StyleXStyles } from "@stylexjs/stylex"
-import { Option } from "effect"
 import type { Attribute, HtmlBuilder } from "foldkit/html"
 import { isCompiled, isInline } from "./inline.ts"
+import { shared } from "./shared.ts"
+import { stylexClass } from "./stylexClass.ts"
 import type { Sx } from "./inline.ts"
 import { styleProps } from "./styleProps.ts"
 import type { StyleProps } from "./styleProps.ts"
@@ -49,9 +49,7 @@ export const withDefaults = <Options, Props extends Options>(
 
 export const sx = <M>(h: HtmlBuilder<M>, ...styles: ReadonlyArray<Sx>): ReadonlyArray<Attribute<M>> => {
   const values = styles.filter(isInline).flatMap((style) => style.values)
-  const { className } = stylex.props(...styles.filter(isCompiled))
-
-  const classes = Option.match(Option.fromNullishOr(className), { onNone: () => [], onSome: (name) => [h.Class(name)] })
+  const classes = [h.Class(stylexClass(shared.borderBox, ...styles.filter(isCompiled)))]
   if (values.length === 0) return classes
 
   return [...classes, h.Style(Object.fromEntries(values))]

@@ -2,6 +2,7 @@ import * as stylex from "@stylexjs/stylex"
 import { accent } from "../theme/tokens.stylex.ts"
 
 export const shared = stylex.create({
+  borderBox: { boxSizing: "border-box" },
   focusRing: {
     outlineStyle: { default: null, ":focus-visible": "solid" },
     outlineWidth: { default: null, ":focus-visible": "2px" },

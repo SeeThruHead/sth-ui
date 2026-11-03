@@ -10,6 +10,8 @@ sth-ui already compiles StyleX.
   code to target, no descendant selectors: an element is styled only by the classes on it.
 - Variants and sizes are `stylex.create` maps keyed by the prop's values (`variants.filled`, `sizes.md`), chosen in
   `stylex.props` (StyleX's Variants recipe). Mantine resolves these to CSS variables at runtime; sth-ui does not.
+- Every element a component renders is `box-sizing: border-box` (from `sx`), standing in for Mantine's global
+  baseline, so `w` and `p` add up the way they do in Mantine.
 - Longhands only. StyleX drops `border` and `background` shorthands, and a longhand always beats a shorthand.
 - Real elements instead of pseudo-elements where Mantine uses `::before` for a visible part (Button's loading veil).
 - Dynamic styles (a function in `stylex.create`) only for values a person passes at runtime: a number size, a hex

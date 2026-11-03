@@ -78,6 +78,7 @@ export const StyleProps: StoryObj = {
     await expect(spacing.paddingTop).toBe("20px")
     await expect(spacing.paddingLeft).toBe("32px")
     await expect(spacing.width).toBe("240px")
+    await expect(canvasElement.querySelector<HTMLElement>("#spacing")?.getBoundingClientRect().width).toBe(240)
     await expect(spacing.borderTopLeftRadius).toBe("16px")
     await expect(spacing.borderTopStyle).toBe("dashed")
     await expect(spacing.backgroundColor).toBe("rgb(243, 217, 250)")
