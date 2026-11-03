@@ -81,8 +81,6 @@ const escapeCloses = (event: KeyboardEvent): boolean => {
 
 const isOpened = (element: Element): boolean => element.hasAttribute("data-opened")
 
-const locksScroll = (element: Element): boolean => isOpened(element) && element.hasAttribute("data-lock-scroll")
-
 const closesOnEscape = (element: Element): boolean => element.hasAttribute("data-close-on-escape")
 
 const escapeListener =
@@ -96,11 +94,6 @@ const escapeListener =
 
 const lockAttribute = "data-scroll-lock"
 
-const heldGap = (): Option.Option<string> =>
-  Option.flatMap(Option.fromNullishOr(document.head.querySelector(`style[${lockAttribute}]`)), (held) =>
-    Option.fromNullishOr(held.getAttribute(lockAttribute))
-  )
-
 const measuredGap = (): string => {
   const scrollbar = window.innerWidth - document.documentElement.clientWidth
   const margin = Number.parseFloat(getComputedStyle(document.body).marginRight)
@@ -108,11 +101,22 @@ const measuredGap = (): string => {
   return `${scrollbar + margin}px`
 }
 
-const holdLock = (lock: HTMLStyleElement): void => {
-  const gap = Option.getOrElse(heldGap(), measuredGap)
+const heldLock = (): Option.Option<Element> =>
+  Option.fromNullishOr(document.head.querySelector(`style[${lockAttribute}]`))
+
+const pageWantsLock = (): boolean => document.querySelector("[data-opened][data-lock-scroll]") !== null
+
+const createLock = (): void => {
+  const lock = document.createElement("style")
+  const gap = measuredGap()
   lock.setAttribute(lockAttribute, gap)
   lock.replaceChildren(`html, body { overflow: hidden !important; } body { margin-right: ${gap} !important; }`)
   document.head.append(lock)
+}
+
+const syncPageLock = (): void => {
+  if (!pageWantsLock()) return Option.match(heldLock(), { onNone: () => undefined, onSome: (lock) => lock.remove() })
+  if (Option.isNone(heldLock())) createLock()
 }
 
 const ModalLifecycle = Mount.defineStream("ModalLifecycle", {
@@ -121,18 +125,16 @@ const ModalLifecycle = Mount.defineStream("ModalLifecycle", {
     Stream.callback<typeof Message.RequestedClose.Type>((queue) =>
       Effect.acquireRelease(
         Effect.sync(() => {
-          const lock = document.createElement("style")
-          const syncLock = (): void => (locksScroll(element) ? holdLock(lock) : lock.remove())
-          const observer = new MutationObserver(syncLock)
+          const observer = new MutationObserver(syncPageLock)
           const onKeyDown = escapeListener(queue, element)
-          syncLock()
+          syncPageLock()
           observer.observe(element, { attributes: true, attributeFilter: ["data-opened", "data-lock-scroll"] })
           window.addEventListener("keydown", onKeyDown, { capture: true })
 
           return () => {
             observer.disconnect()
             window.removeEventListener("keydown", onKeyDown, { capture: true })
-            lock.remove()
+            queueMicrotask(syncPageLock)
           }
         }),
         (release) => Effect.sync(release)
