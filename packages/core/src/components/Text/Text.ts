@@ -99,26 +99,27 @@ export const clampStyles = (lineClamp: number | undefined): ReadonlyArray<Sx> =>
 
 const elementOf = (props: TextOptions): BoxElement => props.component ?? (props.span === true ? "span" : "p")
 
+export const textStyles = (props: TextOptions): ReadonlyArray<Sx> => {
+  const gradientVariant = props.variant === "gradient"
+
+  return [
+    styles.root,
+    sizeStyle(props.size),
+    ...truncateStyles(props.truncate),
+    gradientVariant && styles.gradient,
+    gradientVariant ? gradientStyle(props.gradient) : null,
+    ...clampStyles(props.lineClamp),
+    props.inherit === true && styles.inherit,
+    props.inline === true && styles.inline,
+    props.textWrap === undefined ? null : wraps[props.textWrap]
+  ]
+}
+
 export const Text =
   (config: { readonly Text?: TextConfig }) =>
   <M>(h: HtmlBuilder<M>, input: TextProps): Html => {
     const props = withDefaults(config.Text, input)
     const getStyles = stylesApi<M, TextPart>(h, props, config.Text, "root")
-    const gradientVariant = props.variant === "gradient"
 
-    return h[elementOf(props)](
-      getStyles(
-        "root",
-        styles.root,
-        sizeStyle(props.size),
-        ...truncateStyles(props.truncate),
-        gradientVariant && styles.gradient,
-        gradientVariant ? gradientStyle(props.gradient) : null,
-        ...clampStyles(props.lineClamp),
-        props.inherit === true && styles.inherit,
-        props.inline === true && styles.inline,
-        props.textWrap === undefined ? null : wraps[props.textWrap]
-      ),
-      props.children
-    )
+    return h[elementOf(props)](getStyles("root", ...textStyles(props)), props.children)
   }

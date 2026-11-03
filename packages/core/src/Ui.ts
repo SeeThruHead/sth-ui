@@ -1,3 +1,5 @@
+import { Anchor } from "./components/Anchor/Anchor.ts"
+import type { AnchorConfig } from "./components/Anchor/Anchor.ts"
 import { AppShell } from "./components/AppShell/AppShell.ts"
 import type { AppShellConfig } from "./components/AppShell/AppShell.ts"
 import { AspectRatio } from "./components/AspectRatio/AspectRatio.ts"
@@ -39,6 +41,7 @@ import { UnstyledButton } from "./components/UnstyledButton/UnstyledButton.ts"
 import type { UnstyledButtonConfig } from "./components/UnstyledButton/UnstyledButton.ts"
 
 export type Components = {
+  readonly Anchor?: AnchorConfig
   readonly AppShell?: AppShellConfig
   readonly AspectRatio?: AspectRatioConfig
   readonly Box?: BoxConfig
@@ -67,6 +70,7 @@ export const createUi = (config: UiConfig = {}) => {
 
   return {
     ThemeProvider,
+    Anchor: Anchor(components),
     AppShell: AppShell(components),
     AspectRatio: AspectRatio(components),
     Box: Box(components),
