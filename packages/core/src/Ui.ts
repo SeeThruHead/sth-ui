@@ -31,6 +31,8 @@ import { Grid } from "./components/Grid/Grid.ts"
 import type { GridConfig } from "./components/Grid/Grid.ts"
 import { Group } from "./components/Group/Group.ts"
 import type { GroupConfig } from "./components/Group/Group.ts"
+import { Image } from "./components/Image/Image.ts"
+import type { ImageConfig } from "./components/Image/Image.ts"
 import { Loader } from "./components/Loader/Loader.ts"
 import type { LoaderConfig } from "./components/Loader/Loader.ts"
 import { LoadingOverlay } from "./components/LoadingOverlay/LoadingOverlay.ts"
@@ -82,6 +84,7 @@ export type Components = {
   readonly Flex?: FlexConfig
   readonly Grid?: GridConfig
   readonly Group?: GroupConfig
+  readonly Image?: ImageConfig
   readonly Loader?: LoaderConfig
   readonly LoadingOverlay?: LoadingOverlayConfig
   readonly Modal?: ModalConfig
@@ -126,6 +129,7 @@ export const createUi = (config: UiConfig = {}) => {
     Flex: Flex(components),
     Grid: Grid(components),
     Group: Group(components),
+    Image: Image(components),
     Loader: Loader(components),
     LoadingOverlay: LoadingOverlay(components),
     Modal: Modal(components),

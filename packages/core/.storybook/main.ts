@@ -3,6 +3,7 @@ import type { StorybookConfig } from "@storybook/html-vite"
 const config: StorybookConfig = {
   framework: "@storybook/html-vite",
   stories: ["../src/**/*.stories.ts"],
+  staticDirs: ["./public"],
   addons: [],
   core: { disableTelemetry: true, disableWhatsNewNotifications: true },
   features: { sidebarOnboardingChecklist: false, menuOnboardingChecklist: false },
