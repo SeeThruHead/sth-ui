@@ -2,7 +2,7 @@ import * as stylex from "@stylexjs/stylex"
 import type { Html, HtmlBuilder } from "foldkit/html"
 import type { Child } from "../../content.ts"
 import { setVars, stylesApi, withDefaults } from "../../styles/StylesApi.ts"
-import type { ComponentConfig, StylesApiProps } from "../../styles/StylesApi.ts"
+import type { ComponentConfig, StylesApiProps, Sx } from "../../styles/StylesApi.ts"
 import { gradientStyle } from "../../theme/gradient.ts"
 import type { Gradient } from "../../theme/gradient.ts"
 import { fontSize, fontWeight, gradient, lineHeight } from "../../theme/tokens.stylex.ts"
@@ -72,7 +72,7 @@ const sizes = stylex.create({
   xl: { fontSize: fontSize.xl, lineHeight: lineHeight.xl }
 })
 
-const wraps = stylex.create({
+export const wraps = stylex.create({
   wrap: { textWrap: "wrap" },
   nowrap: { textWrap: "nowrap" },
   balance: { textWrap: "balance" },
@@ -94,6 +94,9 @@ const truncateStyles = (truncate: TextTruncate | undefined) => {
   return [styles.truncate]
 }
 
+export const clampStyles = (lineClamp: number | undefined): ReadonlyArray<Sx> =>
+  lineClamp === undefined ? [] : [styles.lineClamp, setVars([textVars.lineClamp, String(lineClamp)])]
+
 const elementOf = (props: TextOptions): BoxElement => props.component ?? (props.span === true ? "span" : "p")
 
 export const Text =
@@ -102,7 +105,6 @@ export const Text =
     const props = withDefaults(config.Text, input)
     const getStyles = stylesApi<M, TextPart>(h, props, config.Text, "root")
     const gradientVariant = props.variant === "gradient"
-    const clamped = props.lineClamp !== undefined
 
     return h[elementOf(props)](
       getStyles(
@@ -112,8 +114,7 @@ export const Text =
         ...truncateStyles(props.truncate),
         gradientVariant && styles.gradient,
         gradientVariant ? gradientStyle(props.gradient) : null,
-        clamped && styles.lineClamp,
-        clamped ? setVars([textVars.lineClamp, String(props.lineClamp)]) : null,
+        ...clampStyles(props.lineClamp),
         props.inherit === true && styles.inherit,
         props.inline === true && styles.inline,
         props.textWrap === undefined ? null : wraps[props.textWrap]
