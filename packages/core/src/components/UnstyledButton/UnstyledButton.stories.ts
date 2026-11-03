@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
-import { expect, userEvent, within } from "storybook/test"
+import { expect, userEvent, waitFor, within } from "storybook/test"
 import { story } from "../../stories/harness.ts"
 import { present } from "../../stories/dom.ts"
 
@@ -53,7 +53,10 @@ export const Clicking: StoryObj = {
     await expect(span).toHaveAttribute("tabindex", "-1")
     await userEvent.click(span)
     await expect(canvas.getByRole("button", { name: "Disabled submit" })).toHaveAttribute("type", "submit")
-    await expect(canvas.getByRole("status", { name: "Events" }).textContent).toBe("button, div")
+    await userEvent.click(plain)
+    await waitFor(() =>
+      expect(canvas.getByRole("status", { name: "Events" })).toHaveTextContent(/^button, div, button$/)
+    )
   }
 }
 
