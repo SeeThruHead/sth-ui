@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { defaultProfile } from "./Capacity.ts"
 import {
   componentCoverage,
   domainLayout,
@@ -66,6 +67,17 @@ describe("suites", () => {
 
 const quiet = { CI_GOVERNOR: "off" }
 
+const machine = { cpus: 4, totalMb: 8000, availableMb: 4000, cpuPressure: 0, memoryPressure: 0, ioPressure: 0 }
+
+const admitThree = async () => ({
+  workers: 3,
+  timeoutScale: 1,
+  waitedMs: 0,
+  reasons: [],
+  machine,
+  profile: defaultProfile(machine)
+})
+
 describe("packageSuite", () => {
   it("runs a package's tests in src and covers src by default", async () => {
     expect((await packageSuite({ name: "kernel" }, quiet)).test).toMatchObject({
@@ -74,7 +86,7 @@ describe("packageSuite", () => {
       coverage: { include: ["src/**"] }
     })
     expect((await packageSuite({ name: "kernel" }, quiet)).test?.sequence).toBeUndefined()
-    expect((await packageSuite({ name: "kernel" })).test?.maxWorkers).toBeGreaterThan(0)
+    expect((await packageSuite({ name: "kernel" }, undefined, admitThree)).test?.maxWorkers).toBe(3)
   })
 
   it("takes its own tests, coverage and one-at-a-time running", async () => {

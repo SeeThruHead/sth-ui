@@ -138,7 +138,11 @@ export const governed = async (config: Config, environment: Environment, admitti
   return governedBy(config, admission)
 }
 
-export const packageSuite = (suite: PackageSuite, environment: Environment = env): Promise<Config> =>
+export const packageSuite = (
+  suite: PackageSuite,
+  environment: Environment = env,
+  admitting: Admit = admit
+): Promise<Config> =>
   governed(
     withCi({
       test: {
@@ -149,7 +153,8 @@ export const packageSuite = (suite: PackageSuite, environment: Environment = env
         coverage: fullCoverage(suite.covered ?? ["src/**"], suite.uncovered ?? [])
       }
     }),
-    environment
+    environment,
+    admitting
   )
 
 export const select = (
