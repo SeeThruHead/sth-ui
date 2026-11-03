@@ -1,6 +1,6 @@
 ---
 id: su-r8ls
-status: open
+status: closed
 deps: [su-h3dq, su-m6hw]
 links: []
 created: 2026-11-03T03:50:35Z
@@ -18,3 +18,9 @@ Base component for all Mantine components. Mantine Miscellaneous component (@man
 
 Component with Mantine's props and Styles API; stories with play functions by role and name for every variant and state; docs page with live examples and props; light, dark and phone width; checks green with 100% coverage.
 
+
+## Notes
+
+**2026-11-03T06:21:25Z**
+
+Duplicate of su-tv4v (Box and style props), which built Box with every prop, the docs page miscellaneous/box and its proof.

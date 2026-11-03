@@ -1,8 +1,8 @@
 import * as stylex from "@stylexjs/stylex"
-import type { Html, HtmlBuilder } from "foldkit/html"
+import type { Attribute, Html, HtmlBuilder } from "foldkit/html"
 import type { Child } from "../../content.ts"
 import { setVars, stylesApi, sx, withDefaults } from "../../styles/StylesApi.ts"
-import type { ComponentConfig, StylesApiProps } from "../../styles/StylesApi.ts"
+import type { ComponentConfig, StylesApiProps, Sx } from "../../styles/StylesApi.ts"
 import { accentStyle } from "../../theme/accent.ts"
 import { accent } from "../../theme/tokens.stylex.ts"
 import { rem } from "../../theme/units.ts"
@@ -10,7 +10,11 @@ import { loaderVars } from "./Loader.stylex.ts"
 
 export type LoaderPart = "root"
 
-export type LoaderType = "oval" | "bars" | "dots"
+export type LoaderType = "oval" | "bars" | "dots" | (string & {})
+
+export type LoaderView = <M>(h: HtmlBuilder<M>, root: (shape: Sx) => ReadonlyArray<Attribute<M>>) => Html
+
+export type LoadersRecord = { readonly [type: string]: LoaderView }
 
 export type LoaderSize = "xs" | "sm" | "md" | "lg" | "xl"
 
@@ -18,6 +22,7 @@ export type LoaderOptions = {
   readonly size?: LoaderSize | number | (string & {})
   readonly color?: string
   readonly type?: LoaderType
+  readonly loaders?: LoadersRecord
 }
 
 export type LoaderProps = LoaderOptions &
@@ -108,7 +113,7 @@ const styles = stylex.create({
   dotDelay: { animationDelay: "0.4s" }
 })
 
-const pieceStyles = (type: LoaderType) =>
+const pieceStyles = (type: "bars" | "dots"): ReadonlyArray<ReadonlyArray<Sx>> =>
   type === "bars"
     ? [
         [styles.bar, styles.barDelay0],
@@ -127,20 +132,31 @@ const sizeStyle = (size: LoaderOptions["size"]) => {
   return setVars([loaderVars.size, size])
 }
 
+const pieces = <M>(h: HtmlBuilder<M>, kinds: ReadonlyArray<ReadonlyArray<Sx>>): ReadonlyArray<Html> =>
+  kinds.map((piece) => h.span(sx(h, ...piece), []))
+
+const oval: LoaderView = (h, root) => h.span(root(styles.oval), [])
+
+export const defaultLoaders: LoadersRecord = {
+  oval,
+  bars: (h, root) => h.span(root(styles.bars), pieces(h, pieceStyles("bars"))),
+  dots: (h, root) => h.span(root(styles.dots), pieces(h, pieceStyles("dots")))
+}
+
 export const Loader =
   (config: { readonly Loader?: LoaderConfig }) =>
   <M>(h: HtmlBuilder<M>, input: LoaderProps): Html => {
     const props = withDefaults(config.Loader, input)
     const getStyles = stylesApi(h, props, config.Loader, "root")
-    const type = props.type ?? "oval"
     const color = accentStyle(props.color, (value) => setVars([loaderVars.color, value]))
-    const root = (shape: stylex.StyleXStyles) => getStyles("root", styles.base, ...color, sizeStyle(props.size), shape)
     const status = [h.Role("status"), h.AriaLabel(props.label ?? "Loading")]
-    if (props.children !== undefined) return h.span([...root(null), ...status], props.children)
-    if (type === "oval") return h.span([...root(styles.oval), ...status], [])
+    const root = (shape: Sx): ReadonlyArray<Attribute<M>> => [
+      ...getStyles("root", styles.base, ...color, sizeStyle(props.size), shape),
+      ...status
+    ]
+    if (props.children !== undefined) return h.span(root(null), props.children)
+    const loaders: LoadersRecord = { ...defaultLoaders, ...props.loaders }
+    const view = loaders[props.type ?? "oval"] ?? oval
 
-    return h.span(
-      [...root(type === "bars" ? styles.bars : styles.dots), ...status],
-      pieceStyles(type).map((piece) => h.span(sx(h, ...piece), []))
-    )
+    return view(h, root)
   }

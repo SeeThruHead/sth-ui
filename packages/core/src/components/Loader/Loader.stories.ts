@@ -1,5 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
+import * as stylex from "@stylexjs/stylex"
 import { expect, within } from "storybook/test"
+import type { LoaderView } from "./Loader.ts"
+import { loaderVars } from "./Loader.stylex.ts"
 import { story } from "../../stories/harness.ts"
 
 const meta: Meta = { title: "Feedback/Loader" }
@@ -73,5 +76,38 @@ export const DefaultsFromUi: StoryObj = {
     const loader = await within(canvasElement).findByRole("status", { name: "Configured" })
     await expect(loader.children).toHaveLength(3)
     await expect(loader.getBoundingClientRect().width).toBe(18)
+  }
+}
+
+const custom = stylex.create({
+  ring: {
+    display: "inline-block",
+    width: loaderVars.size,
+    height: "4px",
+    backgroundColor: loaderVars.color
+  }
+})
+
+const lineLoader: LoaderView = (h, root) => h.span(root(custom.ring), [])
+
+export const CustomLoaders: StoryObj = {
+  render: story(
+    ({ h, ui }) =>
+      h.div(
+        [h.Style({ display: "flex", gap: "24px", alignItems: "center" })],
+        [
+          ui.Loader(h, { type: "line", label: "Custom line" }),
+          ui.Loader(h, { type: "oval", label: "Replaced oval", loaders: { oval: lineLoader } }),
+          ui.Loader(h, { type: "unknown", label: "Unknown type" })
+        ]
+      ),
+    { config: { components: { Loader: { defaultProps: { loaders: { line: lineLoader } } } } } }
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const line = await canvas.findByRole("status", { name: "Custom line" })
+    await expect(line.getBoundingClientRect().height).toBe(4)
+    await expect(canvas.getByRole("status", { name: "Replaced oval" }).getBoundingClientRect().height).toBe(4)
+    await expect(canvas.getByRole("status", { name: "Unknown type" }).getBoundingClientRect().height).toBe(36)
   }
 }
