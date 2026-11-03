@@ -17,6 +17,8 @@
   --docs-accent-line: #228be6;
   --docs-toc-line: #339af0;
   --docs-field: #fff;
+  --docs-tab-active-bg: #1f1f1f;
+  --docs-tab-active-text: #fff;
 
   --ifm-color-primary: #228be6;
   --ifm-color-primary-dark: #1c7ed6;
@@ -64,6 +66,8 @@ html[data-theme="dark"] {
   --docs-accent-line: #339af0;
   --docs-toc-line: #339af0;
   --docs-field: #2e2e2e;
+  --docs-tab-active-bg: #fff;
+  --docs-tab-active-text: #000;
   --ifm-background-color: #242424;
   --ifm-background-surface-color: #242424;
 }

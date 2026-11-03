@@ -27,7 +27,11 @@ const config: Config = {
     [
       "classic",
       {
-        docs: { routeBasePath: "/", sidebarPath: "./sidebars.ts" },
+        docs: {
+          routeBasePath: "/",
+          sidebarPath: "./sidebars.ts",
+          editUrl: "https://gitea.sthloc.vip/sth/sth-ui/_edit/main/apps/docs/"
+        },
         blog: false,
         theme: { customCss: "./src/css/custom.css" }
       } satisfies Preset.Options

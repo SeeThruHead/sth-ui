@@ -1,17 +1,14 @@
 ---
 title: Portal
+description: "Renders its children somewhere else in the page, outside any box that would clip or stack them. Overlays (Modal, Popover, Tooltip) are built on it."
+status: built
+ticket: su-2iua
+files:
+  - components/Portal/Portal.ts
+hide_title: true
 ---
 
 import { Example } from "@site/src/components/Example"
-import { Props } from "@site/src/components/Props"
-import { Status } from "@site/src/components/Status"
-
-# Portal
-
-Renders its children somewhere else in the page, outside any box that would clip or stack them. Overlays
-(Modal, Popover, Tooltip) are built on it.
-
-<Status status="built" ticket="su-2iua" />
 
 <Example story="miscellaneous-portal--usage" caption="Content escaping a 40px box that clips" />
 
@@ -38,7 +35,3 @@ When the Portal leaves the view, its content and any node it made are removed.
 Portalled content leaves the `ThemeProvider` it was rendered under. It keeps the theme because your app's
 provider also applies its theme to `<html>` (see [Theme](/theming/theme)); a provider with `scope: "element"`
 does not, so content portalled out of one gets the page's theme instead.
-
-## Props
-
-<Props file="components/Portal/Portal.ts" />

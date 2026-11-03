@@ -1,17 +1,14 @@
 ---
 title: Modal
+description: "A dialog over the page: a dimmed backdrop, a panel with a title and a close button, focus kept inside while it is open and given back when it closes, and the page behind it locked from scrolling."
+status: built
+ticket: su-1tj1
+files:
+  - components/Modal/Modal.ts
+hide_title: true
 ---
 
 import { Example } from "@site/src/components/Example"
-import { Props } from "@site/src/components/Props"
-import { Status } from "@site/src/components/Status"
-
-# Modal
-
-A dialog over the page: a dimmed backdrop, a panel with a title and a close button, focus kept inside while it
-is open and given back when it closes, and the page behind it locked from scrolling.
-
-<Status status="built" ticket="su-1tj1" />
 
 <Example height={480} story="overlays-modal--usage" caption="An open modal with a title" />
 
@@ -67,7 +64,3 @@ a better name with `closeButtonProps: { label: "Close sign in" }` if "Close" is 
 `Modal.Root` and its compound parts (`Modal.Overlay`, `Modal.Content`, `Modal.Header`...) and `Modal.Stack` are
 a follow-up; every part can already be styled through the Styles API (`root`, `inner`, `content`, `header`,
 `overlay`, `title`, `body`, `close`).
-
-## Props
-
-<Props file="components/Modal/Modal.ts" />

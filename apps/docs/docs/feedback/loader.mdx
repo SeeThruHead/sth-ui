@@ -1,17 +1,14 @@
 ---
 title: Loader
+description: "An animated loading indicator in three shapes, sized and coloured from the theme. It is a status with the accessible name Loading (or your label), so a screen reader announces it."
+status: built
+ticket: su-92bq
+files:
+  - components/Loader/Loader.ts
+hide_title: true
 ---
 
 import { Example } from "@site/src/components/Example"
-import { Props } from "@site/src/components/Props"
-import { Status } from "@site/src/components/Status"
-
-# Loader
-
-An animated loading indicator in three shapes, sized and coloured from the theme. It is a `status` with the
-accessible name `Loading` (or your `label`), so a screen reader announces it.
-
-<Status status="built" ticket="su-92bq" />
 
 <Example story="feedback-loader--types" caption="oval, bars and dots" />
 
@@ -39,7 +36,3 @@ name still apply. An unknown `type` falls back to `oval`.
 <Example story="feedback-loader--custom-loaders" caption="A custom line, a replaced oval and an unknown type" />
 
 `children` replaces the shape entirely with your own content.
-
-## Props
-
-<Props file="components/Loader/Loader.ts" />

@@ -1,6 +1,7 @@
 import { BunRuntime, BunServices } from "@effect/platform-bun"
 import { Effect, FileSystem, Path, Schema } from "effect"
 import { continues } from "./source.ts"
+import { partTypesOf, stylesApiOf } from "./stylesApi.ts"
 
 const prettyJson = Schema.fromJsonString(Schema.Unknown, { space: 2 })
 
@@ -34,25 +35,34 @@ export const exportsOf = (source: string): string => {
     .join("\n\n")
 }
 
-const isComponentFile = (folder: string, file: string): boolean => file === `${folder}.ts`
+const isSourceFile = (file: string): boolean => file.endsWith(".ts") && !/\.(stories|stylex|test)\.ts$/.test(file)
 
 const program = Effect.gen(function* () {
   const fs = yield* FileSystem.FileSystem
   const path = yield* Path.Path
   const root = path.join(import.meta.dirname, "../../../packages/core/src")
   const folders = yield* fs.readDirectory(path.join(root, "components"))
-  const files = yield* Effect.forEach(folders, (folder) =>
+  const allFiles = yield* Effect.forEach(folders, (folder) =>
     fs
       .readDirectory(path.join(root, "components", folder))
-      .pipe(
-        Effect.map((names) =>
-          names.filter((name) => isComponentFile(folder, name)).map((name) => `components/${folder}/${name}`)
-        )
-      )
+      .pipe(Effect.map((names) => names.filter(isSourceFile).map((name) => `components/${folder}/${name}`)))
   )
-  const pairs = yield* Effect.forEach(files.flat(), (file) =>
-    fs.readFileString(path.join(root, file)).pipe(Effect.map((source) => [file, exportsOf(source)] as const))
+  const sourcePairs = yield* Effect.forEach(allFiles.flat(), (file) =>
+    Effect.map(fs.readFileString(path.join(root, file)), (source) => [file, source] as const)
   )
+  const sources = Object.fromEntries(sourcePairs)
+  const stylexPairs = yield* Effect.forEach(Object.keys(sources), (file) =>
+    fs.readFileString(path.join(root, file.replace(/\.ts$/, ".stylex.ts"))).pipe(
+      Effect.map((source) => [[file, source] as const]),
+      Effect.orElseSucceed(() => [])
+    )
+  )
+  const stylex = Object.fromEntries(stylexPairs.flat())
+  const types = Object.entries(sources).flatMap(([file, source]) => partTypesOf(file, source))
+  const stylesOut = path.join(import.meta.dirname, "../src/styles-api.json")
+  const stylesJson = yield* Schema.encodeEffect(prettyJson)(stylesApiOf(types, sources, stylex))
+  yield* fs.writeFileString(stylesOut, `${stylesJson}\n`)
+  const pairs = Object.entries(sources).map(([file, source]) => [file, exportsOf(source)] as const)
   const out = path.join(import.meta.dirname, "../src/props.json")
   const json = yield* Schema.encodeEffect(prettyJson)(Object.fromEntries(pairs))
   yield* fs.writeFileString(out, `${json}\n`)

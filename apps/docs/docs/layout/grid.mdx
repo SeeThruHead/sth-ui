@@ -1,17 +1,14 @@
 ---
 title: Grid
+description: "A 12-column flex grid. Columns are gridCol({ span, offset, order, align, children }) items; Grid works out each column's size from its own columns, gutter and grow."
+status: built
+ticket: su-5dvw
+files:
+  - components/Grid/Grid.ts
+hide_title: true
 ---
 
 import { Example } from "@site/src/components/Example"
-import { Props } from "@site/src/components/Props"
-import { Status } from "@site/src/components/Status"
-
-# Grid
-
-A 12-column flex grid. Columns are `gridCol({ span, offset, order, align, children })` items; Grid works out
-each column's size from its own `columns`, `gutter` and `grow`.
-
-<Status status="built" ticket="su-5dvw" />
 
 <Example story="layout-grid--usage" caption="Three columns of span 4" />
 
@@ -41,7 +38,3 @@ reverse order, on phones and sit side by side from `md`.
 `type="container"` uses container queries on the grid's own box.
 
 <Example story="layout-grid--container-queries" caption="A 700px grid takes its xs spans" />
-
-## Props
-
-<Props file="components/Grid/Grid.ts" />

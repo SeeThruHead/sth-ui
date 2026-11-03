@@ -1,16 +1,14 @@
 ---
 title: Space
+description: "Empty space of a theme size or pixels: h between things in a column, w between things in a row."
+status: built
+ticket: su-4og1
+files:
+  - components/Space/Space.ts
+hide_title: true
 ---
 
 import { Example } from "@site/src/components/Example"
-import { Props } from "@site/src/components/Props"
-import { Status } from "@site/src/components/Status"
-
-# Space
-
-Empty space of a theme size or pixels: `h` between things in a column, `w` between things in a row.
-
-<Status status="built" ticket="su-4og1" />
 
 <Example story="layout-space--usage" caption="16px, then 40px, between lines" />
 
@@ -20,7 +18,3 @@ Empty space of a theme size or pixels: `h` between things in a column, `w` betwe
 too narrow. Give `miw` or `mih` to let it shrink to that.
 
 <Example story="layout-space--in-a-cramped-row" caption="32px kept between long labels; the last space may shrink" />
-
-## Props
-
-<Props file="components/Space/Space.ts" />

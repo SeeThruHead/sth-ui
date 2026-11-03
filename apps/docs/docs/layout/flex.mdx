@@ -1,16 +1,14 @@
 ---
 title: Flex
+description: "A flex container whose direction, gaps, alignment and wrapping can change by breakpoint."
+status: built
+ticket: su-wbt2
+files:
+  - components/Flex/Flex.ts
+hide_title: true
 ---
 
 import { Example } from "@site/src/components/Example"
-import { Props } from "@site/src/components/Props"
-import { Status } from "@site/src/components/Status"
-
-# Flex
-
-A flex container whose direction, gaps, alignment and wrapping can change by breakpoint.
-
-<Status status="built" ticket="su-wbt2" />
 
 <Example story="layout-flex--usage" caption="Row, md gap, aligned to the start" />
 
@@ -20,7 +18,3 @@ A flex container whose direction, gaps, alignment and wrapping can change by bre
 breakpoint, like the style props. `component` picks the element.
 
 <Example story="layout-flex--responsive-on-desktop" caption="A column on phones, a centred row from sm (try Phone)" />
-
-## Props
-
-<Props file="components/Flex/Flex.ts" />

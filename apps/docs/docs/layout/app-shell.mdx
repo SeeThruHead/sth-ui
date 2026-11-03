@@ -1,16 +1,14 @@
 ---
 title: AppShell
+description: "The page frame: header, navbar, aside, footer and main, placed for you and responsive by breakpoint."
+status: built
+ticket: su-rksd
+files:
+  - components/AppShell/AppShell.ts
+hide_title: true
 ---
 
 import { Example } from "@site/src/components/Example"
-import { Props } from "@site/src/components/Props"
-import { Status } from "@site/src/components/Status"
-
-# AppShell
-
-The page frame: header, navbar, aside, footer and main, placed for you and responsive by breakpoint.
-
-<Status status="built" ticket="su-rksd" />
 
 <Example height={520} story="layout-appshell--usage" caption="Header and navbar; try Phone, where the navbar hides" />
 
@@ -77,7 +75,3 @@ live in a box. The navbar and aside stick while the main area scrolls.
 Resizing a part by dragging (Mantine's `resize` and `AppShell.ResizeHandle`) is its own ticket, because in
 Foldkit it needs state your app holds. Breakpoints are the theme's names (`xs` to `xl`), not pixel numbers,
 because StyleX fixes media queries at build time. Right-to-left transforms are not ported.
-
-## Props
-
-<Props file="components/AppShell/AppShell.ts" />

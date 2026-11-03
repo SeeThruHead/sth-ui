@@ -12,10 +12,12 @@
     "start": "sh scripts/start.sh",
     "build": "bun run storybook && bun run props && bun run examples && bun run pages && docusaurus build",
     "serve": "docusaurus serve --port 3220 --no-open",
-    "examples": "bun tools/examples.ts"
+    "examples": "bun tools/examples.ts",
+    "mantine-styles-api": "bun tools/mantine-styles-api.ts"
   },
   "dependencies": {
     "@docusaurus/core": "3.10.2",
+    "@docusaurus/plugin-content-docs": "3.10.2",
     "@docusaurus/preset-classic": "3.10.2",
     "@docusaurus/theme-common": "3.10.2",
     "@easyops-cn/docusaurus-search-local": "0.55.3",

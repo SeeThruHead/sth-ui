@@ -1,16 +1,14 @@
 ---
 title: Title
+description: "h1 to h6 headings with the theme's heading sizes."
+status: built
+ticket: su-zaej
+files:
+  - components/Title/Title.ts
+hide_title: true
 ---
 
 import { Example } from "@site/src/components/Example"
-import { Props } from "@site/src/components/Props"
-import { Status } from "@site/src/components/Status"
-
-# Title
-
-h1 to h6 headings with the theme's heading sizes.
-
-<Status status="built" ticket="su-zaej" />
 
 <Example story="typography-title--orders" caption="Orders 1 to 6" />
 
@@ -27,7 +25,3 @@ heading (`h1`...`h6`), a theme size (`xs`...`xl`) or pixels.
 
 Heading sizes, line heights, weight and font come from the `heading` and `font` token groups, so a theme changes
 every title at once.
-
-## Props
-
-<Props file="components/Title/Title.ts" />

@@ -1,16 +1,14 @@
 ---
 title: Splitter
+description: "Panes side by side or stacked, resized by dragging the handle between them or with the keyboard."
+status: built
+ticket: su-1ikw
+files:
+  - components/Splitter/Splitter.ts
+hide_title: true
 ---
 
 import { Example } from "@site/src/components/Example"
-import { Props } from "@site/src/components/Props"
-import { Status } from "@site/src/components/Status"
-
-# Splitter
-
-Panes side by side or stacked, resized by dragging the handle between them or with the keyboard.
-
-<Status status="built" ticket="su-1ikw" />
 
 <Example story="layout-splitter--usage" caption="Two panes, the left one 20% to 80% and collapsible" />
 
@@ -70,7 +68,3 @@ Sizes are numbers or percentages (a share), or `px` and `rem` (fixed). A fixed s
 splitter resizes, and the other panes share the rest.
 
 <Example story="layout-splitter--fixed-sidebar" caption="A 200px sidebar, 120px to 400px, with a 6px blue line" />
-
-## Props
-
-<Props file="components/Splitter/Splitter.ts" />

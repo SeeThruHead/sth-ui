@@ -1,17 +1,14 @@
 ---
 title: Anchor
+description: "A link styled with the theme's anchor colour. It takes every Text prop (size, gradient, line clamp, style props) plus the link's own href, target, rel and download."
+status: built
+ticket: su-31xp
+files:
+  - components/Anchor/Anchor.ts
+hide_title: true
 ---
 
 import { Example } from "@site/src/components/Example"
-import { Props } from "@site/src/components/Props"
-import { Status } from "@site/src/components/Status"
-
-# Anchor
-
-A link styled with the theme's anchor colour. It takes every Text prop (size, gradient, line clamp, style props)
-plus the link's own `href`, `target`, `rel` and `download`.
-
-<Status status="built" ticket="su-31xp" />
 
 <Example story="navigation-anchor--usage" caption="A link that underlines on hover" />
 
@@ -29,7 +26,3 @@ plus the link's own `href`, `target`, `rel` and `download`.
 
 `component="button"` renders a button that looks like a link, with `onClick` taking a Message, for actions that
 are not navigation.
-
-## Props
-
-<Props file="components/Anchor/Anchor.ts" />

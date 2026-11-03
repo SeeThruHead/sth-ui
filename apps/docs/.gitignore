@@ -3,3 +3,4 @@ build/
 static/storybook/
 src/props.json
 src/examples.json
+src/styles-api.json

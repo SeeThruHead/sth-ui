@@ -1,17 +1,14 @@
 ---
 title: FocusTrap
+description: "Keeps keyboard focus inside its content while active: focus moves in when it activates, and Tab and Shift+Tab wrap around instead of leaving. Modal and Drawer use it."
+status: built
+ticket: su-p0yk
+files:
+  - components/FocusTrap/FocusTrap.ts
+hide_title: true
 ---
 
 import { Example } from "@site/src/components/Example"
-import { Props } from "@site/src/components/Props"
-import { Status } from "@site/src/components/Status"
-
-# FocusTrap
-
-Keeps keyboard focus inside its content while `active`: focus moves in when it activates, and Tab and Shift+Tab
-wrap around instead of leaving. Modal and Drawer use it.
-
-<Status status="built" ticket="su-p0yk" />
 
 <Example story="miscellaneous-focustrap--usage" caption="The first field gets focus" />
 
@@ -32,7 +29,3 @@ radio); links need an `href`; `contenteditable` and media with controls count. I
 
 Mantine passes the trap to its single child as a ref. Foldkit has no refs, so FocusTrap wraps its children in
 one element. Nested traps work: the innermost one holding focus handles Tab.
-
-## Props
-
-<Props file="components/FocusTrap/FocusTrap.ts" />

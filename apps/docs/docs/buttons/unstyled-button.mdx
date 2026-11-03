@@ -1,17 +1,14 @@
 ---
 title: UnstyledButton
+description: 'A button with no styles of its own, to build custom buttons on. It keeps what a button needs: type="button", a focus ring for the keyboard, disabled, and a pointer cursor.'
+status: built
+ticket: su-1a8p
+files:
+  - components/UnstyledButton/UnstyledButton.ts
+hide_title: true
 ---
 
 import { Example } from "@site/src/components/Example"
-import { Props } from "@site/src/components/Props"
-import { Status } from "@site/src/components/Status"
-
-# UnstyledButton
-
-A button with no styles of its own, to build custom buttons on. It keeps what a button needs: `type="button"`,
-a focus ring for the keyboard, `disabled`, and a pointer cursor.
-
-<Status status="built" ticket="su-1a8p" />
 
 <Example story="buttons-unstyledbutton--usage" caption="Styled only by its style props" />
 
@@ -25,7 +22,3 @@ stop so it still works from the keyboard; `disabled` on them sets `aria-disabled
 
 One part, `root`. Like every component it takes style props (`p`, `bd`, `bdrs`...), `mod` for data attributes,
 `styles`, `attributes` and `unstyled`.
-
-## Props
-
-<Props file="components/UnstyledButton/UnstyledButton.ts" />
