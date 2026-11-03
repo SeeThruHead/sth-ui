@@ -1,0 +1,23 @@
+:root {
+  --ifm-color-primary: #228be6;
+  --ifm-color-primary-dark: #1c7ed6;
+  --ifm-color-primary-darker: #1971c2;
+  --ifm-color-primary-darkest: #1864ab;
+  --ifm-color-primary-light: #339af0;
+  --ifm-color-primary-lighter: #4dabf7;
+  --ifm-color-primary-lightest: #74c0fc;
+  --ifm-font-family-base: "Inter Variable", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --ifm-font-family-monospace: "Source Code Pro Variable", ui-monospace, Menlo, monospace;
+  --ifm-font-size-base: 15px;
+  --ifm-line-height-base: 1.6;
+  --ifm-navbar-shadow: none;
+  --ifm-code-font-size: 88%;
+  --ifm-h1-font-size: 2rem;
+  --ifm-h2-font-size: 1.4rem;
+  --ifm-h3-font-size: 1.1rem;
+  --doc-sidebar-width: 260px !important;
+}
+
+.navbar {
+  border-bottom: 1px solid var(--ifm-toc-border-color);
+}

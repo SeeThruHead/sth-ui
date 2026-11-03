@@ -32,6 +32,13 @@ const variants: ReadonlyArray<ButtonVariant> = [
 export const Usage: StoryObj = {
   render: story(({ h, ui, log }) => ui.Button(h, { onClick: log("saved"), children: ["Save"] })),
   play: async ({ canvasElement }) => {
+    await expect(await within(canvasElement).findByRole("button", { name: "Save" })).toBeEnabled()
+  }
+}
+
+export const Clicking: StoryObj = {
+  render: story(({ h, ui, log }) => ui.Button(h, { onClick: log("saved"), children: ["Save"] })),
+  play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await userEvent.click(await canvas.findByRole("button", { name: "Save" }))
     await expect(await canvas.findByText("saved")).toBeVisible()

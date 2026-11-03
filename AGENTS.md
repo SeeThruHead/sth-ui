@@ -9,13 +9,16 @@ differ only by theme. Built on `@foldkit/ui`'s accessible primitives where one e
 | --- | --- |
 | `packages/core` | `@sth-ui/core`: the theme, the Styles API and every Mantine core component |
 | `packages/lint`, `packages/testing` | the house lint rules (and the AI attribution hook) and shared vitest suites |
-| `apps/docs` | the Docusaurus site: a page per component with live examples, props and theming |
+| `apps/docs` | the Docusaurus site: a page per component with live examples (the built Storybook in an iframe), props generated from source, and a status page for every component not built yet |
 
 ## Commands
 
 - Each command is a package script; moon wraps them. `bun run moon run core:check` runs a project's typecheck,
   lint, format check and tests (100% coverage). One project at a time on the Mac.
 - Storybook: `bun run storybook` in `packages/core` (port 6120).
+- Docs: `bun run start` in `apps/docs` (port 3220) builds Storybook, props and status pages, then serves the site.
+  `bun run build` is what CI checks (broken links fail it). A component's page replaces its generated status
+  page: write the MDX without `generated: true`.
 - Tickets: `tk ls`; the port is the epic `Port Mantine to Foldkit`, one ticket per component.
 
 ## What the linter enforces
@@ -29,4 +32,6 @@ deterministic time and randomness; `Effect.run*` only at entry points and `tools
   `styles`, `vars`), same CSS variables (`--sth-*` for `--mantine-*`), same data attributes.
 - Components find things by role and accessible name in stories; every story has a play function that asserts
   what a person sees.
+- Stories the docs embed never click or type: their play function only checks what is on screen. Interaction
+  gets its own story (`Clicking`), or the docs page shows the result of the test instead of the component.
 - No component owns global CSS; theme values reach components only through CSS variables.
