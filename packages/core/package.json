@@ -27,6 +27,7 @@
   "devDependencies": {
     "@effect/tsgo": "0.64.1",
     "@effect/vitest": "4.1.2",
+    "@sth-ui/icons": "workspace:*",
     "@sth-ui/lint": "workspace:*",
     "@sth-ui/testing": "workspace:*",
     "@storybook/addon-vitest": "10.6.2",

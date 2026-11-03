@@ -32,7 +32,7 @@ export class SthUiCi {
       .withUser("bun")
       .withExec(["git", "config", "--global", "--add", "safe.directory", "/repo"])
       .withExec(["bun", "run", "moon", "run", ":typecheck", ":lint", ":format", ":build", "--concurrency", "4"])
-      .withExec(["bun", "run", "moon", "run", "core:test-logic", "lint:test", "testing:test", "--concurrency", "4"])
+      .withExec(["bun", "run", "moon", "run", "core:test-logic", "icons:test", "lint:test", "testing:test", "--concurrency", "4"])
       .withExec(
         ["bun", "run", "moon", "run", ...browserTasks, "--concurrency", "1"],
         chromeSandboxNeedsNamespacesSeccompBlocks

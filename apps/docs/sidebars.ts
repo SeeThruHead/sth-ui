@@ -21,7 +21,7 @@ const componentGroups: ReadonlyArray<readonly [string, string]> = [
 ]
 
 const sidebars: SidebarsConfig = {
-  started: [{ type: "category", label: "Overview", collapsible: false, items: ["index"] }],
+  started: [{ type: "category", label: "Overview", collapsible: false, items: ["index", "icons"] }],
   theming: [group("Theming", "theming"), group("Styles", "styling")],
   components: componentGroups.map(([label, dirName]) => group(label, dirName))
 }

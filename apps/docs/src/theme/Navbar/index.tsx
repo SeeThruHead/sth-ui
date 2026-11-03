@@ -7,16 +7,16 @@ import styles from "./styles.module.css"
 type Section = { readonly label: string; readonly to: string; readonly prefixes: ReadonlyArray<string> }
 
 const sections: ReadonlyArray<Section> = [
-  { label: "Get started", to: "/", prefixes: [] },
+  { label: "Get started", to: "/", prefixes: ["/icons"] },
   { label: "Theming & Styles", to: "/theming/theme", prefixes: ["/theming", "/styling"] },
   { label: "Components", to: "/layout/app-shell", prefixes: [] }
 ]
 
 const sectionOf = (path: string): string => {
   if (path === "/") return "Get started"
-  const themed = sections.find((section) => section.prefixes.some((prefix) => path.startsWith(prefix)))
+  const found = sections.find((section) => section.prefixes.some((prefix) => path.startsWith(prefix)))
 
-  return themed?.label ?? "Components"
+  return found?.label ?? "Components"
 }
 
 export default function NavbarWrapper(props: React.ComponentProps<typeof Navbar>) {
