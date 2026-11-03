@@ -1,14 +1,31 @@
 ---
 title: UnstyledButton
-generated: true
 ---
 
+import { Example } from "@site/src/components/Example"
+import { Props } from "@site/src/components/Props"
 import { Status } from "@site/src/components/Status"
 
 # UnstyledButton
 
-Unstyled polymorphic button.
+A button with no styles of its own, to build custom buttons on. It keeps what a button needs: `type="button"`,
+a focus ring for the keyboard, `disabled`, and a pointer cursor.
 
-<Status status="planned" ticket="su-1a8p" />
+<Status status="built" ticket="su-1a8p" />
 
-Not implemented yet. This page fills in with live examples, props and theming once the component is built.
+<Example story="buttons-unstyledbutton--usage" caption="Styled only by its style props" />
+
+## Any element
+
+`component` renders it as `a` (with `href`), `div` or `span`. A `div` or `span` gets `role="button"` and a tab
+stop so it still works from the keyboard; `disabled` on them sets `aria-disabled` and removes the tab stop.
+`label` gives it an accessible name when its content is only an icon.
+
+## Styles API
+
+One part, `root`. Like every component it takes style props (`p`, `bd`, `bdrs`...), `mod` for data attributes,
+`styles`, `attributes` and `unstyled`.
+
+## Props
+
+<Props file="components/UnstyledButton/UnstyledButton.ts" />

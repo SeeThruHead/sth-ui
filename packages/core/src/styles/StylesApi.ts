@@ -13,7 +13,10 @@ export { setStyle, setVars } from "./inline.ts"
 
 export type PartStyles<Part extends string> = { readonly [Name in Part]?: StyleXStyles }
 
+export type Mod = { readonly [name: string]: string | number | boolean | undefined }
+
 export type StylesApiProps<Part extends string> = StyleProps & {
+  readonly mod?: Mod
   readonly styles?: PartStyles<Part>
   readonly unstyled?: boolean
   readonly attributes?: { readonly [Name in Part]?: { readonly [attribute: string]: string } }
@@ -29,6 +32,15 @@ export type GetStyles<M, Part extends string> = (
   part: Part,
   ...styles: ReadonlyArray<Sx>
 ) => ReadonlyArray<Attribute<M>>
+
+const dataName = (name: string): string => name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)
+
+const modAttributes = <M>(h: HtmlBuilder<M>, mod: Mod | undefined): ReadonlyArray<Attribute<M>> =>
+  Object.entries(mod ?? {}).flatMap(([name, value]) => {
+    if (value === undefined || value === false) return []
+
+    return [h.DataAttribute(dataName(name), value === true ? "" : String(value))]
+  })
 
 export const withDefaults = <Options, Props extends Options>(
   config: ComponentConfig<Options, string> | undefined,
@@ -59,6 +71,7 @@ export const stylesApi =
     return [
       ...sx(h, ...own, config?.styles?.[part], props.styles?.[part], ...(part === root ? styleProps(props) : [])),
       ...(part === root && props.id !== undefined ? [h.Id(props.id)] : []),
+      ...(part === root ? modAttributes(h, props.mod) : []),
       ...extra
     ]
   }

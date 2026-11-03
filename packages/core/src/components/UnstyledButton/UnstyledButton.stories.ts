@@ -7,6 +7,24 @@ const meta: Meta = { title: "Buttons/UnstyledButton" }
 export default meta
 
 export const Usage: StoryObj = {
+  render: story(({ h, ui }) =>
+    ui.UnstyledButton(h, {
+      mod: { kind: "card" },
+      p: "md",
+      bd: "1px solid gray",
+      bdrs: "md",
+      children: ["Button without styles"]
+    })
+  ),
+  play: async ({ canvasElement }) => {
+    const button = await within(canvasElement).findByRole("button", { name: "Button without styles" })
+    await expect(button).toHaveAttribute("data-kind", "card")
+    await expect(getComputedStyle(button).paddingTop).toBe("16px")
+    await expect(getComputedStyle(button).fontFamily).toBe(getComputedStyle(button.parentElement ?? button).fontFamily)
+  }
+}
+
+export const Clicking: StoryObj = {
   render: story(({ h, ui, log }) =>
     h.div(
       [],
@@ -45,5 +63,27 @@ export const KeyboardFocus: StoryObj = {
     await userEvent.tab()
     await expect(button).toHaveFocus()
     await expect(getComputedStyle(button).outlineStyle).toBe("solid")
+  }
+}
+
+export const KeyboardActivation: StoryObj = {
+  render: story(({ h, ui, log }) =>
+    h.div(
+      [],
+      [
+        ui.UnstyledButton(h, { component: "div", onClick: log("div"), children: ["Div button"] }),
+        ui.UnstyledButton(h, { component: "span", onClick: log("span"), children: ["Span button"] })
+      ]
+    )
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const div = await canvas.findByRole("button", { name: "Div button" })
+    div.focus()
+    await userEvent.keyboard("{Enter}")
+    await userEvent.keyboard("a")
+    await userEvent.tab()
+    await userEvent.keyboard(" ")
+    await expect(await canvas.findByText("div, span")).toBeVisible()
   }
 }

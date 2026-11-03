@@ -26,8 +26,6 @@ export type BoxElement =
   | "a"
   | "button"
 
-export type BoxMod = { readonly [name: string]: string | number | boolean | undefined }
-
 export type BoxOptions = {
   readonly component?: BoxElement
   readonly hiddenFrom?: Breakpoint
@@ -36,7 +34,6 @@ export type BoxOptions = {
 
 export type BoxProps = BoxOptions &
   StylesApiProps<BoxPart> & {
-    readonly mod?: BoxMod
     readonly children: ReadonlyArray<Child>
   }
 
@@ -58,15 +55,6 @@ const visibleFrom = stylex.create({
   xl: { display: { default: null, [below.xl]: "none" } }
 })
 
-const dataName = (name: string): string => name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)
-
-export const modAttributes = <M>(h: HtmlBuilder<M>, mod: BoxMod | undefined) =>
-  Object.entries(mod ?? {}).flatMap(([name, value]) => {
-    if (value === undefined || value === false) return []
-
-    return [h.DataAttribute(dataName(name), value === true ? "" : String(value))]
-  })
-
 export const Box =
   (config: { readonly Box?: BoxConfig }) =>
   <M>(h: HtmlBuilder<M>, input: BoxProps): Html => {
@@ -75,14 +63,11 @@ export const Box =
     const element = h[props.component ?? "div"]
 
     return element(
-      [
-        ...getStyles(
-          "root",
-          props.hiddenFrom === undefined ? null : hiddenFrom[props.hiddenFrom],
-          props.visibleFrom === undefined ? null : visibleFrom[props.visibleFrom]
-        ),
-        ...modAttributes(h, props.mod)
-      ],
+      getStyles(
+        "root",
+        props.hiddenFrom === undefined ? null : hiddenFrom[props.hiddenFrom],
+        props.visibleFrom === undefined ? null : visibleFrom[props.visibleFrom]
+      ),
       props.children
     )
   }
