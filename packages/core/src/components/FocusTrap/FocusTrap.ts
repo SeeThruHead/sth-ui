@@ -10,6 +10,7 @@ import { focusTarget } from "./tabbable.ts"
 
 export type FocusTrapProps = StylesApiProps<"root"> & {
   readonly active?: boolean
+  readonly returnFocus?: boolean
   readonly children: ReadonlyArray<Child>
 }
 
@@ -30,21 +31,42 @@ const ignores = (node: Element, event: KeyboardEvent): boolean => {
   return !isActive(node) || nestedActiveTrap(node)
 }
 
+const returnsFocus = (node: Element): boolean => node.getAttribute("data-return-focus") === "true"
+
+const outsideFocus = (node: Element): Element | null => {
+  const active = document.activeElement
+  if (active === null || node.contains(active)) return null
+
+  return active
+}
+
 const trap = (node: Element) => {
+  const openers = new Map<"opener", Element>()
+  const enter = (): void => {
+    const opener = outsideFocus(node)
+    if (opener !== null) openers.set("opener", opener)
+    focusIn(node)
+  }
+  const leave = (): void => {
+    const opener = openers.get("opener")
+    openers.delete("opener")
+    if (opener instanceof HTMLElement && returnsFocus(node)) opener.focus({ preventScroll: true })
+  }
   const onKeyDown = (event: KeyboardEvent): void => {
     if (ignores(node, event)) return
     scopeTab(node, event)
   }
-  const observer = new MutationObserver(() => {
-    if (isActive(node)) focusIn(node)
+  const observer = new MutationObserver(() => (isActive(node) ? enter() : leave()))
+  requestAnimationFrame(() => {
+    if (isActive(node)) enter()
   })
-  if (isActive(node)) focusIn(node)
   observer.observe(node, { attributes: true, attributeFilter: [trapAttribute] })
   document.addEventListener("keydown", onKeyDown)
 
   return () => {
     observer.disconnect()
     document.removeEventListener("keydown", onKeyDown)
+    leave()
   }
 }
 
@@ -66,6 +88,7 @@ export const FocusTrap = <M>(h: HtmlBuilder<M>, props: FocusTrapProps): Html => 
     [
       ...getStyles("root"),
       h.Attribute(trapAttribute, props.active === false ? "inactive" : "active"),
+      h.Attribute("data-return-focus", props.returnFocus === true ? "true" : "false"),
       h.OnMount(Mount.mapMessage(TrapFocus(), Function.absurd<M>))
     ],
     props.children

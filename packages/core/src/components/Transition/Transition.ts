@@ -1,10 +1,11 @@
 import * as Animation from "@foldkit/ui/animation"
 import { Option } from "effect"
 import * as Command from "foldkit/command"
-import type { Html, HtmlBuilder } from "foldkit/html"
+import type { Attribute, Html, HtmlBuilder } from "foldkit/html"
 import { defineMessageUnion } from "foldkit/message"
 import type { Child } from "../../content.ts"
 import { setStyle, sx } from "../../styles/StylesApi.ts"
+import type { Sx } from "../../styles/StylesApi.ts"
 import { transitions } from "./presets.ts"
 import type { TransitionName, TransitionStyles } from "./presets.ts"
 
@@ -60,8 +61,7 @@ export const mounted = (model: Model, mount: boolean): Result =>
 export const liftCommands = <M>(commands: ReadonlyArray<Command.Command<Message>>, f: (message: Message) => M) =>
   commands.map((command) => Command.mapMessage(command, f))
 
-export type TransitionProps = {
-  readonly model: Model
+export type TransitionOptions = {
   readonly transition?: TransitionName | TransitionStyles
   readonly duration?: number
   readonly exitDuration?: number
@@ -69,42 +69,51 @@ export type TransitionProps = {
   readonly enterDelay?: number
   readonly exitDelay?: number
   readonly keepMounted?: boolean
+}
+
+export type TransitionProps = TransitionOptions & {
+  readonly model: Model
   readonly children: ReadonlyArray<Child>
 }
 
 const closed = (model: Model): boolean =>
   model.transitionState === "EnterStart" || model.transitionState === "LeaveAnimating"
 
-const presetOf = (transition: TransitionProps["transition"]): TransitionStyles =>
+const presetOf = (transition: TransitionOptions["transition"]): TransitionStyles =>
   typeof transition === "object" ? transition : transitions[transition ?? "fade"]
 
-export const Transition = <M>(h: HtmlBuilder<M>, props: TransitionProps): Html => {
-  const { model } = props
-  const visible = model.isShowing || leaving(model)
-  if (!visible && props.keepMounted !== true) return h.empty
-  const preset = presetOf(props.transition)
+export const isVisible = (model: Model): boolean => model.isShowing || leaving(model)
+
+export const transitionStyle = (model: Model, options: TransitionOptions): Sx => {
+  if (!isVisible(model)) return setStyle(["display", "none"])
+  const preset = presetOf(options.transition)
   const exiting = leaving(model)
-  const duration = exiting ? (props.exitDuration ?? props.duration ?? 250) : (props.duration ?? 250)
-  const delay = exiting ? props.exitDelay : props.enterDelay
-  const phase = closed(model) ? preset.out : preset.in
-  const motion: ReadonlyArray<readonly [string, string]> = [
+  const duration = exiting ? (options.exitDuration ?? options.duration ?? 250) : (options.duration ?? 250)
+  const delay = exiting ? options.exitDelay : options.enterDelay
+
+  return setStyle(
     ["transitionProperty", preset.transitionProperty],
     ["transitionDuration", `${duration}ms`],
-    ["transitionTimingFunction", props.timingFunction ?? "ease"],
+    ["transitionTimingFunction", options.timingFunction ?? "ease"],
     ["transitionDelay", `${delay ?? 0}ms`],
     ["backfaceVisibility", "hidden"],
     ...Object.entries(preset.common ?? {}),
-    ...Object.entries(phase)
-  ]
+    ...Object.entries(closed(model) ? preset.out : preset.in)
+  )
+}
+
+export const transitionAttributes = <M>(h: HtmlBuilder<M>, model: Model): ReadonlyArray<Attribute<M>> => [
+  h.Id(model.id),
+  ...(closed(model) ? [h.DataAttribute("closed", "")] : []),
+  ...(model.transitionState === "Idle" ? [] : [h.DataAttribute("transition", "")])
+]
+
+export const Transition = <M>(h: HtmlBuilder<M>, props: TransitionProps): Html => {
+  if (!isVisible(props.model) && props.keepMounted !== true) return h.empty
 
   return h.keyed("div")(
-    model.id,
-    [
-      h.Id(model.id),
-      ...sx(h, setStyle(...(visible ? motion : [["display", "none"] as const]))),
-      ...(closed(model) ? [h.DataAttribute("closed", "")] : []),
-      ...(model.transitionState === "Idle" ? [] : [h.DataAttribute("transition", "")])
-    ],
+    props.model.id,
+    [...transitionAttributes(h, props.model), ...sx(h, transitionStyle(props.model, props))],
     props.children
   )
 }

@@ -1,6 +1,7 @@
 import type { StyleXStyles } from "@stylexjs/stylex"
 import type { Attribute, HtmlBuilder } from "foldkit/html"
 import { isCompiled, isInline } from "./inline.ts"
+import type { Inline } from "./inline.ts"
 import { shared } from "./shared.ts"
 import { stylexClass } from "./stylexClass.ts"
 import type { Sx } from "./inline.ts"
@@ -11,7 +12,7 @@ export type { Inline, Sx } from "./inline.ts"
 
 export { setDefinedStyle, setDefinedVars, setStyle, setVars } from "./inline.ts"
 
-export type PartStyles<Part extends string> = { readonly [Name in Part]?: StyleXStyles }
+export type PartStyles<Part extends string> = { readonly [Name in Part]?: StyleXStyles | Inline }
 
 export type Mod = { readonly [name: string]: string | number | boolean | undefined }
 
