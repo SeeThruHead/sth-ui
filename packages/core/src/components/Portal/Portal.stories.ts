@@ -129,3 +129,14 @@ export const Unmounting: StoryObj = {
     await expect(document.getElementById("foldkit-portal-root")).toBeNull()
   }
 }
+
+export const ThemedInDark: StoryObj = {
+  globals: { scheme: "dark" },
+  render: portalStory({}, clipped),
+  play: async ({ canvasElement }) => {
+    const content = await portalled(canvasElement)
+    await waitFor(() => expect(getComputedStyle(content).colorScheme).toBe("dark"))
+    await expect(getComputedStyle(content).backgroundColor).toBe("rgb(36, 36, 36)")
+    await expect(getComputedStyle(content).fontFamily).toContain("system-ui")
+  }
+}

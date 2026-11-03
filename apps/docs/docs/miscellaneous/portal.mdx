@@ -39,8 +39,9 @@ When the Portal leaves the view, its content and any node it made are removed.
 
 ## Theme
 
-Portalled content leaves the `ThemeProvider` it was rendered under, so it gets the default theme and the
-document's colour scheme, not the provider's. Mantine avoids this by putting its variables on `:root`.
+Portalled content leaves the `ThemeProvider` it was rendered under. It keeps the theme because your app's
+provider also applies its theme to `<html>` (see [Theme](/theming/theme)); a provider with `scope: "element"`
+does not, so content portalled out of one gets the page's theme instead.
 
 ## Props
 

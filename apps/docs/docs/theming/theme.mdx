@@ -48,6 +48,13 @@ Every colour is one `light-dark(light, dark)` value. `colorScheme` on `ThemeProv
 
 <Example story="theming-theme--color-schemes" caption="Light, dark and automatic" />
 
+## The page and the parts of it
+
+Your app's `ThemeProvider` themes the whole page: it applies its theme, font and colour scheme to `<html>` too,
+as Mantine applies its variables to `:root`. That is what keeps a Modal or Popover, which a Portal moves to the
+end of `body`, in your theme. To theme only part of a page (a dark panel, a preview of another theme), give that
+inner provider `scope: "element"`.
+
 ## Default props
 
 Defaults that are not style live in `createUi`: `createUi({ components: { Button: { defaultProps: { variant:

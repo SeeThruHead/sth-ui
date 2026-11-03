@@ -24,3 +24,7 @@ Component with Mantine's props and Styles API; stories with play functions by ro
 **2026-11-03T06:19:13Z**
 
 From Portal (su-2iua): portalled content leaves ThemeProvider's subtree, so it gets the default theme and the document's colour scheme. Modal (and every overlay) needs a fix first: either ThemeProvider can also apply its themes and color-scheme to the portal root / :root (Mantine puts its variables on :root), or Portal re-wraps its content in the active theme. Decide before Modal.
+
+**2026-11-03T06:31:24Z**
+
+Resolved by su-64l2: ThemeProvider (scope document, the default) themes <html>, so portalled overlays keep the theme.

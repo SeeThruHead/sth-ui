@@ -3,6 +3,7 @@ import { Runtime } from "foldkit"
 import type { Html, HtmlBuilder } from "foldkit/html"
 import { defineMessageUnion } from "foldkit/message"
 import type { Subscriptions } from "foldkit/subscription"
+import type { ThemeScope } from "../components/ThemeProvider/ThemeProvider.ts"
 import { createUi } from "../Ui.ts"
 import type { UiConfig } from "../Ui.ts"
 import type { Ui } from "../Ui.ts"
@@ -76,7 +77,11 @@ export const eventsView = <AppMessage>(h: HtmlBuilder<AppMessage>, events: Reado
   )
 
 export const app =
-  <AppModel, AppMessage extends { readonly _tag: string }>(build: StoryApp<AppModel, AppMessage>, config?: UiConfig) =>
+  <AppModel, AppMessage extends { readonly _tag: string }>(
+    build: StoryApp<AppModel, AppMessage>,
+    config?: UiConfig,
+    scope: ThemeScope = "document"
+  ) =>
   (_args: unknown, context: Globals): HTMLElement => {
     document.dispatchEvent(new Event(replaced))
     const container = document.createElement("div")
@@ -95,6 +100,7 @@ export const app =
           view: (model: AppModel, h: HtmlBuilder<AppMessage>) =>
             ui.ThemeProvider(h, {
               colorScheme: scheme,
+              scope,
               themes: theme.themes,
               ...(theme.primaryColor === undefined ? {} : { primaryColor: theme.primaryColor }),
               children: [h.div([h.Style({ padding: "16px" })], build.view(model, h, ui))]
@@ -117,7 +123,11 @@ export const app =
     return container
   }
 
-export type StoryOptions = { readonly values?: { readonly [key: string]: string }; readonly config?: UiConfig }
+export type StoryOptions = {
+  readonly values?: { readonly [key: string]: string }
+  readonly config?: UiConfig
+  readonly scope?: ThemeScope
+}
 
 export const story = (view: (kit: Kit) => Html, options: StoryOptions = {}) =>
   app<Model, Message>(
@@ -137,5 +147,6 @@ export const story = (view: (kit: Kit) => Html, options: StoryOptions = {}) =>
         eventsView(h, model.events)
       ]
     },
-    options.config
+    options.config,
+    options.scope
   )

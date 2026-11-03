@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
 import * as stylex from "@stylexjs/stylex"
 import type { Html, HtmlBuilder } from "foldkit/html"
-import { expect, within } from "storybook/test"
+import { expect, userEvent, waitFor, within } from "storybook/test"
 import type { Message } from "../stories/harness.ts"
 import { story } from "../stories/harness.ts"
 import { accents } from "./accents.ts"
@@ -33,7 +33,11 @@ export const ColorSchemes: StoryObj = {
     h.div(
       [h.Class(stylex.props(surface.row).className ?? "")],
       (["light", "dark", "auto"] as const).map((scheme) =>
-        ui.ThemeProvider(h, { colorScheme: scheme, children: [panel(h, scheme, [`${scheme} scheme`])] })
+        ui.ThemeProvider(h, {
+          scope: "element",
+          colorScheme: scheme,
+          children: [panel(h, scheme, [`${scheme} scheme`])]
+        })
       )
     )
   ),
@@ -55,8 +59,13 @@ export const PrimaryColor: StoryObj = {
     h.div(
       [h.Class(stylex.props(surface.row).className ?? "")],
       [
-        ui.ThemeProvider(h, { primaryColor: "grape", children: [ui.Button(h, { children: ["Grape primary"] })] }),
         ui.ThemeProvider(h, {
+          scope: "element",
+          primaryColor: "grape",
+          children: [ui.Button(h, { children: ["Grape primary"] })]
+        }),
+        ui.ThemeProvider(h, {
+          scope: "element",
           primaryColor: "teal",
           colorScheme: "dark",
           children: [ui.Button(h, { variant: "light", children: ["Teal light, dark"] })]
@@ -78,6 +87,7 @@ export const PrimaryColor: StoryObj = {
 export const CustomTheme: StoryObj = {
   render: story(({ h, ui }) =>
     ui.ThemeProvider(h, {
+      scope: "element",
       themes: [roundTheme, serifTheme, brandText],
       children: [panel(h, "Custom", [ui.Button(h, { children: ["Round"] })])]
     })
@@ -126,5 +136,31 @@ export const Shades: StoryObj = {
     await expect(getComputedStyle(canvas.getByRole("button", { name: "Not a shade" })).borderTopColor).toBe(
       "rgb(121, 80, 242)"
     )
+  }
+}
+
+export const DocumentRoot: StoryObj = {
+  render: story(
+    ({ h, ui, value, set }) =>
+      ui.ThemeProvider(h, {
+        colorScheme: value("scheme", "light") === "dark" ? "dark" : "light",
+        themes: [serifTheme],
+        children: [
+          ui.Button(h, {
+            onClick: set("scheme", value("scheme", "light") === "dark" ? "light" : "dark"),
+            children: ["Switch scheme"]
+          })
+        ]
+      }),
+    { scope: "element" }
+  ),
+  play: async ({ canvasElement }) => {
+    const root = document.documentElement
+    await within(canvasElement).findByRole("button", { name: "Switch scheme" })
+    await waitFor(() => expect(getComputedStyle(root).fontFamily).toBe("Georgia, serif"))
+    await expect(getComputedStyle(root).colorScheme).toBe("light")
+    await userEvent.click(within(canvasElement).getByRole("button", { name: "Switch scheme" }))
+    await waitFor(() => expect(getComputedStyle(root).colorScheme).toBe("dark"))
+    await expect(getComputedStyle(root).backgroundColor).toBe("rgb(36, 36, 36)")
   }
 }

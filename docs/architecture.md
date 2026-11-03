@@ -26,8 +26,11 @@ sth-ui already compiles StyleX.
 - Light and dark live in one value, `light-dark(light, dark)`. `ThemeProvider` sets `color-scheme` to `light`,
   `dark` or `light dark` (follow the device), so forcing a scheme and following the device need no second theme.
 - A theme is a StyleX theme: `stylex.createTheme(radius, { md: "12px" })` in the app's own `.stylex.ts`-adjacent
-  module, passed to `ThemeProvider`'s `themes`. It applies to that element's subtree, so two parts of one page can
-  carry different themes.
+  module, passed to `ThemeProvider`'s `themes`. By default (`scope: "document"`) the provider also copies its theme
+  classes onto `<html>`, as Mantine puts its variables on `:root`, so content a Portal moves to `body` keeps the
+  theme, font and colour scheme. A Mount does the copy and a MutationObserver keeps it current when the theme or
+  scheme changes; it is removed when the provider leaves. A provider with `scope: "element"` themes only its own
+  subtree, so two parts of one page can carry different themes; use that for every provider inside another.
 - Mantine's `primaryColor` and a component's `color` prop are both an accent theme: `src/theme/accents.ts` has
   `stylex.createTheme(accent, ...)` for every palette colour, generated with the palette. `ThemeProvider` takes a
   primary accent; a component with `color="red"` applies `accents.red` to its own root. A colour outside the
