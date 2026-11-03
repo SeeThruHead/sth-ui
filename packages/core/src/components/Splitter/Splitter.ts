@@ -1,26 +1,12 @@
 import * as stylex from "@stylexjs/stylex"
-import { Array as Arr, Effect, Option, Queue, Schema, Stream } from "effect"
+import { Array as Arr, Effect, Option, Predicate, Queue, Schema, Stream } from "effect"
+import type { Cause } from "effect"
 import type { Html, HtmlBuilder } from "foldkit/html"
-import { defineMessageUnion } from "foldkit/message"
 import * as Mount from "foldkit/mount"
-import { defineTaggedUnion } from "foldkit/schema"
 import * as Subscription from "foldkit/subscription"
 import type { Child } from "../../content.ts"
-import {
-  collapse as collapsePane,
-  expand as expandPane,
-  isPixelMode,
-  keyboard,
-  magnitude,
-  PaneSize,
-  Panel,
-  reset as resetHandle,
-  resizeFrom,
-  resolvePanel,
-  toggleCollapse as togglePane,
-  working
-} from "../../hooks/splitter.ts"
-import type { Change, Frame, KeyMove, RedistributeFn, Splitting } from "../../hooks/splitter.ts"
+import { magnitude, resolvePanel, working } from "../../hooks/splitter.ts"
+import type { Frame, KeyMove, PaneSize } from "../../hooks/splitter.ts"
 import { setDefinedVars, setStyle, stylesApi, sx, withDefaults } from "../../styles/StylesApi.ts"
 import type { ComponentConfig, StylesApiProps, Sx } from "../../styles/StylesApi.ts"
 import { colorValue, isAccentName } from "../../theme/accent.ts"
@@ -28,241 +14,47 @@ import { filledColors } from "../../theme/accents.ts"
 import { palette } from "../../theme/palette.stylex.ts"
 import { accent, colors } from "../../theme/tokens.stylex.ts"
 import { rem } from "../../theme/units.ts"
+import { frameOf, isDragging, Message, Orientation } from "./model.ts"
+import type { Container, Model } from "./model.ts"
 import { splitterVars } from "./Splitter.stylex.ts"
+
+export * from "./model.ts"
 
 export type { PaneSize, Panel, RedistributeFn, RedistributeInput, ResolvedPanel } from "../../hooks/splitter.ts"
 
-export const Orientation = Schema.Literals(["horizontal", "vertical"])
-export type Orientation = typeof Orientation.Type
+const dragCursors: { readonly [Name in Orientation]: string } = { horizontal: "col-resize", vertical: "row-resize" }
 
-const Drag = defineTaggedUnion({
-  Idle: {},
-  Dragging: {
-    handle: Schema.Finite,
-    start: Schema.Finite,
-    working: Schema.Array(Schema.Finite),
-    raw: Schema.Array(PaneSize)
+const offering =
+  (queue: Queue.Queue<Message, Cause.Done>, toMessage: (event: PointerEvent) => Message) =>
+  (event: PointerEvent): void => {
+    Queue.offerUnsafe(queue, toMessage(event))
   }
-})
 
-export const Model = Schema.Struct({
-  id: Schema.String,
-  orientation: Orientation,
-  dir: Schema.Literals(["ltr", "rtl"]),
-  panels: Schema.Array(Panel),
-  sizes: Schema.Array(PaneSize),
-  preCollapse: Schema.Array(PaneSize),
-  step: PaneSize,
-  shiftStep: PaneSize,
-  redistribute: Schema.Literals(["adjacent", "nearest", "equal"]),
-  resetOnDoubleClick: Schema.Boolean,
-  width: Schema.Finite,
-  height: Schema.Finite,
-  rootFont: Schema.Finite,
-  drag: Drag
-})
-export type Model = typeof Model.Type
-
-const Move = Schema.Literals(["decrease", "increase", "home", "end", "toggle"])
-
-export const Message = defineMessageUnion({
-  MeasuredContainer: { width: Schema.Finite, height: Schema.Finite, rootFont: Schema.Finite },
-  PressedHandle: { handle: Schema.Finite, x: Schema.Finite, y: Schema.Finite },
-  MovedPointer: { x: Schema.Finite, y: Schema.Finite },
-  ReleasedPointer: { x: Schema.Finite, y: Schema.Finite },
-  ReleasedHandle: {},
-  PressedKey: { handle: Schema.Finite, move: Move, shift: Schema.Boolean },
-  DoubleClickedHandle: { handle: Schema.Finite }
-})
-export type Message = typeof Message.Type
-
-export const OutMessage = defineMessageUnion({
-  ChangedSizes: { sizes: Schema.Array(PaneSize) },
-  StartedResize: { handle: Schema.Finite },
-  EndedResize: { handle: Schema.Finite, sizes: Schema.Array(PaneSize) },
-  ChangedCollapse: { panel: Schema.Finite, collapsed: Schema.Boolean }
-})
-export type OutMessage = typeof OutMessage.Type
-
-export type InitConfig = {
-  readonly id: string
-  readonly panels: ReadonlyArray<Panel>
-  readonly sizes?: ReadonlyArray<PaneSize>
-  readonly orientation?: Orientation
-  readonly dir?: "ltr" | "rtl"
-  readonly step?: PaneSize
-  readonly shiftStep?: PaneSize
-  readonly redistribute?: "nearest" | "equal"
-  readonly resetOnDoubleClick?: boolean
-}
-
-export const init = (config: InitConfig): Model => {
-  const sizes = config.sizes ?? config.panels.map((panel) => panel.defaultSize)
-
-  return {
-    id: config.id,
-    orientation: config.orientation ?? "horizontal",
-    dir: config.dir ?? "ltr",
-    panels: config.panels,
-    sizes,
-    preCollapse: sizes,
-    step: config.step ?? 1,
-    shiftStep: config.shiftStep ?? 10,
-    redistribute: config.redistribute ?? "adjacent",
-    resetOnDoubleClick: config.resetOnDoubleClick ?? true,
-    width: 0,
-    height: 0,
-    rootFont: 16,
-    drag: Drag.Idle()
-  }
-}
-
-export type Result = { readonly model: Model; readonly outMessages: ReadonlyArray<OutMessage> }
-
-export type UpdateOptions = { readonly redistribute?: RedistributeFn }
-
-const horizontal = (model: Model): boolean => model.orientation === "horizontal"
-
-export const frameOf = (model: Model): Frame => ({
-  pixel: isPixelMode(model.panels, model.sizes, [model.step, model.shiftStep]),
-  container: horizontal(model) ? model.width : model.height,
-  rootFont: model.rootFont
-})
-
-const splittingOf = (model: Model, options: UpdateOptions): Splitting => ({
-  panels: model.panels,
-  sizes: model.sizes,
-  preCollapse: model.preCollapse,
-  redistribute: options.redistribute ?? (model.redistribute === "adjacent" ? undefined : model.redistribute)
-})
-
-const waiting = (model: Model): boolean => frameOf(model).pixel && unmeasured(model)
-
-const changed = (model: Model, change: Change): Result => ({
-  model: { ...model, sizes: change.sizes, preCollapse: change.preCollapse },
-  outMessages: [
-    ...(change.sizes === model.sizes ? [] : [OutMessage.ChangedSizes({ sizes: change.sizes })]),
-    ...change.collapses.map((collapsed) => OutMessage.ChangedCollapse(collapsed))
-  ]
-})
-
-const applied = (model: Model, change: Change): Result =>
-  waiting(model) ? { model, outMessages: [] } : changed(model, change)
-
-const pointerOf = (model: Model, x: number, y: number): number => (horizontal(model) ? x : y)
-
-const unmeasured = (model: Model): boolean => frameOf(model).container === 0
-
-const dragged = (model: Model, x: number, y: number, options: UpdateOptions): Result => {
-  if (model.drag._tag === "Idle") return { model, outMessages: [] }
-  if (unmeasured(model)) return { model, outMessages: [] }
-  const frame = frameOf(model)
-  const direction = model.dir === "rtl" && horizontal(model) ? -1 : 1
-  const moved = direction * (pointerOf(model, x, y) - model.drag.start)
-  const delta = frame.pixel ? moved : (moved / frame.container) * 100
-
-  return applied(model, resizeFrom(splittingOf(model, options), model.drag, frame, model.drag.handle, delta))
-}
-
-const ended = (model: Model): Result => {
-  if (model.drag._tag === "Idle") return { model, outMessages: [] }
-
-  return {
-    model: { ...model, drag: Drag.Idle() },
-    outMessages: [OutMessage.EndedResize({ handle: model.drag.handle, sizes: model.sizes })]
-  }
-}
-
-const released = (model: Model, x: number, y: number, options: UpdateOptions): Result => {
-  if (model.drag._tag === "Idle") return { model, outMessages: [] }
-  const handle = model.drag.handle
-  const result = dragged(model, x, y, options)
-
-  return {
-    model: { ...result.model, drag: Drag.Idle() },
-    outMessages: [...result.outMessages, OutMessage.EndedResize({ handle, sizes: result.model.sizes })]
-  }
-}
-
-export const updateWith =
-  (options: UpdateOptions) =>
-  (model: Model, message: Message): Result =>
-    Message.match(message, {
-      MeasuredContainer: ({ width, height, rootFont }) => ({
-        model: { ...model, width, height, rootFont },
-        outMessages: []
-      }),
-      PressedHandle: ({ handle, x, y }) => ({
-        model: {
-          ...model,
-          drag: Drag.Dragging({
-            handle,
-            start: pointerOf(model, x, y),
-            working: working(model.sizes, frameOf(model)),
-            raw: model.sizes
-          })
-        },
-        outMessages: [OutMessage.StartedResize({ handle })]
-      }),
-      MovedPointer: ({ x, y }) => dragged(model, x, y, options),
-      ReleasedPointer: ({ x, y }) => released(model, x, y, options),
-      ReleasedHandle: () => ended(model),
-      PressedKey: ({ handle, move, shift }) =>
-        applied(
-          model,
-          keyboard(splittingOf(model, options), frameOf(model), handle, move, shift ? model.shiftStep : model.step)
-        ),
-      DoubleClickedHandle: ({ handle }) =>
-        model.resetOnDoubleClick
-          ? applied(model, resetHandle(splittingOf(model, options), frameOf(model), handle))
-          : { model, outMessages: [] }
-    })
-
-export const update = updateWith({})
-
-export const setSizes = (model: Model, sizes: ReadonlyArray<PaneSize>): Model => ({ ...model, sizes })
-
-export const collapse = (model: Model, panel: number): Result =>
-  applied(model, collapsePane(splittingOf(model, {}), frameOf(model), panel))
-
-export const expand = (model: Model, panel: number): Result =>
-  applied(model, expandPane(splittingOf(model, {}), frameOf(model), panel))
-
-export const toggleCollapse = (model: Model, panel: number): Result =>
-  applied(model, togglePane(splittingOf(model, {}), frameOf(model), panel))
-
-export const reset = (model: Model, handle: number): Result =>
-  applied(model, resetHandle(splittingOf(model, {}), frameOf(model), handle))
-
-export const isDragging = (model: Model): boolean => model.drag._tag === "Dragging"
-
-const dragStyles = (orientation: Orientation): Stream.Stream<Message> =>
-  Stream.callback<Message>(() =>
+const draggingDocument = (orientation: Orientation): Stream.Stream<Message> =>
+  Stream.callback<Message>((queue) =>
     Effect.acquireRelease(
       Effect.sync(() => {
-        const sheet = document.createElement("style")
-        sheet.append(
-          `:root { user-select: none !important; -webkit-user-select: none !important; cursor: ${orientation === "horizontal" ? "col-resize" : "row-resize"} !important; }`
-        )
-        document.head.append(sheet)
+        const body = document.body.style
+        const moved = offering(queue, (event) => Message.MovedPointer({ x: event.clientX, y: event.clientY }))
+        const released = offering(queue, (event) => Message.ReleasedPointer({ x: event.clientX, y: event.clientY }))
+        body.setProperty("user-select", "none")
+        body.setProperty("-webkit-user-select", "none")
+        body.setProperty("cursor", dragCursors[orientation])
+        document.addEventListener("pointermove", moved)
+        document.addEventListener("pointerup", released)
+        document.addEventListener("pointercancel", released)
 
-        return sheet
+        return () => {
+          document.removeEventListener("pointermove", moved)
+          document.removeEventListener("pointerup", released)
+          document.removeEventListener("pointercancel", released)
+          body.removeProperty("user-select")
+          body.removeProperty("-webkit-user-select")
+          body.removeProperty("cursor")
+        }
       }),
-      (sheet) => Effect.sync(() => sheet.remove())
+      (stop) => Effect.sync(stop)
     ).pipe(Effect.flatMap(() => Effect.never))
-  )
-
-const pointerStream = (orientation: Orientation): Stream.Stream<Message> =>
-  Stream.merge(
-    Stream.merge(
-      Stream.fromEventListener<PointerEvent>(document, "pointermove").pipe(
-        Stream.map((event) => Message.MovedPointer({ x: event.clientX, y: event.clientY }))
-      ),
-      Stream.fromEventListener<PointerEvent>(document, "pointerup").pipe(
-        Stream.map((event) => Message.ReleasedPointer({ x: event.clientX, y: event.clientY }))
-      )
-    ),
-    dragStyles(orientation)
   )
 
 export const subscriptions = Subscription.make<Model, Message>()((entry) => ({
@@ -272,7 +64,7 @@ export const subscriptions = Subscription.make<Model, Message>()((entry) => ({
       modelToDependencies: (model) => ({ dragging: isDragging(model), orientation: model.orientation }),
       dependenciesToStream: ({ dragging, orientation }) =>
         Stream.when(
-          pointerStream(orientation),
+          draggingDocument(orientation),
           Effect.sync(() => dragging)
         )
     }
@@ -281,6 +73,15 @@ export const subscriptions = Subscription.make<Model, Message>()((entry) => ({
 
 const rootFontSize = (): number => Number.parseFloat(getComputedStyle(document.documentElement).fontSize)
 
+const containerOf = (element: Element): Container => {
+  const box = element.getBoundingClientRect()
+
+  return { width: box.width, height: box.height, rootFont: rootFontSize() }
+}
+
+const measuredRoot = (id: string): Option.Option<Container> =>
+  Option.map(Option.fromNullishOr(document.getElementById(id)), containerOf)
+
 const MeasureSplitter = Mount.defineStream("MeasureSplitter", {
   messages: [Message.MeasuredContainer],
   execute: ({ element }) =>
@@ -288,11 +89,7 @@ const MeasureSplitter = Mount.defineStream("MeasureSplitter", {
       Effect.acquireRelease(
         Effect.sync(() => {
           const observer = new ResizeObserver(() => {
-            const box = element.getBoundingClientRect()
-            Queue.offerUnsafe(
-              queue,
-              Message.MeasuredContainer({ width: box.width, height: box.height, rootFont: rootFontSize() })
-            )
+            Queue.offerUnsafe(queue, Message.MeasuredContainer({ container: containerOf(element) }))
           })
           observer.observe(element)
 
@@ -387,7 +184,7 @@ const grip = <M>(h: HtmlBuilder<M>, orientation: Orientation): Html =>
 
 const paneStyle = (size: PaneSize, frame: Frame): Sx => {
   if (!frame.pixel) return setStyle(["flexBasis", `${magnitude(size)}%`])
-  if (typeof size === "string" && !size.endsWith("%"))
+  if (Predicate.isString(size) && !size.endsWith("%"))
     return setStyle(["flexGrow", "0"], ["flexShrink", "1"], ["flexBasis", size])
 
   return setStyle(["flexGrow", String(magnitude(size))], ["flexShrink", "1"], ["flexBasis", "0"])
@@ -413,7 +210,7 @@ const keyMove = (model: Model, key: string): Option.Option<KeyMove> =>
 
 const handleColorOf = (color: string): string => (isAccentName(color) ? filledColors[color] : colorValue(color))
 
-const lineSizeOf = (size: number | string): string => (typeof size === "number" ? rem(size) : size)
+const lineSizeOf = (size: number | string): string => (Predicate.isNumber(size) ? rem(size) : size)
 
 export const Splitter =
   (config: { readonly Splitter?: SplitterConfig }) =>
@@ -439,12 +236,18 @@ export const Splitter =
           h.DataAttribute("orientation", model.orientation),
           ...(activeHandle === index ? [h.DataAttribute("active", "")] : []),
           h.OnPointerDown((_type, button, _screenX, _screenY, _time, x, y) =>
-            button === 0 ? Option.some(toParentMessage(Message.PressedHandle({ handle: index, x, y }))) : Option.none()
+            button === 0
+              ? Option.map(measuredRoot(model.id), (container) =>
+                  toParentMessage(Message.PressedHandle({ handle: index, x, y, container }))
+                )
+              : Option.none()
           ),
           h.OnPointerUp(() => Option.some(toParentMessage(Message.ReleasedHandle()))),
           h.OnKeyDownPreventDefault((key, modifiers) =>
-            Option.map(keyMove(model, key), (move) =>
-              toParentMessage(Message.PressedKey({ handle: index, move, shift: modifiers.shiftKey }))
+            Option.flatMap(keyMove(model, key), (move) =>
+              Option.map(measuredRoot(model.id), (container) =>
+                toParentMessage(Message.PressedKey({ handle: index, move, shift: modifiers.shiftKey, container }))
+              )
             )
           ),
           h.OnDoubleClick(toParentMessage(Message.DoubleClickedHandle({ handle: index })))

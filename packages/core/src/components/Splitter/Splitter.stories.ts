@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
-import { Schema } from "effect"
+import { Predicate, Schema } from "effect"
 import type { Html, HtmlBuilder } from "foldkit/html"
 import { defineMessageUnion } from "foldkit/message"
 import * as Subscription from "foldkit/subscription"
@@ -9,6 +9,7 @@ import { app, eventsView } from "../../stories/harness.ts"
 import type { Ui } from "../../Ui.ts"
 import * as Splitter from "./Splitter.ts"
 import type { InitConfig, OutMessage, SplitterProps } from "./Splitter.ts"
+import { present } from "../../stories/dom.ts"
 
 const meta: Meta = { title: "Layout/Splitter", globals: { viewport: { value: "wide", isRotated: false } } }
 
@@ -24,8 +25,10 @@ const Message = defineMessageUnion({
 })
 type Message = typeof Message.Type
 
+const bodyCursor = (): string => getComputedStyle(document.body).cursor
+
 const shown = (sizes: ReadonlyArray<Splitter.PaneSize>): string =>
-  sizes.map((size) => (typeof size === "number" ? String(Math.round(size * 10) / 10) : size)).join("/")
+  sizes.map((size) => (Predicate.isNumber(size) ? String(Math.round(size * 10) / 10) : size)).join("/")
 
 const describe = (out: OutMessage): string =>
   Splitter.OutMessage.match(out, {
@@ -79,7 +82,7 @@ const splitterStory = (config: InitConfig, view: View, update = Splitter.update)
 const pane = (ui: Ui, h: HtmlBuilder<Message>, label: string) =>
   ui.Center(h, { h: "100%", p: "md", children: [ui.Text(h, { children: [label] })] })
 
-const box = (element: Element | null | undefined) => element?.getBoundingClientRect() ?? new DOMRect()
+const box = (element: Element | null | undefined) => present(element?.getBoundingClientRect())
 
 const two = (extra: Partial<InitConfig> = {}): InitConfig => ({
   id: "two-panes",
@@ -124,16 +127,16 @@ export const Dragging: StoryObj = {
     const user = userEvent.setup()
     await user.pointer({ keys: "[MouseLeft>]", target: handle, coords: { clientX: start.x, clientY: start.y } })
     await waitFor(() => expect(canvas.getByRole("separator")).toHaveAttribute("data-active"))
-    await waitFor(async () => {
-      await user.pointer({ target: handle, coords: { clientX: start.x + 59.6, clientY: start.y } })
-      await expect(canvas.getByRole("separator")).toHaveAttribute("aria-valuenow", "60")
-    })
+    await waitFor(() => expect(bodyCursor()).toBe("col-resize"))
+    await user.pointer({ target: handle, coords: { clientX: start.x + 59.6, clientY: start.y } })
+    await waitFor(() => expect(canvas.getByRole("separator")).toHaveAttribute("aria-valuenow", "60"))
     await user.pointer({
       keys: "[/MouseLeft]",
       target: canvas.getByText("Right pane"),
       coords: { clientX: start.x + 59.6, clientY: start.y }
     })
     await waitFor(() => expect(canvas.getByRole("status", { name: "Events" })).toHaveTextContent("ended 0"))
+    await waitFor(() => expect(bodyCursor()).toBe("auto"))
     await expect(canvas.getByRole("separator")).not.toHaveAttribute("data-active")
     await user.pointer({ keys: "[MouseRight]", target: handle })
     await expect(canvas.getByRole("separator")).not.toHaveAttribute("data-active")
@@ -194,20 +197,19 @@ export const Vertical: StoryObj = {
     const canvas = within(canvasElement)
     const [first] = await canvas.findAllByRole("separator")
     await expect(first).toHaveAttribute("aria-orientation", "vertical")
-    await expect(getComputedStyle(first?.parentElement ?? canvasElement).flexDirection).toBe("column")
+    await expect(getComputedStyle(present(first?.parentElement)).flexDirection).toBe("column")
     await expect(box(first).height).toBe(2)
-    await userEvent.click(first ?? canvasElement)
+    await userEvent.click(present(first))
     await userEvent.keyboard("{ArrowRight}{End}")
     await waitFor(() => expect(canvas.getAllByRole("separator")[0]).toHaveAttribute("aria-valuenow", "80"))
     await expect(box(canvas.getByText("Bottom").parentElement).height).toBeCloseTo((360 - 2 - 4) * 0.1, 0)
     const user = userEvent.setup()
-    const top = canvas.getAllByRole("separator")[0] ?? canvasElement
+    const top = present(canvas.getAllByRole("separator")[0])
     const start = box(top)
     await user.pointer({ keys: "[MouseLeft>]", target: top, coords: { clientX: start.x, clientY: start.y } })
-    await waitFor(async () => {
-      await user.pointer({ target: top, coords: { clientX: start.x, clientY: start.y - 36 } })
-      await expect(canvas.getAllByRole("separator")[0]).toHaveAttribute("aria-valuenow", "70")
-    })
+    await waitFor(() => expect(bodyCursor()).toBe("row-resize"))
+    await user.pointer({ target: top, coords: { clientX: start.x, clientY: start.y - 36 } })
+    await waitFor(() => expect(canvas.getAllByRole("separator")[0]).toHaveAttribute("aria-valuenow", "70"))
     await user.pointer({ keys: "[/MouseLeft]", target: top, coords: { clientX: start.x, clientY: start.y - 36 } })
   }
 }
@@ -237,10 +239,8 @@ export const PixelSizes: StoryObj = {
     await expect(getComputedStyle(handle).backgroundColor).toBe("rgb(34, 139, 230)")
     await userEvent.click(handle)
     const sidebarWidth = () => box(canvas.getByText("Sidebar").parentElement).width
-    await waitFor(async () => {
-      if (sidebarWidth() === 200) await userEvent.keyboard("{ArrowRight}")
-      await expect(sidebarWidth()).toBe(220)
-    })
+    await userEvent.keyboard("{ArrowRight}")
+    await waitFor(() => expect(sidebarWidth()).toBe(220))
     await expect(canvas.getByRole("status", { name: "Events" })).toHaveTextContent("sizes 220px/")
     const user = userEvent.setup()
     const start = box(canvas.getByRole("separator"))
@@ -249,10 +249,9 @@ export const PixelSizes: StoryObj = {
       target: canvas.getByRole("separator"),
       coords: { clientX: start.x, clientY: start.y }
     })
-    await waitFor(async () => {
-      await user.pointer({ target: canvas.getByRole("separator"), coords: { clientX: start.x + 20, clientY: start.y } })
-      await expect(box(canvas.getByText("Sidebar").parentElement).width).toBe(240)
-    })
+    await waitFor(() => expect(bodyCursor()).toBe("col-resize"))
+    await user.pointer({ target: canvas.getByRole("separator"), coords: { clientX: start.x + 20, clientY: start.y } })
+    await waitFor(() => expect(sidebarWidth()).toBe(240))
     await user.pointer({
       keys: "[/MouseLeft]",
       target: canvas.getByRole("separator"),
@@ -309,33 +308,15 @@ export const CustomRedistribution: StoryObj = {
       target: canvas.getByRole("separator"),
       coords: { clientX: start.x, clientY: start.y }
     })
-    await waitFor(() => expect(canvas.getByRole("separator")).toHaveAttribute("data-active"))
-    await waitFor(async () => {
-      await user.pointer({
-        target: canvas.getByRole("separator"),
-        coords: { clientX: start.x - 100, clientY: start.y }
-      })
-      await expect(canvas.getByRole("separator")).toHaveAttribute("aria-valuenow", "70")
-    })
+    await waitFor(() => expect(bodyCursor()).toBe("col-resize"))
+    await user.pointer({ target: canvas.getByRole("separator"), coords: { clientX: start.x - 100, clientY: start.y } })
+    await waitFor(() => expect(canvas.getByRole("separator")).toHaveAttribute("aria-valuenow", "70"))
     await user.pointer({
       keys: "[/MouseLeft]",
       target: canvas.getByRole("separator"),
       coords: { clientX: start.x - 100, clientY: start.y }
     })
     await waitFor(() => expect(canvas.getByRole("separator")).not.toHaveAttribute("data-active"))
-    const idle = Splitter.init(two())
-    await expect(Splitter.update(idle, Splitter.Message.MovedPointer({ x: 10, y: 10 })).model).toBe(idle)
-    await expect(Splitter.update(idle, Splitter.Message.ReleasedPointer({ x: 10, y: 10 })).model).toBe(idle)
-    await expect(Splitter.update(idle, Splitter.Message.ReleasedHandle()).model).toBe(idle)
-    const pressed = Splitter.update(idle, Splitter.Message.PressedHandle({ handle: 0, x: 0, y: 0 })).model
-    await expect(Splitter.update(pressed, Splitter.Message.MovedPointer({ x: 10, y: 10 })).model).toBe(pressed)
-    const quick = Splitter.update(pressed, Splitter.Message.ReleasedHandle())
-    await expect(Splitter.isDragging(quick.model)).toBe(false)
-    await expect(quick.outMessages).toEqual([Splitter.OutMessage.EndedResize({ handle: 0, sizes: [50, 50] })])
-    const sidebar = Splitter.init({ id: "unmeasured", panels: [{ defaultSize: "200px" }, { defaultSize: 1 }] })
-    await expect(
-      Splitter.update(sidebar, Splitter.Message.PressedKey({ handle: 0, move: "increase", shift: false })).model
-    ).toBe(sidebar)
   }
 }
 
@@ -380,8 +361,15 @@ export const Rows: StoryObj = {
   globals: { viewport: { value: "phone", isRotated: false } },
   render: rows,
   play: async ({ canvasElement }) => {
-    const separators = await within(canvasElement).findAllByRole("separator")
+    const canvas = within(canvasElement)
+    const separators = await canvas.findAllByRole("separator")
     await expect(separators).toHaveLength(2)
+    await expect(separators.map((separator) => separator.getAttribute("aria-orientation"))).toEqual([
+      "vertical",
+      "vertical"
+    ])
+    await waitFor(() => expect(box(canvas.getByText("Top").parentElement).height).toBeCloseTo((360 - 2 - 4) * 0.4, 0))
+    await expect(box(canvas.getByText("Middle").parentElement).height).toBeCloseTo((360 - 2 - 4) * 0.3, 0)
   }
 }
 

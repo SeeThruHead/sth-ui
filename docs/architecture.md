@@ -73,16 +73,19 @@ Splitter is the first, and the pattern for the rest. Mantine's hook becomes thre
 
 - The engine is pure functions in `src/hooks/` (as Mantine keeps `useSplitter` in `@mantine/hooks`), unit tested
   in the logic suite.
-- The component module exports `Model`, `Message`, `OutMessage`, `init`, `update` and `subscriptions`. `update`
-  returns the next model and the out messages that stand for Mantine's callbacks. Functions on the model stand
-  for its imperative ref.
+- The state (`Model`, `Message`, `OutMessage`, `init`, `update`) lives in the component's `model.ts`, free of
+  StyleX, so the logic suite unit tests it; the component module re-exports it with its view and
+  `subscriptions`. `update` returns the next model and the out messages that stand for Mantine's callbacks.
+  Functions on the model stand for its imperative ref.
 - The view takes `model` and `toParentMessage`. It measures itself with a `Mount` (a `ResizeObserver` started
   when the element appears), and anything that must hear the whole document (a drag) is a subscription that
   runs only while the model says so.
 
 A subscription starts after the update that enables it, so a quick press and release can finish before it
-listens. Splitter also ends a drag on the handle's own pointer-up, and ignores pointer and keyboard changes
-until it has been measured.
+listens: Splitter also ends a drag on the handle's own pointer-up. The drag subscription sets the body's resize
+cursor and attaches its document listeners in one step, so a story waits for the cursor a person sees before it
+moves the pointer. A press or key press carries the container's size measured at that moment, as Mantine
+measures on demand, so input before the first resize reading still works.
 
 A Mount must always be on its element: Foldkit takes the cleanup from the element's latest render, so a Mount
 added only while a model is open never releases. Keep it attached and let it follow a data attribute
@@ -94,7 +97,9 @@ as Mantine's `styles` take style objects.
 Stories host one with `app` from `src/stories/harness.ts`: a small Elm app per story with its own `Model`,
 `Message`, `update` and lifted subscriptions. A crash renders the failing message and the error in an `alert`,
 so a failed test shows why. Drags in play functions use one `userEvent.setup()` session, so a press and its
-release belong to the same pointer.
+release belong to the same pointer. A story never retries input until the app catches up: it waits for what a
+person would see, then acts once. An element found by structure goes through `present` (`src/stories/dom.ts`),
+so a missed lookup fails the test instead of measuring some other element.
 
 ## Differences from Mantine worth knowing
 
