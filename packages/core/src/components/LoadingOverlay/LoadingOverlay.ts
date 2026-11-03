@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex"
 import type { Html, HtmlBuilder } from "foldkit/html"
-import { setStyle, stylesApi, withDefaults } from "../../styles/StylesApi.ts"
+import { forwardPart, setStyle, stylesApi, withDefaults } from "../../styles/StylesApi.ts"
 import type { ComponentConfig, StylesApiProps } from "../../styles/StylesApi.ts"
 import { palette } from "../../theme/palette.stylex.ts"
 import { zIndex } from "../../theme/tokens.stylex.ts"
@@ -77,7 +77,7 @@ export const LoadingOverlay = (config: {
           backgroundOpacity: 0.75,
           zIndex: layer,
           ...props.overlayProps,
-          ...(props.styles?.overlay === undefined ? {} : { styles: { root: props.styles.overlay } })
+          ...forwardPart(props, config.LoadingOverlay, "overlay", props.overlayProps ?? {})
         })
       ]
     )

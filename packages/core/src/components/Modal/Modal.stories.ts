@@ -9,6 +9,7 @@ import type { Ui } from "../../Ui.ts"
 import * as Modal from "./Modal.ts"
 import type { ModalProps } from "./Modal.ts"
 import { present } from "../../stories/dom.ts"
+import { setStyle } from "../../styles/StylesApi.ts"
 
 const meta: Meta = { title: "Overlays/Modal", parameters: { layout: "fullscreen" } }
 
@@ -20,9 +21,12 @@ type Model = typeof Model.Type
 const Message = defineMessageUnion({ GotModal: { message: Modal.Message }, PressedOpen: {} })
 type Message = typeof Message.Type
 
+const liftedCommands = <Wrapped>(result: Modal.Result, wrap: (message: Modal.Message) => Wrapped) =>
+  result.commands.map((command) => Command.mapMessage(command, wrap))
+
 const settle = (model: Model, result: Modal.Result) => ({
   model: { modal: result.model, events: [...model.events, ...result.outMessages.map((out) => out._tag)] },
-  commands: result.commands.map((command) => Command.mapMessage(command, (message) => Message.GotModal({ message })))
+  commands: liftedCommands(result, (message) => Message.GotModal({ message }))
 })
 
 type Options = Omit<ModalProps<Message>, "model" | "toParentMessage" | "children">
@@ -48,6 +52,7 @@ const modalStory = (options: Options, opened = false) =>
         model: model.modal,
         toParentMessage: (message) => Message.GotModal({ message }),
         ...options,
+        attributes: { overlay: { "data-backdrop": "" }, ...options.attributes },
         children: form(h, ui)
       }),
       eventsView(h, model.events)
@@ -85,7 +90,7 @@ export const Clicking: StoryObj = {
     await expect(getComputedStyle(document.body).overflow).not.toBe("hidden")
     await userEvent.click(opener)
     await dialog()
-    await userEvent.click(present(document.querySelector("[data-modal-overlay]")))
+    await userEvent.click(present(document.querySelector("[data-backdrop]")))
     await waitFor(() => expect(within(document.body).queryByRole("dialog")).toBeNull())
     await userEvent.click(opener)
     await userEvent.click(within(await dialog()).getByRole("button", { name: "Close" }))
@@ -142,7 +147,8 @@ export const Options: StoryObj = {
       closeOnClickOutside: false,
       trapFocus: false,
       returnFocus: false,
-      overlayProps: { backgroundOpacity: 0.3, blur: 2 },
+      overlayProps: { backgroundOpacity: 0.3, blur: 2, styles: { root: setStyle(["outlineStyle", "dotted"]) } },
+      styles: { overlay: setStyle(["outlineWidth", "3px"]) },
       closeButtonProps: { size: "lg" }
     },
     true
@@ -154,11 +160,12 @@ export const Options: StoryObj = {
     await expect(within(content).queryByRole("button", { name: "Close" })).toBeNull()
     await waitFor(() => expect(getComputedStyle(document.body).overflow).not.toBe("hidden"))
     await userEvent.keyboard("{Escape}")
-    await userEvent.click(present(canvasElement.querySelector("[data-modal-overlay]")))
+    await userEvent.click(present(canvasElement.querySelector("[data-backdrop]")))
     await expect(within(canvasElement).getByRole("dialog")).toBeVisible()
-    await expect(getComputedStyle(present(canvasElement.querySelector("[data-modal-overlay]"))).backdropFilter).toBe(
-      "blur(2px)"
-    )
+    const backdrop = getComputedStyle(present(canvasElement.querySelector("[data-backdrop]")))
+    await expect(backdrop.backdropFilter).toBe("blur(2px)")
+    await expect(backdrop.outlineStyle).toBe("dotted")
+    await expect(backdrop.outlineWidth).toBe("3px")
   }
 }
 
@@ -168,7 +175,7 @@ export const KeptMounted: StoryObj = {
     const hidden = await within(document.body).findByRole("dialog", { hidden: true })
     await expect(hidden).toHaveTextContent("Kept")
     await expect(getComputedStyle(hidden).display).toBe("none")
-    await expect(document.querySelector("[data-modal-overlay]")).toBeNull()
+    await expect(document.querySelector("[data-backdrop]")).toBeNull()
     await userEvent.keyboard("{Escape}")
     await userEvent.click(within(canvasElement).getByRole("button", { name: "Open modal" }))
     await waitFor(() => expect(getComputedStyle(hidden).display).not.toBe("none"))
@@ -186,9 +193,6 @@ const PairMessage = defineMessageUnion({
 })
 type PairMessage = typeof PairMessage.Type
 
-const pairCommands = (result: Modal.Result, wrap: (message: Modal.Message) => PairMessage) =>
-  result.commands.map((command) => Command.mapMessage(command, wrap))
-
 const openBoth = (pair: Pair) => {
   const first = Modal.open(pair.first)
   const second = Modal.open(pair.second)
@@ -196,8 +200,8 @@ const openBoth = (pair: Pair) => {
   return {
     model: { first: first.model, second: second.model },
     commands: [
-      ...pairCommands(first, (message) => PairMessage.GotFirst({ message })),
-      ...pairCommands(second, (message) => PairMessage.GotSecond({ message }))
+      ...liftedCommands(first, (message) => PairMessage.GotFirst({ message })),
+      ...liftedCommands(second, (message) => PairMessage.GotSecond({ message }))
     ]
   }
 }
@@ -213,7 +217,7 @@ export const ScrollbarGap: StoryObj = {
 
           return {
             model: { ...pair, first: result.model },
-            commands: pairCommands(result, (wrapped) => PairMessage.GotFirst({ message: wrapped }))
+            commands: liftedCommands(result, (wrapped) => PairMessage.GotFirst({ message: wrapped }))
           }
         },
         GotSecond: ({ message: inner }) => {
@@ -221,7 +225,7 @@ export const ScrollbarGap: StoryObj = {
 
           return {
             model: { ...pair, second: result.model },
-            commands: pairCommands(result, (wrapped) => PairMessage.GotSecond({ message: wrapped }))
+            commands: liftedCommands(result, (wrapped) => PairMessage.GotSecond({ message: wrapped }))
           }
         },
         PressedOpenBoth: () => openBoth(pair)
@@ -276,5 +280,48 @@ export const ScrollbarGap: StoryObj = {
     await dialog("Second")
     await userEvent.keyboard("{Escape}")
     await waitFor(() => expect(within(document.body).queryByRole("dialog")).toBeNull())
+  }
+}
+
+const Changing = Schema.Struct({ modal: Modal.Model, relaxed: Schema.Boolean })
+type Changing = typeof Changing.Type
+
+const ChangingMessage = defineMessageUnion({ GotModal: { message: Modal.Message }, PressedRelax: {} })
+type ChangingMessage = typeof ChangingMessage.Type
+
+export const ChangingWhileOpen: StoryObj = {
+  render: app<Changing, ChangingMessage>({
+    Model: Changing,
+    init: () => ({ modal: Modal.init({ id: "changing", opened: true }), relaxed: false }),
+    update: (model, message) =>
+      ChangingMessage.match(message, {
+        GotModal: ({ message: inner }) => {
+          const result = Modal.update(model.modal, inner)
+
+          return {
+            model: { ...model, modal: result.model },
+            commands: liftedCommands(result, (wrapped) => ChangingMessage.GotModal({ message: wrapped }))
+          }
+        },
+        PressedRelax: () => ({ model: { ...model, relaxed: true } })
+      }),
+    view: (model, h, ui) => [
+      ui.Modal(h, {
+        model: model.modal,
+        toParentMessage: (message) => ChangingMessage.GotModal({ message }),
+        title: "Changing",
+        lockScroll: !model.relaxed,
+        closeOnEscape: !model.relaxed,
+        children: [ui.Button(h, { onClick: ChangingMessage.PressedRelax(), children: ["Let the page scroll"] })]
+      })
+    ]
+  }),
+  play: async () => {
+    const content = await dialog("Changing")
+    await waitFor(() => expect(getComputedStyle(document.body).overflow).toBe("hidden"))
+    await userEvent.click(within(content).getByRole("button", { name: "Let the page scroll" }))
+    await waitFor(() => expect(getComputedStyle(document.body).overflow).not.toBe("hidden"))
+    await userEvent.keyboard("{Escape}")
+    await expect(within(document.body).getByRole("dialog", { name: "Changing" })).toBeVisible()
   }
 }

@@ -12,7 +12,11 @@ export type { Inline, Sx } from "./inline.ts"
 
 export { setDefinedStyle, setDefinedVars, setStyle, setVars } from "./inline.ts"
 
-export type PartStyles<Part extends string> = { readonly [Name in Part]?: StyleXStyles | Inline }
+export type PartStyle = StyleXStyles | Inline | ReadonlyArray<Sx>
+
+export type PartStyles<Part extends string> = { readonly [Name in Part]?: PartStyle }
+
+export type PartAttributes<Part extends string> = { readonly [Name in Part]?: { readonly [attribute: string]: string } }
 
 export type Mod = { readonly [name: string]: string | number | boolean | undefined }
 
@@ -20,7 +24,7 @@ export type StylesApiProps<Part extends string> = StyleProps & {
   readonly mod?: Mod
   readonly styles?: PartStyles<Part>
   readonly unstyled?: boolean
-  readonly attributes?: { readonly [Name in Part]?: { readonly [attribute: string]: string } }
+  readonly attributes?: PartAttributes<Part>
   readonly id?: string
 }
 
@@ -33,6 +37,10 @@ export type GetStyles<M, Part extends string> = (
   part: Part,
   ...styles: ReadonlyArray<Sx>
 ) => ReadonlyArray<Attribute<M>>
+
+const isList = (style: PartStyle | undefined): style is ReadonlyArray<Sx> => Array.isArray(style)
+
+const listOf = (style: PartStyle | undefined): ReadonlyArray<Sx> => (isList(style) ? style : [style])
 
 const dataName = (name: string): string => name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)
 
@@ -68,9 +76,35 @@ export const stylesApi =
     const extra = Object.entries(props.attributes?.[part] ?? {}).map(([name, value]) => h.Attribute(name, value))
 
     return [
-      ...sx(h, ...own, config?.styles?.[part], props.styles?.[part], ...(part === root ? styleProps(props) : [])),
+      ...sx(
+        h,
+        ...own,
+        ...listOf(config?.styles?.[part]),
+        ...listOf(props.styles?.[part]),
+        ...(part === root ? styleProps(props) : [])
+      ),
       ...(part === root && props.id !== undefined ? [h.Id(props.id)] : []),
       ...(part === root ? modAttributes(h, props.mod) : []),
       ...extra
     ]
   }
+
+export type ForwardedPart = {
+  readonly styles: PartStyles<"root">
+  readonly attributes: PartAttributes<"root">
+  readonly unstyled?: boolean
+}
+
+export const forwardPart = <Part extends string>(
+  props: StylesApiProps<Part>,
+  config: { readonly styles?: PartStyles<Part> } | undefined,
+  part: Part,
+  child: { readonly styles?: PartStyles<"root">; readonly attributes?: PartAttributes<"root"> },
+  ...own: ReadonlyArray<Sx>
+): ForwardedPart => ({
+  styles: {
+    root: [...own, ...listOf(child.styles?.root), ...listOf(config?.styles?.[part]), ...listOf(props.styles?.[part])]
+  },
+  attributes: { root: { ...child.attributes?.root, ...props.attributes?.[part] } },
+  ...(props.unstyled === undefined ? {} : { unstyled: props.unstyled })
+})

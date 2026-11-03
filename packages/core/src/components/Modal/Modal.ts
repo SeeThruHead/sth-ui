@@ -91,7 +91,8 @@ export const Modal = (config: ModalBaseConfig & { readonly Modal?: ModalConfig }
         ...(full ? [h.DataAttribute("full-screen", "")] : [])
       ],
       transition: { duration: 200, transition: "fade-down", ...props.transitionProps },
-      radius: full ? "0" : radiusOf(props.radius)
+      radius: full ? "0" : radiusOf(props.radius),
+      config: config.Modal
     })
   }
 }

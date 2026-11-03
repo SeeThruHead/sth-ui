@@ -1,5 +1,5 @@
 import * as stylex from "@stylexjs/stylex"
-import { Effect, Option, Queue, Schema, Stream } from "effect"
+import { Effect, Option, Queue, Stream } from "effect"
 import type { Cause } from "effect"
 import type * as Command from "foldkit/command"
 import type { Attribute, Html, HtmlBuilder } from "foldkit/html"
@@ -7,8 +7,8 @@ import { defineMessageUnion } from "foldkit/message"
 import * as Mount from "foldkit/mount"
 import type { Child } from "../../content.ts"
 import { radiusValue, shadowValue, spacing } from "../../styles/styleProps.ts"
-import { setDefinedVars } from "../../styles/StylesApi.ts"
-import type { GetStyles, StylesApiProps, Sx } from "../../styles/StylesApi.ts"
+import { forwardPart, setDefinedVars } from "../../styles/StylesApi.ts"
+import type { GetStyles, PartStyles, StylesApiProps, Sx } from "../../styles/StylesApi.ts"
 import { colors, fontSize, fontWeight, radius, shadow, space, zIndex } from "../../theme/tokens.stylex.ts"
 import { CloseButton } from "../CloseButton/CloseButton.ts"
 import type { CloseButtonConfig, CloseButtonProps } from "../CloseButton/CloseButton.ts"
@@ -81,10 +81,14 @@ const escapeCloses = (event: KeyboardEvent): boolean => {
 
 const isOpened = (element: Element): boolean => element.hasAttribute("data-opened")
 
+const locksScroll = (element: Element): boolean => isOpened(element) && element.hasAttribute("data-lock-scroll")
+
+const closesOnEscape = (element: Element): boolean => element.hasAttribute("data-close-on-escape")
+
 const escapeListener =
-  (queue: Queue.Queue<typeof Message.RequestedClose.Type, Cause.Done>, element: Element, closeOnEscape: boolean) =>
+  (queue: Queue.Queue<typeof Message.RequestedClose.Type, Cause.Done>, element: Element) =>
   (event: KeyboardEvent): void => {
-    if (!closeOnEscape) return
+    if (!closesOnEscape(element)) return
     if (!isOpened(element)) return
     if (!escapeCloses(event)) return
     Queue.offerUnsafe(queue, Message.RequestedClose())
@@ -112,18 +116,17 @@ const holdLock = (lock: HTMLStyleElement): void => {
 }
 
 const ModalLifecycle = Mount.defineStream("ModalLifecycle", {
-  args: { lockScroll: Schema.Boolean, closeOnEscape: Schema.Boolean },
   messages: [Message.RequestedClose],
-  execute: ({ element, lockScroll, closeOnEscape }) =>
+  execute: ({ element }) =>
     Stream.callback<typeof Message.RequestedClose.Type>((queue) =>
       Effect.acquireRelease(
         Effect.sync(() => {
           const lock = document.createElement("style")
-          const syncLock = (): void => (lockScroll && isOpened(element) ? holdLock(lock) : lock.remove())
+          const syncLock = (): void => (locksScroll(element) ? holdLock(lock) : lock.remove())
           const observer = new MutationObserver(syncLock)
-          const onKeyDown = escapeListener(queue, element, closeOnEscape)
+          const onKeyDown = escapeListener(queue, element)
           syncLock()
-          observer.observe(element, { attributes: true, attributeFilter: ["data-opened"] })
+          observer.observe(element, { attributes: true, attributeFilter: ["data-opened", "data-lock-scroll"] })
           window.addEventListener("keydown", onKeyDown, { capture: true })
 
           return () => {
@@ -174,6 +177,7 @@ export type Layout<M> = {
   readonly attributes: ReadonlyArray<Attribute<M>>
   readonly transition: TransitionOptions
   readonly radius: string | undefined
+  readonly config: { readonly styles?: PartStyles<ModalBasePart> } | undefined
 }
 
 const styles = stylex.create({
@@ -293,12 +297,9 @@ export const modalBase = (config: ModalBaseConfig) => {
         ),
         ...layout.attributes,
         ...(model.isShowing ? [h.DataAttribute("opened", "")] : []),
-        h.OnMount(
-          Mount.mapMessage(
-            ModalLifecycle({ lockScroll: props.lockScroll ?? true, closeOnEscape: props.closeOnEscape ?? true }),
-            toParentMessage
-          )
-        )
+        ...((props.lockScroll ?? true) ? [h.DataAttribute("lock-scroll", "")] : []),
+        ...((props.closeOnEscape ?? true) ? [h.DataAttribute("close-on-escape", "")] : []),
+        h.OnMount(Mount.mapMessage(ModalLifecycle(), toParentMessage))
       ],
       [
         ...((props.withOverlay ?? true)
@@ -308,8 +309,13 @@ export const modalBase = (config: ModalBaseConfig) => {
                 zIndex: modalVars.zIndex,
                 ...props.overlayProps,
                 ...((props.closeOnClickOutside ?? true) ? { onClick: requestClose } : {}),
-                styles: { root: Transition.transitionStyle(model, { ...layout.transition, transition: "fade" }) },
-                attributes: { root: { "data-modal-overlay": "" } }
+                ...forwardPart(
+                  props,
+                  layout.config,
+                  "overlay",
+                  props.overlayProps ?? {},
+                  Transition.transitionStyle(model, { ...layout.transition, transition: "fade" })
+                )
               })
             ]
           : []),

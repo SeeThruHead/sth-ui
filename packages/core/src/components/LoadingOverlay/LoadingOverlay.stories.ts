@@ -137,3 +137,13 @@ export const Fading: StoryObj = {
     await waitFor(() => expect(canvas.queryByRole("status", { name: "Loading" })).toBeNull())
   }
 }
+
+export const Unstyled: StoryObj = {
+  render: story(({ h, ui }) => form(h, ui, ui.LoadingOverlay(h, { visible: true, unstyled: true }))),
+  play: async ({ canvasElement }) => {
+    const loader = await within(canvasElement).findByRole("status", { name: "Loading" })
+    const root = present(loader.parentElement?.parentElement)
+    await expect(getComputedStyle(root).position).toBe("static")
+    await expect(getComputedStyle(present(root.lastElementChild)).position).toBe("static")
+  }
+}

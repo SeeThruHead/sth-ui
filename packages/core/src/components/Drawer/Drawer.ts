@@ -95,7 +95,8 @@ export const Drawer = (config: ModalBaseConfig & { readonly Drawer?: DrawerConfi
       header: [styles.header],
       attributes: [],
       transition: { transition: transitions[position], ...props.transitionProps },
-      radius: radiusOf(props.radius) ?? "0"
+      radius: radiusOf(props.radius) ?? "0",
+      config: config.Drawer
     })
   }
 }
