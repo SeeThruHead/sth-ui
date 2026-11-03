@@ -4,6 +4,7 @@ import type { Html, HtmlBuilder } from "foldkit/html"
 import { expect, userEvent, waitFor, within } from "storybook/test"
 import type { Message } from "../stories/harness.ts"
 import { story } from "../stories/harness.ts"
+import { present } from "../stories/dom.ts"
 import { accents } from "./accents.ts"
 import type { AccentName } from "./accents.ts"
 import { colors, font, radius } from "./tokens.stylex.ts"
@@ -20,7 +21,8 @@ const brandText = stylex.createTheme(colors, { text: "rgb(10, 20, 30)" })
 
 const surface = stylex.create({
   panel: { padding: "16px", color: colors.text, backgroundColor: colors.body, borderRadius: radius.default },
-  row: { display: "flex", gap: "8px", flexWrap: "wrap" }
+  row: { display: "flex", gap: "8px", flexWrap: "wrap" },
+  padded: { padding: "24px" }
 })
 
 const accentNames = Object.keys(accents).filter((name): name is AccentName => name in accents)
@@ -162,5 +164,29 @@ export const DocumentRoot: StoryObj = {
     await userEvent.click(within(canvasElement).getByRole("button", { name: "Switch scheme" }))
     await waitFor(() => expect(getComputedStyle(root).colorScheme).toBe("dark"))
     await expect(getComputedStyle(root).backgroundColor).toBe("rgb(36, 36, 36)")
+  }
+}
+
+export const SwitchingScope: StoryObj = {
+  render: story(
+    ({ h, ui, value, set }) =>
+      ui.ThemeProvider(h, {
+        scope: value("scope") === "element" ? "element" : "document",
+        colorScheme: "dark",
+        styles: { root: surface.padded },
+        children: [ui.Button(h, { onClick: set("scope", "element"), children: ["Theme only this box"] })]
+      }),
+    { scope: "element" }
+  ),
+  play: async ({ canvasElement }) => {
+    const html = document.documentElement
+    const button = await within(canvasElement).findByRole("button", { name: "Theme only this box" })
+    await waitFor(() => expect(getComputedStyle(html).colorScheme).toBe("dark"))
+    await expect(getComputedStyle(present(button.parentElement)).paddingTop).toBe("24px")
+    await expect(getComputedStyle(html).paddingTop).toBe("0px")
+    await userEvent.click(button)
+    await waitFor(() => expect(getComputedStyle(html).colorScheme).not.toBe("dark"))
+    await expect(html).not.toHaveAttribute("data-sth-theme")
+    await expect(getComputedStyle(present(button.parentElement)).colorScheme).toBe("dark")
   }
 }

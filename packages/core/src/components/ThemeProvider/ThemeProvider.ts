@@ -1,11 +1,12 @@
 import * as stylex from "@stylexjs/stylex"
 import type { CompiledStyles } from "@stylexjs/stylex"
-import { Effect, Function, Schema, Stream } from "effect"
+import { Effect, Function, MutableRef, Schema, Stream } from "effect"
 import type { Html, HtmlBuilder } from "foldkit/html"
 import * as Mount from "foldkit/mount"
 import type { Child } from "../../content.ts"
 import { stylesApi } from "../../styles/StylesApi.ts"
 import type { StylesApiProps } from "../../styles/StylesApi.ts"
+import { stylexClass } from "../../styles/stylexClass.ts"
 import { accents } from "../../theme/accents.ts"
 import type { AccentName } from "../../theme/accents.ts"
 import { colors, font, fontSize, lineHeight } from "../../theme/tokens.stylex.ts"
@@ -42,17 +43,41 @@ const schemes = stylex.create({
 
 const mirrored = "data-sth-theme"
 
+const themeClasses = "data-theme-classes"
+
+const themeScope = "data-theme-scope"
+
+const tokensOf = (classes: string | null): ReadonlyArray<string> =>
+  (classes ?? "").split(" ").filter((token) => token !== "")
+
 const unmirror = (): void => {
   const root = document.documentElement
-  root.classList.remove(...(root.getAttribute(mirrored) ?? "").split(" ").filter((token) => token !== ""))
+  root.classList.remove(...tokensOf(root.getAttribute(mirrored)))
   root.removeAttribute(mirrored)
 }
 
-const mirror = (element: Element): void => {
+const mirror = (classes: string): void => {
   unmirror()
-  const tokens = [...element.classList]
-  document.documentElement.classList.add(...tokens)
-  document.documentElement.setAttribute(mirrored, tokens.join(" "))
+  document.documentElement.classList.add(...tokensOf(classes))
+  document.documentElement.setAttribute(mirrored, classes)
+}
+
+const ownsDocument = (classes: string): boolean => document.documentElement.getAttribute(mirrored) === classes
+
+const mirrorAs = (classes: string, owned: MutableRef.MutableRef<string>): void => {
+  mirror(classes)
+  MutableRef.set(owned, classes)
+}
+
+const release = (owned: MutableRef.MutableRef<string>): void => {
+  if (ownsDocument(MutableRef.get(owned))) unmirror()
+}
+
+const follow = (element: Element, owned: MutableRef.MutableRef<string>): void => {
+  const classes = tokensOf(element.getAttribute(themeClasses)).join(" ")
+  if (element.getAttribute(themeScope) === "document") return mirrorAs(classes, owned)
+  release(owned)
+  MutableRef.set(owned, "")
 }
 
 const ThemeDocument = Mount.defineStream("ThemeDocument", {
@@ -61,17 +86,17 @@ const ThemeDocument = Mount.defineStream("ThemeDocument", {
     Stream.callback<never>(() =>
       Effect.acquireRelease(
         Effect.sync(() => {
-          mirror(element)
-          const observer = new MutationObserver(() => mirror(element))
-          observer.observe(element, { attributes: true, attributeFilter: ["class"] })
+          const owned = MutableRef.make("")
+          const observer = new MutationObserver(() => follow(element, owned))
+          follow(element, owned)
+          observer.observe(element, { attributes: true, attributeFilter: [themeClasses, themeScope] })
 
-          return observer
-        }),
-        (observer) =>
-          Effect.sync(() => {
+          return () => {
             observer.disconnect()
-            unmirror()
-          })
+            release(owned)
+          }
+        }),
+        (stop) => Effect.sync(stop)
       ).pipe(Effect.flatMap(() => Effect.never))
     )
 })
@@ -79,18 +104,20 @@ const ThemeDocument = Mount.defineStream("ThemeDocument", {
 export const ThemeProvider = <M>(h: HtmlBuilder<M>, props: ThemeProviderProps): Html => {
   const scheme = props.colorScheme ?? "light"
   const getStyles = stylesApi<M, "root">(h, props, undefined, "root")
+  const theme = [
+    props.primaryColor === undefined ? null : accents[props.primaryColor],
+    ...(props.themes ?? []),
+    styles.root,
+    schemes[scheme]
+  ]
 
   return h.div(
     [
-      ...getStyles(
-        "root",
-        props.primaryColor === undefined ? null : accents[props.primaryColor],
-        ...(props.themes ?? []),
-        styles.root,
-        schemes[scheme]
-      ),
+      ...getStyles("root", ...theme),
       h.DataAttribute("color-scheme", scheme),
-      ...(props.scope === "element" ? [] : [h.OnMount(Mount.mapMessage(ThemeDocument(), Function.absurd<M>))])
+      h.Attribute(themeClasses, stylexClass(...theme)),
+      h.Attribute(themeScope, props.scope ?? "document"),
+      h.OnMount(Mount.mapMessage(ThemeDocument(), Function.absurd<M>))
     ],
     props.children
   )
