@@ -87,7 +87,8 @@ until it has been measured.
 A Mount must always be on its element: Foldkit takes the cleanup from the element's latest render, so a Mount
 added only while a model is open never releases. Keep it attached and let it follow a data attribute
 (`data-opened` on Modal) for what should only happen while open. Content a Portal moves loses focus, so first
-focus waits a frame, as Mantine's timer does. A part's `styles` may be a StyleX style or an inline `setStyle`,
+focus waits a frame, as Mantine's timer does, and is skipped if focus is already inside the trap by then (so
+an outer trap mounted a frame late never pulls focus out of an inner one). A part's `styles` may be a StyleX style or an inline `setStyle`,
 as Mantine's `styles` take style objects.
 
 Stories host one with `app` from `src/stories/harness.ts`: a small Elm app per story with its own `Model`,

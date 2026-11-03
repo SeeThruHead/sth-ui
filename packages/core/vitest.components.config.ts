@@ -14,7 +14,7 @@ export default defineConfig({
       headless: true,
       provider: playwright({}),
       instances: [{ browser: "chromium" as const }],
-      connectTimeout: 180_000
+      connectTimeout: 60_000
     },
     coverage: {
       enabled: true,

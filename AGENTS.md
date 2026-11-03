@@ -17,6 +17,8 @@ differ only by theme. Built on `@foldkit/ui`'s accessible primitives where one e
   project's typecheck, lint, format check and tests (100% coverage). On the Mac run one project at a time, always
   with `--concurrency 1`, and leave the full docs build (`docs:check`) to CI: together with the browser tests it
   overloads the Mac Shane is using.
+- If the component tests stop with "Failed to connect to the browser session", headless Chromium is stuck on
+  macOS's pasteboard service, not on a test: `killall pboard` (launchd restarts it) and run again.
 - Storybook: `bun run storybook` in `packages/core` (port 6120).
 - Docs: `bun run start` in `apps/docs` (port 3220) builds Storybook, props and status pages, then serves the site.
   `bun run build` is what CI checks (broken links fail it). A component's page replaces its generated status

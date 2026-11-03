@@ -44,7 +44,8 @@ const trap = (node: Element) => {
   const openers = new Map<"opener", Element>()
   const enter = (): void => {
     const opener = outsideFocus(node)
-    if (opener !== null) openers.set("opener", opener)
+    if (opener === null) return
+    openers.set("opener", opener)
     focusIn(node)
   }
   const leave = (): void => {
@@ -57,13 +58,14 @@ const trap = (node: Element) => {
     scopeTab(node, event)
   }
   const observer = new MutationObserver(() => (isActive(node) ? enter() : leave()))
-  requestAnimationFrame(() => {
+  const frame = requestAnimationFrame(() => {
     if (isActive(node)) enter()
   })
   observer.observe(node, { attributes: true, attributeFilter: [trapAttribute] })
   document.addEventListener("keydown", onKeyDown)
 
   return () => {
+    cancelAnimationFrame(frame)
     observer.disconnect()
     document.removeEventListener("keydown", onKeyDown)
     leave()

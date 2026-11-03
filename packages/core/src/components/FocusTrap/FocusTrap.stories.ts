@@ -207,7 +207,7 @@ export const Nested: StoryObj = {
   ),
   play: async ({ canvasElement }) => {
     await within(canvasElement).findByRole("textbox", { name: "Inner two" })
-    await waitFor(() => expect(nameOf(focused())).toMatch(/Inner one|Outer/))
+    await waitFor(() => expect(nameOf(focused())).toBe("Inner one"))
     within(canvasElement).getByRole("textbox", { name: "Outer" }).focus()
     await tab()
     await expect(nameOf(focused())).toBe("Inner one")
