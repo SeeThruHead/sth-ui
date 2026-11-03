@@ -9,7 +9,8 @@ import { customAccent } from "../../theme/customAccent.ts"
 import { gradientStyle } from "../../theme/gradient.ts"
 import type { Gradient } from "../../theme/gradient.ts"
 import { palette } from "../../theme/palette.stylex.ts"
-import { accent, colors, fontWeight, gradient, space } from "../../theme/tokens.stylex.ts"
+import { staticVariants } from "../../theme/staticVariants.ts"
+import { accent, fontWeight, space } from "../../theme/tokens.stylex.ts"
 import type { BoxElement } from "../Box/Box.ts"
 import { badgeVars } from "./Badge.stylex.ts"
 
@@ -86,24 +87,15 @@ const styles = stylex.create({
   }
 })
 
-export const variants = stylex.create({
-  filled: { backgroundColor: accent.filled, color: colors.white },
-  light: { backgroundColor: accent.light, color: accent.lightColor },
-  outline: { backgroundColor: "transparent", color: accent.outline, borderColor: accent.outline },
+const dotVariant = stylex.create({
   dot: {
     backgroundColor: `light-dark(${palette.white}, ${palette.dark5})`,
     borderColor: `light-dark(${palette.gray4}, ${palette.dark5})`,
     color: `light-dark(${palette.black}, ${palette.white})`
-  },
-  transparent: { backgroundColor: "transparent", color: accent.lightColor },
-  white: { backgroundColor: colors.white, color: accent.filled },
-  default: { backgroundColor: colors.default, color: colors.defaultColor, borderColor: colors.defaultBorder },
-  gradient: {
-    backgroundImage: `linear-gradient(${gradient.angle}, ${gradient.from} 0%, ${gradient.to} 100%)`,
-    color: colors.white,
-    borderWidth: 0
   }
 })
+
+export const variants = { ...staticVariants, dot: dotVariant.dot }
 
 export const sizes = stylex.create({
   xs: { [badgeVars.height]: "16px", [badgeVars.fontSize]: "9px", [badgeVars.paddingX]: "6px" },

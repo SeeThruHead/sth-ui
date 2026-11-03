@@ -54,6 +54,8 @@ import type { StackConfig } from "./components/Stack/Stack.ts"
 import { Text } from "./components/Text/Text.ts"
 import type { TextConfig } from "./components/Text/Text.ts"
 import { Transition } from "./components/Transition/Transition.ts"
+import { ThemeIcon } from "./components/ThemeIcon/ThemeIcon.ts"
+import type { ThemeIconConfig } from "./components/ThemeIcon/ThemeIcon.ts"
 import { Title } from "./components/Title/Title.ts"
 import type { TitleConfig } from "./components/Title/Title.ts"
 import { ThemeProvider } from "./components/ThemeProvider/ThemeProvider.ts"
@@ -91,6 +93,7 @@ export type Components = {
   readonly Splitter?: SplitterConfig
   readonly Stack?: StackConfig
   readonly Text?: TextConfig
+  readonly ThemeIcon?: ThemeIconConfig
   readonly Title?: TitleConfig
   readonly UnstyledButton?: UnstyledButtonConfig
   readonly VisuallyHidden?: VisuallyHiddenConfig
@@ -134,6 +137,7 @@ export const createUi = (config: UiConfig = {}) => {
     Splitter: Splitter(components),
     Stack: Stack(components),
     Text: Text(components),
+    ThemeIcon: ThemeIcon(components),
     Title: Title(components),
     UnstyledButton: UnstyledButton(components),
     VisuallyHidden: VisuallyHidden(components)

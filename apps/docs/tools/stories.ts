@@ -24,7 +24,7 @@ const renderOf = (story: string): string | undefined => {
     .map((line, index) => (index === 0 ? line.replace("  render: ", "") : line.replace(/^ {2}/, "")))
     .join("\n")
     .replace(/,$/, "")
-    .replace(/,\s*\{ centered: true \}(\s*)\)$/, "$1)")
+    .replace(/,\s*\{\s*centered: true\s*\}(\s*)\)$/, "$1)")
 }
 
 const mentions = (text: string, name: string): boolean => new RegExp(`\\b${name}\\b`).test(text)
