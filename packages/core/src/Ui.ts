@@ -22,6 +22,8 @@ import { Loader } from "./components/Loader/Loader.ts"
 import type { LoaderConfig } from "./components/Loader/Loader.ts"
 import { Paper } from "./components/Paper/Paper.ts"
 import type { PaperConfig } from "./components/Paper/Paper.ts"
+import { Portal } from "./components/Portal/Portal.ts"
+import type { PortalConfig } from "./components/Portal/Portal.ts"
 import { SimpleGrid } from "./components/SimpleGrid/SimpleGrid.ts"
 import type { SimpleGridConfig } from "./components/SimpleGrid/SimpleGrid.ts"
 import { Splitter } from "./components/Splitter/Splitter.ts"
@@ -53,6 +55,7 @@ export type Components = {
   readonly Group?: GroupConfig
   readonly Loader?: LoaderConfig
   readonly Paper?: PaperConfig
+  readonly Portal?: PortalConfig
   readonly SimpleGrid?: SimpleGridConfig
   readonly Space?: SpaceConfig
   readonly Splitter?: SplitterConfig
@@ -82,6 +85,7 @@ export const createUi = (config: UiConfig = {}) => {
     Group: Group(components),
     Loader: Loader(components),
     Paper: Paper(components),
+    Portal: Portal(components),
     SimpleGrid: SimpleGrid(components),
     Space: Space(components),
     Splitter: Splitter(components),

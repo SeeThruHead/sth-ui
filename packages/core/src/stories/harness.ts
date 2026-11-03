@@ -32,6 +32,8 @@ export type Kit = {
 
 export type Globals = { readonly globals: { readonly [name: string]: unknown } }
 
+const replaced = "sth-story-replaced"
+
 export type StoryApp<AppModel, AppMessage extends { readonly _tag: string }> = {
   readonly Model: Schema.Codec<AppModel>
   readonly init: () => AppModel
@@ -76,14 +78,15 @@ export const eventsView = <AppMessage>(h: HtmlBuilder<AppMessage>, events: Reado
 export const app =
   <AppModel, AppMessage extends { readonly _tag: string }>(build: StoryApp<AppModel, AppMessage>, config?: UiConfig) =>
   (_args: unknown, context: Globals): HTMLElement => {
+    document.dispatchEvent(new Event(replaced))
     const container = document.createElement("div")
     container.setAttribute("id", "sth-story")
     const theme: StoryTheme = themes[chosen(context.globals, "theme", "Mantine")] ?? { themes: [], config: {} }
     const ui = createUi(config ?? theme.config)
     const scheme = schemeOf(chosen(context.globals, "scheme", "light"))
 
-    whenAttached(container, () =>
-      Runtime.embed(
+    whenAttached(container, () => {
+      const handle = Runtime.embed(
         Runtime.makeElement({
           Model: build.Model,
           init: () => ({ model: build.init() }),
@@ -109,8 +112,8 @@ export const app =
           container
         })
       )
-    )
-
+      document.addEventListener(replaced, handle.dispose, { once: true })
+    })
     return container
   }
 

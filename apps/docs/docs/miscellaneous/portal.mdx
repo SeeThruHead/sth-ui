@@ -1,14 +1,47 @@
 ---
 title: Portal
-generated: true
 ---
 
+import { Example } from "@site/src/components/Example"
+import { Props } from "@site/src/components/Props"
 import { Status } from "@site/src/components/Status"
 
 # Portal
 
-Renders component outside of parent element tree.
+Renders its children somewhere else in the page, outside any box that would clip or stack them. Overlays
+(Modal, Popover, Tooltip) are built on it.
 
-<Status status="planned" ticket="su-2iua" />
+<Status status="built" ticket="su-2iua" />
 
-Not implemented yet. This page fills in with live examples, props and theming once the component is built.
+<Example story="miscellaneous-portal--usage" caption="Content escaping a 40px box that clips" />
+
+## Where it goes
+
+By default every Portal shares one node at the top of `body` (the same one `@foldkit/ui`'s Popover and Menu
+use, so they stack together). `reuseTargetNode={false}` gives a Portal its own node at the end of `body`, and
+`target` takes a CSS selector to render into; a selector that finds nothing renders nothing, as in Mantine.
+
+<Example story="miscellaneous-portal--target" caption="Rendered into a box chosen by selector" />
+
+## Wiring
+
+Moving the element happens when it appears, in a Foldkit `Mount`, and every Mount reports back with a message.
+Portal's is `Portal.Message`; give `toParentMessage` and let your `update` ignore it:
+
+```ts
+ui.Portal(h, {
+  toParentMessage: (message) => Message.GotPortal({ message }),
+  children: [content]
+})
+```
+
+When the Portal leaves the view, its content and any node it made are removed.
+
+## Theme
+
+Portalled content leaves the `ThemeProvider` it was rendered under, so it gets the default theme and the
+document's colour scheme, not the provider's. Mantine avoids this by putting its variables on `:root`.
+
+## Props
+
+<Props file="components/Portal/Portal.ts" />
