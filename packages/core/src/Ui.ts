@@ -8,6 +8,8 @@ import { AppShell } from "./components/AppShell/AppShell.ts"
 import type { AppShellConfig } from "./components/AppShell/AppShell.ts"
 import { AspectRatio } from "./components/AspectRatio/AspectRatio.ts"
 import type { AspectRatioConfig } from "./components/AspectRatio/AspectRatio.ts"
+import { Badge } from "./components/Badge/Badge.ts"
+import type { BadgeConfig } from "./components/Badge/Badge.ts"
 import { Box } from "./components/Box/Box.ts"
 import type { BoxConfig } from "./components/Box/Box.ts"
 import { Button } from "./components/Button/Button.ts"
@@ -66,6 +68,7 @@ export type Components = {
   readonly Anchor?: AnchorConfig
   readonly AppShell?: AppShellConfig
   readonly AspectRatio?: AspectRatioConfig
+  readonly Badge?: BadgeConfig
   readonly Box?: BoxConfig
   readonly Button?: ButtonConfig
   readonly ButtonGroup?: ButtonGroupConfig
@@ -108,6 +111,7 @@ export const createUi = (config: UiConfig = {}) => {
     Anchor: Anchor(components),
     AppShell: AppShell(components),
     AspectRatio: AspectRatio(components),
+    Badge: Badge(components),
     Box: Box(components),
     Button: Button(components),
     ButtonGroup: ButtonGroup(components),

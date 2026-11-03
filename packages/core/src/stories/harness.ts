@@ -68,6 +68,10 @@ const schemeOf = (value: string): "light" | "dark" | "auto" => {
   return "light"
 }
 
+const stage = { padding: "16px" }
+
+const centeredStage = { padding: "16px", display: "flex", flexDirection: "column", alignItems: "center" }
+
 export const eventsView = <AppMessage>(h: HtmlBuilder<AppMessage>, events: ReadonlyArray<string>): Html =>
   h.output(
     [h.AriaLabel("Events"), h.Style({ display: "block", marginTop: "12px", fontSize: "12px" })],
@@ -78,7 +82,8 @@ export const app =
   <AppModel, AppMessage extends { readonly _tag: string }>(
     build: StoryApp<AppModel, AppMessage>,
     config?: UiConfig,
-    scope: ThemeScope = "document"
+    scope: ThemeScope = "document",
+    centered = false
   ) =>
   (_args: unknown, context: Globals): HTMLElement => {
     document.dispatchEvent(new Event(replaced))
@@ -101,7 +106,7 @@ export const app =
               scope,
               themes: theme.themes,
               ...(theme.primaryColor === undefined ? {} : { primaryColor: theme.primaryColor }),
-              children: [h.div([h.Style({ padding: "16px" })], build.view(model, h, ui))]
+              children: [h.div([h.Style(centered ? centeredStage : stage)], build.view(model, h, ui))]
             }),
           crash: {
             view: (crashed, h) =>
@@ -125,6 +130,7 @@ export type StoryOptions = {
   readonly values?: { readonly [key: string]: string }
   readonly config?: UiConfig
   readonly scope?: ThemeScope
+  readonly centered?: boolean
 }
 
 export const story = (view: (kit: Kit) => Html, options: StoryOptions = {}) =>
@@ -146,5 +152,6 @@ export const story = (view: (kit: Kit) => Html, options: StoryOptions = {}) =>
       ]
     },
     options.config,
-    options.scope
+    options.scope,
+    options.centered
   )
