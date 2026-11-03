@@ -45,6 +45,8 @@ import { LoadingOverlay } from "./components/LoadingOverlay/LoadingOverlay.ts"
 import type { LoadingOverlayConfig } from "./components/LoadingOverlay/LoadingOverlay.ts"
 import { Modal } from "./components/Modal/Modal.ts"
 import type { ModalConfig } from "./components/Modal/Modal.ts"
+import { NavLink } from "./components/NavLink/NavLink.ts"
+import type { NavLinkConfig } from "./components/NavLink/NavLink.ts"
 import { Overlay } from "./components/Overlay/Overlay.ts"
 import type { OverlayConfig } from "./components/Overlay/Overlay.ts"
 import { Paper } from "./components/Paper/Paper.ts"
@@ -100,6 +102,7 @@ export type Components = {
   readonly Loader?: LoaderConfig
   readonly LoadingOverlay?: LoadingOverlayConfig
   readonly Modal?: ModalConfig
+  readonly NavLink?: NavLinkConfig
   readonly Overlay?: OverlayConfig
   readonly Paper?: PaperConfig
   readonly Portal?: PortalConfig
@@ -150,6 +153,7 @@ export const createUi = (config: UiConfig = {}) => {
     Loader: Loader(components),
     LoadingOverlay: LoadingOverlay(components),
     Modal: Modal(components),
+    NavLink: NavLink(components),
     Overlay: Overlay(components),
     Paper: Paper(components),
     Portal: Portal(components),
