@@ -85,3 +85,56 @@
 .status[data-status="built"] {
   background: var(--ifm-color-success-contrast-background);
 }
+
+.code {
+  position: relative;
+  border-top: 1px solid var(--docs-border);
+}
+
+.code :global(.theme-code-block) {
+  margin: 0;
+  border-radius: 0;
+  box-shadow: none;
+  --prism-background-color: var(--docs-hover);
+}
+
+.code pre {
+  background-color: var(--docs-hover) !important;
+}
+
+.code[data-collapsed] :global(.theme-code-block) {
+  max-height: 320px;
+  overflow: hidden;
+}
+
+.code[data-collapsed]::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 96px;
+  background: linear-gradient(transparent, var(--docs-hover) 85%);
+  pointer-events: none;
+}
+
+.expand {
+  position: absolute;
+  z-index: 1;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  color: var(--ifm-color-primary);
+  cursor: pointer;
+}
+
+.code:not([data-collapsed]) .expand {
+  position: static;
+  display: block;
+  margin: 0 auto;
+  padding: 8px 0 12px;
+  transform: none;
+}

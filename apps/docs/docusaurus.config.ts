@@ -1,5 +1,6 @@
 import type { Config } from "@docusaurus/types"
 import type * as Preset from "@docusaurus/preset-classic"
+import { themes as prismThemes } from "prism-react-renderer"
 
 const config: Config = {
   title: "sth-ui",
@@ -43,7 +44,8 @@ const config: Config = {
       ]
     },
     docs: { sidebar: { hideable: false, autoCollapseCategories: false } },
-    tableOfContents: { minHeadingLevel: 2, maxHeadingLevel: 3 }
+    tableOfContents: { minHeadingLevel: 2, maxHeadingLevel: 3 },
+    prism: { theme: prismThemes.github, darkTheme: prismThemes.vsDark }
   } satisfies Preset.ThemeConfig
 }
 

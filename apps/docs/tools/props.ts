@@ -1,9 +1,8 @@
 import { BunRuntime, BunServices } from "@effect/platform-bun"
 import { Effect, FileSystem, Path, Schema } from "effect"
+import { continues } from "./source.ts"
 
 const prettyJson = Schema.fromJsonString(Schema.Unknown, { space: 2 })
-
-const continues = (line: string): boolean => /^\s/.test(line) || /^[})\]|&]/.test(line)
 
 const typeAt = (lines: ReadonlyArray<string>, start: number): ReadonlyArray<string> => {
   const rest = lines.slice(start + 1)

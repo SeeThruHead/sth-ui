@@ -2,7 +2,7 @@
   "name": "@sth-ui/docs",
   "private": true,
   "scripts": {
-    "typecheck": "bun run props && tsc -p tsconfig.json && tsc -p tsconfig.site.json",
+    "typecheck": "bun run props && bun run examples && tsc -p tsconfig.json && tsc -p tsconfig.site.json",
     "lint": "oxlint -c ../../packages/lint/oxlintrc.json tools",
     "format": "oxfmt",
     "format:check": "oxfmt --check",
@@ -10,8 +10,9 @@
     "pages": "bun tools/pages.ts",
     "storybook": "sh scripts/storybook.sh",
     "start": "sh scripts/start.sh",
-    "build": "bun run storybook && bun run props && bun run pages && docusaurus build",
-    "serve": "docusaurus serve --port 3220 --no-open"
+    "build": "bun run storybook && bun run props && bun run examples && bun run pages && docusaurus build",
+    "serve": "docusaurus serve --port 3220 --no-open",
+    "examples": "bun tools/examples.ts"
   },
   "dependencies": {
     "@docusaurus/core": "3.10.2",
@@ -21,6 +22,7 @@
     "@fontsource-variable/outfit": "5.3.0",
     "@mdx-js/react": "3.1.1",
     "clsx": "2.1.1",
+    "prism-react-renderer": "2.4.1",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },

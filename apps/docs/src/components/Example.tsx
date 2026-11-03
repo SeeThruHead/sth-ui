@@ -1,7 +1,30 @@
 import React, { useCallback, useEffect, useRef, useState } from "react"
 import useBaseUrl from "@docusaurus/useBaseUrl"
+import CodeBlock from "@theme/CodeBlock"
 import { useColorMode } from "@docusaurus/theme-common"
 import styles from "./Site.module.css"
+import examples from "../examples.json"
+
+const codes: Readonly<Record<string, string>> = examples
+
+const collapsedLines = 14
+
+const Code = ({ code }: { readonly code: string }) => {
+  const [open, setOpen] = useState(false)
+  const long = code.split("\n").length > collapsedLines
+  const shut = long && !open
+
+  return (
+    <div className={styles.code} data-collapsed={shut ? "" : undefined}>
+      <CodeBlock language="ts">{code}</CodeBlock>
+      {long ? (
+        <button type="button" className={styles.expand} aria-expanded={open} onClick={() => setOpen(!open)}>
+          {open ? "Collapse code" : "Expand code"}
+        </button>
+      ) : null}
+    </div>
+  )
+}
 
 type Choice = { readonly label: string; readonly options: ReadonlyArray<string> }
 
@@ -106,6 +129,7 @@ export const Example = ({
           onLoad={loaded}
         />
       </div>
+      {codes[story] === undefined ? null : <Code code={codes[story]} />}
       <a className={styles.open} href={`${useBaseUrl("/storybook/")}?path=/story/${story}`}>
         Open in Storybook
       </a>
