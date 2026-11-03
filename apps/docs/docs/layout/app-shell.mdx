@@ -1,14 +1,78 @@
 ---
 title: AppShell
-generated: true
 ---
 
+import { Example } from "@site/src/components/Example"
+import { Props } from "@site/src/components/Props"
 import { Status } from "@site/src/components/Status"
 
 # AppShell
 
-Responsive shell for your application with header, navbar, aside and footer.
+The page frame: header, navbar, aside, footer and main, placed for you and responsive by breakpoint.
 
-<Status status="planned" ticket="su-rksd" />
+<Status status="built" ticket="su-rksd" />
 
-Not implemented yet. This page fills in with live examples, props and theming once the component is built.
+<Example story="layout-appshell--usage" caption="Header and navbar; try Phone, where the navbar hides" />
+
+## Parts
+
+Mantine nests `AppShell.Header`, `AppShell.Navbar` and the rest inside the shell and reads its settings through
+React context. Foldkit has no context, so the shell takes its parts as items, in the order you want them in the
+page:
+
+```ts
+ui.AppShell(h, {
+  header: { height: 60 },
+  navbar: { width: 300, breakpoint: "sm", collapsed: { mobile: !model.navOpen } },
+  padding: "md",
+  children: [
+    appShellHeader({ children: [/* ... */] }),
+    appShellNavbar({ children: [appShellSection({ grow: true, children: [/* ... */] })] }),
+    appShellMain({ children: [/* ... */] })
+  ]
+})
+```
+
+Each part takes `withBorder` and `zIndex`; `appShellSection({ grow, component })` splits a navbar or aside into
+rows, and `grow` makes one take the space left. The parts render as `header`, `nav`, `aside`, `footer` and
+`main`, so they are the page's landmarks.
+
+## Header, navbar, aside and footer
+
+`navbar` and `aside` take a `width` (one value or one per breakpoint), the `breakpoint` below which they cover
+the whole width, and `collapsed: { mobile, desktop }`. `header` and `footer` take a `height`, `collapsed`, and
+`offset: false` to sit over the page instead of pushing it.
+
+<Example story="layout-appshell--header-navbar-aside-footer" caption="All four parts, sizes by breakpoint" />
+
+## Alt layout
+
+`layout="alt"` runs the navbar and aside the full height, with the header and footer between them.
+
+<Example story="layout-appshell--alt-layout" caption="Navbar and aside the full height" />
+
+## Static mode
+
+`mode="static"` lays the shell out as a grid inside its parent instead of fixing it to the window, so it can
+live in a box. The navbar and aside stick while the main area scrolls.
+
+<Example story="layout-appshell--static-mode" caption="A shell in a 420px box" />
+
+## Collapsing and disabling
+
+<Example
+  story="layout-appshell--collapsed-and-no-offset"
+  caption="Header, navbar and aside collapsed; footer over the page"
+/>
+
+`disabled` renders only `main`, with no offsets, for pages that don't use the frame.
+
+## Not ported yet
+
+Resizing a part by dragging (Mantine's `resize` and `AppShell.ResizeHandle`) is its own ticket, because in
+Foldkit it needs state your app holds. Breakpoints are the theme's names (`xs` to `xl`), not pixel numbers,
+because StyleX fixes media queries at build time. Right-to-left transforms are not ported.
+
+## Props
+
+<Props file="components/AppShell/AppShell.ts" />

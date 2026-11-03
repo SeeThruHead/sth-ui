@@ -1,3 +1,5 @@
+import { AppShell } from "./components/AppShell/AppShell.ts"
+import type { AppShellConfig } from "./components/AppShell/AppShell.ts"
 import { AspectRatio } from "./components/AspectRatio/AspectRatio.ts"
 import type { AspectRatioConfig } from "./components/AspectRatio/AspectRatio.ts"
 import { Box } from "./components/Box/Box.ts"
@@ -35,6 +37,7 @@ import { UnstyledButton } from "./components/UnstyledButton/UnstyledButton.ts"
 import type { UnstyledButtonConfig } from "./components/UnstyledButton/UnstyledButton.ts"
 
 export type Components = {
+  readonly AppShell?: AppShellConfig
   readonly AspectRatio?: AspectRatioConfig
   readonly Box?: BoxConfig
   readonly Button?: ButtonConfig
@@ -61,6 +64,7 @@ export const createUi = (config: UiConfig = {}) => {
 
   return {
     ThemeProvider,
+    AppShell: AppShell(components),
     AspectRatio: AspectRatio(components),
     Box: Box(components),
     Button: Button(components),
