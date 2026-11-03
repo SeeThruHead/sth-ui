@@ -1,6 +1,8 @@
 import { BunRuntime, BunServices } from "@effect/platform-bun"
 import { Effect, FileSystem, Path, Schema } from "effect"
 
+const prettyJson = Schema.fromJsonString(Schema.Unknown, { space: 2 })
+
 const Component = Schema.Struct({ category: Schema.String, title: Schema.String, description: Schema.String })
 
 const Components = Schema.fromJsonString(Schema.Array(Component))
@@ -78,10 +80,8 @@ const writeCategory = Effect.fn("pages.writeCategory")(function* (docs: string, 
   const path = yield* Path.Path
   const folder = path.join(docs, slug(category))
   yield* fs.makeDirectory(folder, { recursive: true })
-  yield* fs.writeFileString(
-    path.join(folder, "_category_.json"),
-    `${JSON.stringify({ label: category, position: index + 10 }, null, 2)}\n`
-  )
+  const json = yield* Schema.encodeEffect(prettyJson)({ label: category, position: index + 10 })
+  yield* fs.writeFileString(path.join(folder, "_category_.json"), `${json}\n`)
 })
 
 const writePage = Effect.fn("pages.writePage")(function* (
@@ -104,9 +104,8 @@ const program = Effect.gen(function* () {
   const fs = yield* FileSystem.FileSystem
   const path = yield* Path.Path
   const here = import.meta.dirname
-  const components = yield* Schema.decodeEffect(Components)(
-    yield* fs.readFileString(path.join(here, "../data/components.json"))
-  )
+  const listed = yield* fs.readFileString(path.join(here, "../data/components.json"))
+  const components = yield* Schema.decodeEffect(Components)(listed)
   const known = new Map((yield* tickets).map((ticket) => [ticket.title, ticket]))
   const docs = path.join(here, "../docs")
 

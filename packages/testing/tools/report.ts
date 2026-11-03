@@ -32,8 +32,10 @@ const command = Command.make(
     quarantine: Flag.String("quarantine").pipe(Flag.withDescription("The quarantine list, ci/quarantine.json"))
   },
   Effect.fn(function* ({ reports, quarantine }) {
-    const metrics = CiMetrics.layer(yield* endpoints).pipe(Layer.provide(FetchHttpClient.layer))
-    yield* report(reports, quarantine, yield* context).pipe(Effect.provide(metrics))
+    const where = yield* endpoints
+    const ci = yield* context
+    const metrics = CiMetrics.layer(where).pipe(Layer.provide(FetchHttpClient.layer))
+    yield* report(reports, quarantine, ci).pipe(Effect.provide(metrics))
   })
 ).pipe(Command.withDescription("Send the CI run's task, test failure, flake and quarantine events to the homelab"))
 

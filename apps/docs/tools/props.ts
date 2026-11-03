@@ -1,5 +1,7 @@
 import { BunRuntime, BunServices } from "@effect/platform-bun"
-import { Effect, FileSystem, Path } from "effect"
+import { Effect, FileSystem, Path, Schema } from "effect"
+
+const prettyJson = Schema.fromJsonString(Schema.Unknown, { space: 2 })
 
 const continues = (line: string): boolean => /^\s/.test(line) || /^[})\]|&]/.test(line)
 
@@ -53,7 +55,8 @@ const program = Effect.gen(function* () {
     fs.readFileString(path.join(root, file)).pipe(Effect.map((source) => [file, exportsOf(source)] as const))
   )
   const out = path.join(import.meta.dirname, "../src/props.json")
-  yield* fs.writeFileString(out, `${JSON.stringify(Object.fromEntries(pairs), null, 2)}\n`)
+  const json = yield* Schema.encodeEffect(prettyJson)(Object.fromEntries(pairs))
+  yield* fs.writeFileString(out, `${json}\n`)
   yield* Effect.logInfo(`${pairs.length} components to ${out}`)
 })
 

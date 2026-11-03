@@ -48,7 +48,7 @@ export class CiMetrics extends Context.Service<
     Layer.effect(
       CiMetrics,
       Effect.gen(function* () {
-        const client = HttpClient.filterStatusOk(yield* HttpClient.HttpClient)
+        const client = yield* Effect.map(HttpClient.HttpClient, HttpClient.filterStatusOk)
         const history = Effect.fn("CiMetrics.history")(function* (sha: string) {
           const body = yield* HttpClientRequest.get(endpoints.loki).pipe(
             HttpClientRequest.bearerToken(Redacted.value(endpoints.readToken)),
