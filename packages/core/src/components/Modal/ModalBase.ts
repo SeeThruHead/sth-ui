@@ -1,5 +1,5 @@
 import * as stylex from "@stylexjs/stylex"
-import { Effect, Queue, Schema, Stream } from "effect"
+import { Effect, Option, Queue, Schema, Stream } from "effect"
 import type { Cause } from "effect"
 import type * as Command from "foldkit/command"
 import type { Attribute, Html, HtmlBuilder } from "foldkit/html"
@@ -26,8 +26,7 @@ export type Model = Transition.Model
 
 export const Message = defineMessageUnion({
   GotTransition: { message: Transition.Message },
-  RequestedClose: {},
-  CompletedPortal: {}
+  RequestedClose: {}
 })
 export type Message = typeof Message.Type
 
@@ -64,27 +63,53 @@ export const close = (model: Model): Result => lifted(Transition.mounted(model, 
 export const update = (model: Model, message: Message): Result =>
   Message.match(message, {
     GotTransition: ({ message: inner }) => lifted(Transition.update(model, inner)),
-    RequestedClose: () => close(model),
-    CompletedPortal: () => ({ model, commands: [], outMessages: [] })
+    RequestedClose: () => close(model)
   })
 
 export const titleId = (model: Model): string => `${model.id}-title`
 
 export const bodyId = (model: Model): string => `${model.id}-body`
 
-const escapeCloses = (event: KeyboardEvent, closeOnEscape: boolean): boolean =>
-  closeOnEscape && event.key === "Escape" && !event.defaultPrevented
+const stopsPropagation = (target: EventTarget | null): boolean =>
+  target instanceof Element && target.getAttribute("data-sth-stop-propagation") === "true"
+
+const escapeCloses = (event: KeyboardEvent): boolean => {
+  if (event.key !== "Escape" || event.isComposing) return false
+
+  return !stopsPropagation(event.target)
+}
 
 const isOpened = (element: Element): boolean => element.hasAttribute("data-opened")
 
 const escapeListener =
   (queue: Queue.Queue<typeof Message.RequestedClose.Type, Cause.Done>, element: Element, closeOnEscape: boolean) =>
   (event: KeyboardEvent): void => {
+    if (!closeOnEscape) return
     if (!isOpened(element)) return
-    if (!escapeCloses(event, closeOnEscape)) return
-    event.preventDefault()
+    if (!escapeCloses(event)) return
     Queue.offerUnsafe(queue, Message.RequestedClose())
   }
+
+const lockAttribute = "data-scroll-lock"
+
+const heldGap = (): Option.Option<string> =>
+  Option.flatMap(Option.fromNullishOr(document.head.querySelector(`style[${lockAttribute}]`)), (held) =>
+    Option.fromNullishOr(held.getAttribute(lockAttribute))
+  )
+
+const measuredGap = (): string => {
+  const scrollbar = window.innerWidth - document.documentElement.clientWidth
+  const margin = Number.parseFloat(getComputedStyle(document.body).marginRight)
+
+  return `${scrollbar + margin}px`
+}
+
+const holdLock = (lock: HTMLStyleElement): void => {
+  const gap = Option.getOrElse(heldGap(), measuredGap)
+  lock.setAttribute(lockAttribute, gap)
+  lock.replaceChildren(`html, body { overflow: hidden !important; } body { margin-right: ${gap} !important; }`)
+  document.head.append(lock)
+}
 
 const ModalLifecycle = Mount.defineStream("ModalLifecycle", {
   args: { lockScroll: Schema.Boolean, closeOnEscape: Schema.Boolean },
@@ -94,17 +119,16 @@ const ModalLifecycle = Mount.defineStream("ModalLifecycle", {
       Effect.acquireRelease(
         Effect.sync(() => {
           const lock = document.createElement("style")
-          lock.append("html, body { overflow: hidden !important; }")
-          const syncLock = (): void => (lockScroll && isOpened(element) ? document.head.append(lock) : lock.remove())
+          const syncLock = (): void => (lockScroll && isOpened(element) ? holdLock(lock) : lock.remove())
           const observer = new MutationObserver(syncLock)
           const onKeyDown = escapeListener(queue, element, closeOnEscape)
           syncLock()
           observer.observe(element, { attributes: true, attributeFilter: ["data-opened"] })
-          window.addEventListener("keydown", onKeyDown)
+          window.addEventListener("keydown", onKeyDown, { capture: true })
 
           return () => {
             observer.disconnect()
-            window.removeEventListener("keydown", onKeyDown)
+            window.removeEventListener("keydown", onKeyDown, { capture: true })
             lock.remove()
           }
         }),
@@ -300,9 +324,7 @@ export const modalBase = (config: ModalBaseConfig) => {
       ]
     )
 
-    return (props.withinPortal ?? true)
-      ? portal(h, { toParentMessage: () => toParentMessage(Message.CompletedPortal()), children: [root] })
-      : root
+    return (props.withinPortal ?? true) ? portal(h, { children: [root] }) : root
   }
 }
 

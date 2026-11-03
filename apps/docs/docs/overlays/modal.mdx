@@ -49,6 +49,10 @@ style the panel.
 ## Behaviour
 
 `closeOnClickOutside`, `closeOnEscape`, `trapFocus`, `returnFocus` and `lockScroll` are all on by default.
+As in Mantine, Escape closes every open modal (one at a time is what `Modal.Stack` will add), except while text
+is being composed or when it is pressed in an element with `data-sth-stop-propagation="true"` (a dropdown inside
+the modal that uses Escape itself). The scroll lock adds the scrollbar's width to the page's right margin, so
+the page does not move when the scrollbar goes away.
 `withOverlay` and `overlayProps` control the backdrop, `withCloseButton` and `closeButtonProps` the close
 button, `transitionProps` the animation (default `fade-down`, 200ms), `withinPortal` whether it renders at the
 end of the page, and `keepMounted` keeps it in the page while closed.

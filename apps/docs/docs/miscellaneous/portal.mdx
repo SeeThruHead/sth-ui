@@ -23,16 +23,12 @@ use, so they stack together). `reuseTargetNode={false}` gives a Portal its own n
 
 <Example story="miscellaneous-portal--target" caption="Rendered into a box chosen by selector" />
 
-## Wiring
+## Use
 
-Moving the element happens when it appears, in a Foldkit `Mount`, and every Mount reports back with a message.
-Portal's is `Portal.Message`; give `toParentMessage` and let your `update` ignore it:
+Like Mantine's, Portal needs nothing but its children; the move happens in a Foldkit `Mount` when it appears:
 
 ```ts
-ui.Portal(h, {
-  toParentMessage: (message) => Message.GotPortal({ message }),
-  children: [content]
-})
+ui.Portal(h, { children: [content] })
 ```
 
 When the Portal leaves the view, its content and any node it made are removed.

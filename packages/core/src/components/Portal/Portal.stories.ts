@@ -4,9 +4,8 @@ import { Schema } from "effect"
 import type { Html, HtmlBuilder } from "foldkit/html"
 import { defineMessageUnion } from "foldkit/message"
 import { expect, userEvent, waitFor, within } from "storybook/test"
-import { app, eventsView } from "../../stories/harness.ts"
+import { app } from "../../stories/harness.ts"
 import type { Ui } from "../../Ui.ts"
-import * as Portal from "./Portal.ts"
 import type { PortalOptions } from "./Portal.ts"
 
 const storyStyles = stylex.create({ clip: { overflow: "hidden" } })
@@ -15,10 +14,10 @@ const meta: Meta = { title: "Miscellaneous/Portal" }
 
 export default meta
 
-const Model = Schema.Struct({ shown: Schema.Boolean, events: Schema.Array(Schema.String) })
+const Model = Schema.Struct({ shown: Schema.Boolean })
 type Model = typeof Model.Type
 
-const Message = defineMessageUnion({ GotPortal: { message: Portal.Message }, Toggled: {} })
+const Message = defineMessageUnion({ Toggled: {} })
 type Message = typeof Message.Type
 
 const portalStory = (
@@ -27,10 +26,9 @@ const portalStory = (
 ) =>
   app<Model, Message>({
     Model,
-    init: () => ({ shown: true, events: [] }),
+    init: () => ({ shown: true }),
     update: (model, message) =>
       Message.match(message, {
-        GotPortal: () => ({ model: { ...model, events: [...model.events, "portalled"] } }),
         Toggled: () => ({ model: { ...model, shown: !model.shown } })
       }),
     view: (model, h, ui) => [
@@ -47,12 +45,10 @@ const portalStory = (
         model.shown
           ? ui.Portal(h, {
               ...options,
-              toParentMessage: (message) => Message.GotPortal({ message }),
               children: [ui.Paper(h, { withBorder: true, p: "sm", children: ["Rendered in a portal"] })]
             })
           : h.span([], [])
-      ),
-      eventsView(h, model.events)
+      )
     ]
   })
 
@@ -66,10 +62,10 @@ const clipped = (h: HtmlBuilder<Message>, ui: Ui, portal: Html) => [
   })
 ]
 
-const portalled = async (canvasElement: HTMLElement) => {
-  await waitFor(() =>
-    expect(within(canvasElement).getByRole("status", { name: "Events" })).toHaveTextContent("portalled")
-  )
+const portalled = async (canvasElement: HTMLElement): Promise<HTMLElement> => {
+  await within(canvasElement).findByRole("button", { name: "Toggle portal" })
+
+  await waitFor(() => expect(canvasElement).not.toHaveTextContent("Rendered in a portal"))
 
   return within(document.body).getByText("Rendered in a portal")
 }
@@ -90,18 +86,17 @@ export const Target: StoryObj = {
     ui.Paper(h, { withBorder: true, p: "sm", id: "portal-target", children: ["Target box: "] })
   ]),
   play: async ({ canvasElement }) => {
-    const content = await portalled(canvasElement)
-    await expect(content.closest("#portal-target")).not.toBeNull()
+    const target = await within(canvasElement).findByText(/Target box/)
+    await waitFor(() => expect(target).toHaveTextContent("Target box: Rendered in a portal"))
+    await expect(target).toHaveAttribute("id", "portal-target")
   }
 }
 
 export const MissingTarget: StoryObj = {
   render: portalStory({ target: "#nowhere" }, clipped),
   play: async ({ canvasElement }) => {
-    await waitFor(() =>
-      expect(within(canvasElement).getByRole("status", { name: "Events" })).toHaveTextContent("portalled")
-    )
-    await expect(within(document.body).queryByText("Rendered in a portal")).toBeNull()
+    await within(canvasElement).findByRole("button", { name: "Toggle portal" })
+    await waitFor(() => expect(within(document.body).queryByText("Rendered in a portal")).toBeNull())
   }
 }
 

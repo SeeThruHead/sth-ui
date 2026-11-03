@@ -175,3 +175,106 @@ export const KeptMounted: StoryObj = {
     await expect(box(hidden).width).toBe(240)
   }
 }
+
+const Pair = Schema.Struct({ first: Modal.Model, second: Modal.Model })
+type Pair = typeof Pair.Type
+
+const PairMessage = defineMessageUnion({
+  GotFirst: { message: Modal.Message },
+  GotSecond: { message: Modal.Message },
+  PressedOpenBoth: {}
+})
+type PairMessage = typeof PairMessage.Type
+
+const pairCommands = (result: Modal.Result, wrap: (message: Modal.Message) => PairMessage) =>
+  result.commands.map((command) => Command.mapMessage(command, wrap))
+
+const openBoth = (pair: Pair) => {
+  const first = Modal.open(pair.first)
+  const second = Modal.open(pair.second)
+
+  return {
+    model: { first: first.model, second: second.model },
+    commands: [
+      ...pairCommands(first, (message) => PairMessage.GotFirst({ message })),
+      ...pairCommands(second, (message) => PairMessage.GotSecond({ message }))
+    ]
+  }
+}
+
+export const ScrollbarGap: StoryObj = {
+  render: app<Pair, PairMessage>({
+    Model: Pair,
+    init: () => ({ first: Modal.init({ id: "first" }), second: Modal.init({ id: "second" }) }),
+    update: (pair, message) =>
+      PairMessage.match(message, {
+        GotFirst: ({ message: inner }) => {
+          const result = Modal.update(pair.first, inner)
+
+          return {
+            model: { ...pair, first: result.model },
+            commands: pairCommands(result, (wrapped) => PairMessage.GotFirst({ message: wrapped }))
+          }
+        },
+        GotSecond: ({ message: inner }) => {
+          const result = Modal.update(pair.second, inner)
+
+          return {
+            model: { ...pair, second: result.model },
+            commands: pairCommands(result, (wrapped) => PairMessage.GotSecond({ message: wrapped }))
+          }
+        },
+        PressedOpenBoth: () => openBoth(pair)
+      }),
+    view: (pair, h, ui) => [
+      ui.Title(h, { order: 3, children: ["A long page"] }),
+      ui.Button(h, { onClick: PairMessage.PressedOpenBoth(), children: ["Open both"] }),
+      h.div([h.Style({ height: "3000px" })], []),
+      ui.Modal(h, {
+        model: pair.first,
+        toParentMessage: (message) => PairMessage.GotFirst({ message }),
+        title: "First",
+        transitionProps: { duration: 0 },
+        children: ["First modal"]
+      }),
+      ui.Modal(h, {
+        model: pair.second,
+        toParentMessage: (message) => PairMessage.GotSecond({ message }),
+        title: "Second",
+        transitionProps: { duration: 0 },
+        children: [
+          h.label([], ["Search ", h.input([h.AriaLabel("Search"), h.Attribute("data-sth-stop-propagation", "true")])])
+        ]
+      })
+    ]
+  }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const heading = await canvas.findByRole("heading", { name: "A long page" })
+    const before = box(heading)
+    const scrollbar = window.innerWidth - document.documentElement.clientWidth
+    const edge = Number.parseFloat(getComputedStyle(document.body).marginRight) + scrollbar
+    await userEvent.click(canvas.getByRole("button", { name: "Open both" }))
+    const second = await dialog("Second")
+    await dialog("First")
+    await expect(getComputedStyle(document.body).overflow).toBe("hidden")
+    await expect(getComputedStyle(document.body).marginRight).toBe(`${edge}px`)
+    await expect(box(heading).width).toBe(before.width)
+    within(second).getByRole("textbox", { name: "Search" }).focus()
+    await userEvent.keyboard("{Escape}")
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", isComposing: true }))
+    await expect(within(document.body).getAllByRole("dialog")).toHaveLength(2)
+    await userEvent.click(within(second).getByRole("button", { name: "Close" }))
+    await waitFor(() => expect(within(document.body).queryByRole("dialog", { name: "Second" })).toBeNull())
+    await expect(getComputedStyle(document.body).overflow).toBe("hidden")
+    await expect(box(heading).width).toBe(before.width)
+    await userEvent.click(within(await dialog("First")).getByRole("button", { name: "Close" }))
+    await waitFor(() => expect(within(document.body).queryByRole("dialog")).toBeNull())
+    await expect(getComputedStyle(document.body).overflow).not.toBe("hidden")
+    await expect(box(heading).width).toBe(before.width)
+    await userEvent.click(canvas.getByRole("button", { name: "Open both" }))
+    await dialog("Second")
+    await userEvent.keyboard("{Escape}")
+    await waitFor(() => expect(within(document.body).queryByRole("dialog")).toBeNull())
+  }
+}
