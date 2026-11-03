@@ -1,7 +1,7 @@
 ---
 id: su-1tj1
 status: open
-deps: [su-h3dq, su-m6hw]
+deps: [su-h3dq, su-m6hw, su-zoq9]
 links: []
 created: 2026-11-03T03:50:33Z
 type: feature

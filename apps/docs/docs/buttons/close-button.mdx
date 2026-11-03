@@ -1,14 +1,30 @@
 ---
 title: CloseButton
-generated: true
 ---
 
+import { Example } from "@site/src/components/Example"
+import { Props } from "@site/src/components/Props"
 import { Status } from "@site/src/components/Status"
 
 # CloseButton
 
-Button with close icon.
+The small × button that closes a Modal, Drawer, Notification or Alert.
 
-<Status status="planned" ticket="su-zoq9" />
+<Status status="built" ticket="su-zoq9" />
 
-Not implemented yet. This page fills in with live examples, props and theming once the component is built.
+<Example story="buttons-closebutton--usage" caption="Default, xs to xl, and a custom size, icon size and radius" />
+
+## Name it
+
+The icon has no text, so give every CloseButton a `label` (its accessible name), as Mantine's examples pass
+`aria-label`.
+
+## Options
+
+`size` is `xs` to `xl` (default `md`, 28px) or pixels; `iconSize` sizes the × (default 70%); `radius`;
+`variant` is `subtle` (a hover background, the default) or `transparent`. `icon` replaces the ×, `children`
+follow it, and `disabled` dims it.
+
+## Props
+
+<Props file="components/CloseButton/CloseButton.ts" />
