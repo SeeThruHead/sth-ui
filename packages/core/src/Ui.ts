@@ -16,6 +16,7 @@ import { Container } from "./components/Container/Container.ts"
 import type { ContainerConfig } from "./components/Container/Container.ts"
 import { Flex } from "./components/Flex/Flex.ts"
 import type { FlexConfig } from "./components/Flex/Flex.ts"
+import { FocusTrap, FocusTrapInitialFocus } from "./components/FocusTrap/FocusTrap.ts"
 import { Grid } from "./components/Grid/Grid.ts"
 import type { GridConfig } from "./components/Grid/Grid.ts"
 import { Group } from "./components/Group/Group.ts"
@@ -81,6 +82,8 @@ export const createUi = (config: UiConfig = {}) => {
 
   return {
     ThemeProvider,
+    FocusTrap,
+    FocusTrapInitialFocus,
     Transition,
     Anchor: Anchor(components),
     AppShell: AppShell(components),
