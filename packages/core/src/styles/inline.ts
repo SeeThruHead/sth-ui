@@ -20,3 +20,6 @@ export const setStyle = (...values: ReadonlyArray<readonly [property: string, va
 export const isInline = (style: Sx): style is Inline => Predicate.isTagged(style, "Inline")
 
 export const isCompiled = (style: Sx): style is Exclude<Sx, Inline> => !isInline(style)
+
+export const setDefinedVars = (...values: ReadonlyArray<readonly [token: string, value: string | undefined]>): Inline =>
+  setVars(...values.filter((pair): pair is readonly [string, string] => pair[1] !== undefined))

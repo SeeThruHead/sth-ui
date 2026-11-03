@@ -9,7 +9,7 @@ import type { StyleProps } from "./styleProps.ts"
 
 export type { Inline, Sx } from "./inline.ts"
 
-export { setStyle, setVars } from "./inline.ts"
+export { setDefinedVars, setStyle, setVars } from "./inline.ts"
 
 export type PartStyles<Part extends string> = { readonly [Name in Part]?: StyleXStyles }
 

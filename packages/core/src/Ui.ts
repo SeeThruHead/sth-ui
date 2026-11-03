@@ -6,6 +6,8 @@ import { Group } from "./components/Group/Group.ts"
 import type { GroupConfig } from "./components/Group/Group.ts"
 import { Loader } from "./components/Loader/Loader.ts"
 import type { LoaderConfig } from "./components/Loader/Loader.ts"
+import { Stack } from "./components/Stack/Stack.ts"
+import type { StackConfig } from "./components/Stack/Stack.ts"
 import { Text } from "./components/Text/Text.ts"
 import type { TextConfig } from "./components/Text/Text.ts"
 import { Title } from "./components/Title/Title.ts"
@@ -21,6 +23,7 @@ export type Components = {
   readonly Button?: ButtonConfig
   readonly Group?: GroupConfig
   readonly Loader?: LoaderConfig
+  readonly Stack?: StackConfig
   readonly Text?: TextConfig
   readonly Title?: TitleConfig
   readonly UnstyledButton?: UnstyledButtonConfig
@@ -38,6 +41,7 @@ export const createUi = (config: UiConfig = {}) => {
     Button: Button(components),
     Group: Group(components),
     Loader: Loader(components),
+    Stack: Stack(components),
     Text: Text(components),
     Title: Title(components),
     UnstyledButton: UnstyledButton(components),

@@ -3,7 +3,7 @@ import type { Html, HtmlBuilder } from "foldkit/html"
 import type { Child } from "../../content.ts"
 import { spacing } from "../../styles/styleProps.ts"
 import type { StyleValue } from "../../styles/styleProps.ts"
-import { setVars, stylesApi, sx, withDefaults } from "../../styles/StylesApi.ts"
+import { setDefinedVars, stylesApi, sx, withDefaults } from "../../styles/StylesApi.ts"
 import type { ComponentConfig, StylesApiProps } from "../../styles/StylesApi.ts"
 import { space } from "../../theme/tokens.stylex.ts"
 import { groupVars } from "./Group.stylex.ts"
@@ -36,9 +36,6 @@ const styles = stylex.create({
   cell: { display: "grid", flexGrow: 1, maxWidth: groupVars.childWidth, minWidth: 0 }
 })
 
-const definedVars = (pairs: ReadonlyArray<readonly [string, string | undefined]>) =>
-  setVars(...pairs.filter((pair): pair is readonly [string, string] => pair[1] !== undefined))
-
 const childWidth = (count: number, gap: string): string => `calc(${100 / count}% - (${gap} - ${gap} / ${count}))`
 
 export const Group =
@@ -55,13 +52,13 @@ export const Group =
       getStyles(
         "root",
         styles.root,
-        definedVars([
+        setDefinedVars(
           [groupVars.gap, props.gap === undefined ? undefined : gap],
           [groupVars.align, props.align],
           [groupVars.justify, props.justify],
           [groupVars.wrap, props.wrap],
           [groupVars.childWidth, cappedWidth]
-        ])
+        )
       ),
       children
     )
