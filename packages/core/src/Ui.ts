@@ -27,6 +27,8 @@ import { Group } from "./components/Group/Group.ts"
 import type { GroupConfig } from "./components/Group/Group.ts"
 import { Loader } from "./components/Loader/Loader.ts"
 import type { LoaderConfig } from "./components/Loader/Loader.ts"
+import { LoadingOverlay } from "./components/LoadingOverlay/LoadingOverlay.ts"
+import type { LoadingOverlayConfig } from "./components/LoadingOverlay/LoadingOverlay.ts"
 import { Modal } from "./components/Modal/Modal.ts"
 import type { ModalConfig } from "./components/Modal/Modal.ts"
 import { Overlay } from "./components/Overlay/Overlay.ts"
@@ -70,6 +72,7 @@ export type Components = {
   readonly Grid?: GridConfig
   readonly Group?: GroupConfig
   readonly Loader?: LoaderConfig
+  readonly LoadingOverlay?: LoadingOverlayConfig
   readonly Modal?: ModalConfig
   readonly Overlay?: OverlayConfig
   readonly Paper?: PaperConfig
@@ -109,6 +112,7 @@ export const createUi = (config: UiConfig = {}) => {
     Grid: Grid(components),
     Group: Group(components),
     Loader: Loader(components),
+    LoadingOverlay: LoadingOverlay(components),
     Modal: Modal(components),
     Overlay: Overlay(components),
     Paper: Paper(components),

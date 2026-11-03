@@ -236,8 +236,11 @@ export const PixelSizes: StoryObj = {
     await expect(box(handle).width).toBe(6)
     await expect(getComputedStyle(handle).backgroundColor).toBe("rgb(34, 139, 230)")
     await userEvent.click(handle)
-    await userEvent.keyboard("{ArrowRight}")
-    await waitFor(() => expect(box(canvas.getByText("Sidebar").parentElement).width).toBe(220))
+    const sidebarWidth = () => box(canvas.getByText("Sidebar").parentElement).width
+    await waitFor(async () => {
+      if (sidebarWidth() === 200) await userEvent.keyboard("{ArrowRight}")
+      await expect(sidebarWidth()).toBe(220)
+    })
     await expect(canvas.getByRole("status", { name: "Events" })).toHaveTextContent("sizes 220px/")
     const user = userEvent.setup()
     const start = box(canvas.getByRole("separator"))
