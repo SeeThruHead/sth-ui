@@ -123,7 +123,7 @@ const pieceStyles = (type: "bars" | "dots"): ReadonlyArray<ReadonlyArray<Sx>> =>
       ]
     : [[styles.dot], [styles.dot, styles.dotDelay], [styles.dot]]
 
-const isLoaderSize = (size: string): size is LoaderSize => ["xs", "sm", "md", "lg", "xl"].includes(size)
+const isLoaderSize = (size: string): size is LoaderSize => Object.hasOwn(sizes, size)
 
 const sizeStyle = (size: LoaderOptions["size"]) => {
   if (size === undefined) return null

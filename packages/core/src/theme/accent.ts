@@ -1,16 +1,16 @@
-import { Option } from "effect"
+import { Option, Predicate } from "effect"
 import type { Sx } from "../styles/StylesApi.ts"
 import { accents } from "./accents.ts"
 import type { AccentName } from "./accents.ts"
 import { palette } from "./palette.stylex.ts"
 
 const shades = new Map<string, string>(
-  Object.entries(palette).filter((entry): entry is [string, string] => typeof entry[1] === "string")
+  Object.entries(palette).filter((entry): entry is [string, string] => Predicate.isString(entry[1]))
 )
 
 const baseName = (color: string): string => color.split(".", 1).join("")
 
-export const isAccentName = (color: string): color is AccentName => color in accents
+export const isAccentName = (color: string): color is AccentName => Object.hasOwn(accents, color)
 
 export const shadeValue = (color: string): Option.Option<string> =>
   color.includes(".") ? Option.fromNullishOr(shades.get(color.replace(".", ""))) : Option.none()

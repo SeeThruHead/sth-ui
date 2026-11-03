@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import type { Html, HtmlBuilder } from "foldkit/html"
 import type { Child } from "../../content.ts"
 import { shared } from "../../styles/shared.ts"
-import { setVars, stylesApi, sx, withDefaults } from "../../styles/StylesApi.ts"
+import { setDefinedVars, setVars, stylesApi, sx, withDefaults } from "../../styles/StylesApi.ts"
 import type { ComponentConfig, StylesApiProps } from "../../styles/StylesApi.ts"
 import { accentStyle } from "../../theme/accent.ts"
 import { gradientStyle } from "../../theme/gradient.ts"
@@ -272,7 +272,7 @@ export const Button = (config: { readonly Button?: ButtonConfig; readonly Loader
           styles.root,
           props.size === undefined ? null : sizes[props.size],
           radiusStyle(props.radius),
-          props.justify === undefined ? null : setVars([buttonVars.justify, props.justify]),
+          setDefinedVars([buttonVars.justify, props.justify]),
           gradientStyle(props.gradient),
           variants[props.variant ?? "filled"],
           props.autoContrast === true && styles.contrast,

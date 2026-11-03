@@ -6,8 +6,8 @@ import type { Message } from "../stories/harness.ts"
 import { story } from "../stories/harness.ts"
 import { present } from "../stories/dom.ts"
 import { sx } from "../styles/StylesApi.ts"
+import { isAccentName } from "./accent.ts"
 import { accents } from "./accents.ts"
-import type { AccentName } from "./accents.ts"
 import { colors, font, radius } from "./tokens.stylex.ts"
 
 const meta: Meta = { title: "Theming/Theme" }
@@ -26,7 +26,7 @@ const surface = stylex.create({
   padded: { padding: "24px" }
 })
 
-const accentNames = Object.keys(accents).filter((name): name is AccentName => name in accents)
+const accentNames = Object.keys(accents).filter(isAccentName)
 
 const panel = (h: HtmlBuilder<Message>, label: string, children: ReadonlyArray<Html | string>): Html =>
   h.section([h.AriaLabel(label), ...sx(h, surface.panel)], children)

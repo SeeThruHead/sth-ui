@@ -63,7 +63,7 @@ const sizes = stylex.create({
   xl: { [containerVars.size]: "1320px" }
 })
 
-const isSize = (size: string): size is ContainerSize => size in sizes
+const isSize = (size: string): size is ContainerSize => Object.hasOwn(sizes, size)
 
 const sizeStyle = (size: ContainerOptions["size"]) => {
   if (size === undefined) return null
