@@ -15,7 +15,7 @@ export type Breakpoint = (typeof breakpointNames)[number]
 
 export type StyleValue = string | number
 
-export type ResponsiveValue<Value> = { readonly base?: Value } & { readonly [Point in Breakpoint]?: Value }
+export type ResponsiveValue<Value> = { readonly base?: Value } & { readonly [Name in Breakpoint]?: Value }
 
 export type Responsive<Value> = Value | ResponsiveValue<Value>
 
@@ -56,7 +56,7 @@ export const spacing = (value: StyleValue): string => {
   })
 }
 
-const size = (value: StyleValue): string => (Predicate.isNumber(value) ? rem(value) : value)
+export const size = (value: StyleValue): string => (Predicate.isNumber(value) ? rem(value) : value)
 
 const fromScale = (scale: { readonly [key: string]: string }) => (value: StyleValue) =>
   Predicate.isNumber(value) ? rem(value) : Option.getOrElse(named(scale, value), () => value)
@@ -139,12 +139,14 @@ const resolvers: { readonly [Kind in StylePropKind]: (value: StyleValue) => stri
   border
 }
 
-const isResponsive = (value: Responsive<StyleValue>): value is ResponsiveValue<StyleValue> => Predicate.isObject(value)
+export type Point = "base" | Breakpoint
 
-const points: ReadonlyArray<"base" | Breakpoint> = ["base", ...breakpointNames]
+const isResponsive = <Value>(value: Responsive<Value>): value is ResponsiveValue<Value> => Predicate.isObject(value)
 
-const cascade = (value: ResponsiveValue<StyleValue>): ReadonlyArray<readonly ["base" | Breakpoint, StyleValue]> =>
-  points.reduce<ReadonlyArray<readonly ["base" | Breakpoint, StyleValue]>>((found, point) => {
+const points: ReadonlyArray<Point> = ["base", ...breakpointNames]
+
+export const cascade = <Value>(value: ResponsiveValue<Value>): ReadonlyArray<readonly [Point, Value]> =>
+  points.reduce<ReadonlyArray<readonly [Point, Value]>>((found, point) => {
     const own = value[point]
     const previous = found.at(-1)?.[1]
     const chosen = own ?? previous
@@ -176,6 +178,9 @@ const inlineStyles = (name: InlineName, value: StyleValue): ReadonlyArray<Sx> =>
 
   return [setStyle([property, resolvers[kind](value)])]
 }
+
+export const everyPoint = <Value>(value: Responsive<Value>): ReadonlyArray<readonly [Point, Value]> =>
+  cascade(isResponsive(value) ? value : { base: value })
 
 export const styleProps = (props: StyleProps): ReadonlyArray<Sx> =>
   Object.entries(props).flatMap(([name, value]: readonly [string, Responsive<StyleValue>]) => {
