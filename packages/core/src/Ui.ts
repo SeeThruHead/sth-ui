@@ -8,6 +8,8 @@ import { Box } from "./components/Box/Box.ts"
 import type { BoxConfig } from "./components/Box/Box.ts"
 import { Button } from "./components/Button/Button.ts"
 import type { ButtonConfig } from "./components/Button/Button.ts"
+import { ButtonGroup, ButtonGroupSection } from "./components/Button/ButtonGroup.ts"
+import type { ButtonGroupConfig, ButtonGroupSectionConfig } from "./components/Button/ButtonGroup.ts"
 import { Center } from "./components/Center/Center.ts"
 import type { CenterConfig } from "./components/Center/Center.ts"
 import { Container } from "./components/Container/Container.ts"
@@ -48,6 +50,8 @@ export type Components = {
   readonly AspectRatio?: AspectRatioConfig
   readonly Box?: BoxConfig
   readonly Button?: ButtonConfig
+  readonly ButtonGroup?: ButtonGroupConfig
+  readonly ButtonGroupSection?: ButtonGroupSectionConfig
   readonly Center?: CenterConfig
   readonly Container?: ContainerConfig
   readonly Flex?: FlexConfig
@@ -78,6 +82,8 @@ export const createUi = (config: UiConfig = {}) => {
     AspectRatio: AspectRatio(components),
     Box: Box(components),
     Button: Button(components),
+    ButtonGroup: ButtonGroup(components),
+    ButtonGroupSection: ButtonGroupSection(components),
     Center: Center(components),
     Container: Container(components),
     Flex: Flex(components),

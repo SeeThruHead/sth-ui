@@ -5,5 +5,6 @@ export const buttonVars = stylex.defineVars({
   paddingX: "18px",
   fontSize: "0.875rem",
   radius: "0.5rem",
-  justify: "center"
+  justify: "center",
+  groupBorderWidth: "1px"
 })

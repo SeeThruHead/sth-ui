@@ -163,7 +163,7 @@ const variants = stylex.create({
   }
 })
 
-const sizes = stylex.create({
+export const sizes = stylex.create({
   xs: { [buttonVars.height]: "30px", [buttonVars.paddingX]: "14px", [buttonVars.fontSize]: fontSize.xs },
   sm: { [buttonVars.height]: "36px", [buttonVars.paddingX]: "18px", [buttonVars.fontSize]: fontSize.sm },
   md: { [buttonVars.height]: "42px", [buttonVars.paddingX]: "22px", [buttonVars.fontSize]: fontSize.md },
@@ -185,12 +185,36 @@ const radii = stylex.create({
 })
 
 export const groupStyles = stylex.create({
-  horizontalFirst: { borderEndEndRadius: 0, borderStartEndRadius: 0, borderInlineEndWidth: "0.5px" },
-  horizontalLast: { borderEndStartRadius: 0, borderStartStartRadius: 0, borderInlineStartWidth: "0.5px" },
-  horizontalMiddle: { borderRadius: 0, borderInlineStartWidth: "0.5px", borderInlineEndWidth: "0.5px" },
-  verticalFirst: { borderEndStartRadius: 0, borderEndEndRadius: 0, borderBottomWidth: "0.5px" },
-  verticalLast: { borderStartStartRadius: 0, borderStartEndRadius: 0, borderTopWidth: "0.5px" },
-  verticalMiddle: { borderRadius: 0, borderBottomWidth: "0.5px", borderTopWidth: "0.5px" },
+  horizontalFirst: {
+    borderEndEndRadius: 0,
+    borderStartEndRadius: 0,
+    borderInlineEndWidth: `calc(${buttonVars.groupBorderWidth} / 2)`
+  },
+  horizontalLast: {
+    borderEndStartRadius: 0,
+    borderStartStartRadius: 0,
+    borderInlineStartWidth: `calc(${buttonVars.groupBorderWidth} / 2)`
+  },
+  horizontalMiddle: {
+    borderRadius: 0,
+    borderInlineStartWidth: `calc(${buttonVars.groupBorderWidth} / 2)`,
+    borderInlineEndWidth: `calc(${buttonVars.groupBorderWidth} / 2)`
+  },
+  verticalFirst: {
+    borderEndStartRadius: 0,
+    borderEndEndRadius: 0,
+    borderBottomWidth: `calc(${buttonVars.groupBorderWidth} / 2)`
+  },
+  verticalLast: {
+    borderStartStartRadius: 0,
+    borderStartEndRadius: 0,
+    borderTopWidth: `calc(${buttonVars.groupBorderWidth} / 2)`
+  },
+  verticalMiddle: {
+    borderRadius: 0,
+    borderBottomWidth: `calc(${buttonVars.groupBorderWidth} / 2)`,
+    borderTopWidth: `calc(${buttonVars.groupBorderWidth} / 2)`
+  },
   focused: { position: { default: null, ":focus": "relative" }, zIndex: { default: null, ":focus": 1 } }
 })
 
@@ -203,7 +227,7 @@ export const groupPositionStyle = (position: GroupPosition | undefined, orientat
   return vertical ? groupStyles.verticalMiddle : groupStyles.horizontalMiddle
 }
 
-const radiusStyle = (value: ButtonOptions["radius"]) => {
+export const radiusStyle = (value: ButtonOptions["radius"]) => {
   if (value === undefined) return null
   if (typeof value === "number") return setVars([buttonVars.radius, rem(value)])
 
