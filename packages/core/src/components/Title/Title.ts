@@ -13,7 +13,7 @@ export type TitlePart = "root"
 
 export type TitleOrder = 1 | 2 | 3 | 4 | 5 | 6
 
-export type TitleSize = keyof typeof headingSizes | keyof typeof themeSizes | number
+export type TitleSize = keyof typeof headingSizes | keyof typeof themeSizes | number | (string & {})
 
 export type TitleOptions = {
   readonly order?: TitleOrder
@@ -49,14 +49,17 @@ const themeSizes = stylex.create({
 
 const headingOf = (order: TitleOrder) => headingSizes[`h${order}`]
 
-const isHeadingSize = (size: string): size is keyof typeof headingSizes => /^h[1-6]$/.test(size)
+const isHeadingSize = (size: string): size is keyof typeof headingSizes => Object.hasOwn(headingSizes, size)
+
+const isThemeSize = (size: string): size is keyof typeof themeSizes => Object.hasOwn(themeSizes, size)
 
 const sizeStyle = (size: TitleSize | undefined) => {
   if (size === undefined) return null
   if (Predicate.isNumber(size)) return setStyle(["fontSize", rem(size)])
   if (isHeadingSize(size)) return headingSizes[size]
+  if (isThemeSize(size)) return themeSizes[size]
 
-  return themeSizes[size]
+  return setStyle(["fontSize", size])
 }
 
 export const Title =

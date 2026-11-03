@@ -32,7 +32,8 @@ export const Sizes: StoryObj = {
         ui.Title(h, { children: ["No order is h1"] }),
         ui.Title(h, { order: 3, size: "h1", children: ["h3 the size of h1"] }),
         ui.Title(h, { order: 1, size: "xs", children: ["h1 at size xs"] }),
-        ui.Title(h, { order: 2, size: 40, c: "grape", children: ["h2 at 40 pixels"] })
+        ui.Title(h, { order: 2, size: 40, c: "grape", children: ["h2 at 40 pixels"] }),
+        ui.Title(h, { order: 4, size: "1.5rem", children: ["h4 at 1.5rem"] })
       ]
     })
   ),
@@ -43,6 +44,7 @@ export const Sizes: StoryObj = {
     await expect(style(canvas.getByRole("heading", { name: "h1 at size xs" })).fontSize).toBe("12px")
     await expect(style(canvas.getByRole("heading", { level: 2 })).fontSize).toBe("40px")
     await expect(style(canvas.getByRole("heading", { level: 2 })).color).toBe("rgb(190, 75, 219)")
+    await expect(style(canvas.getByRole("heading", { name: "h4 at 1.5rem" })).fontSize).toBe("24px")
   }
 }
 

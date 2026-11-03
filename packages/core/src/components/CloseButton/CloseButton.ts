@@ -11,7 +11,7 @@ import { buttonBehaviour, unstyledButtonStyles } from "../UnstyledButton/Unstyle
 import type { ButtonBehaviour } from "../UnstyledButton/UnstyledButton.ts"
 import { closeButtonVars } from "./CloseButton.stylex.ts"
 import { radiusValue, sizeValue } from "../../styles/styleProps.ts"
-import { mapDefined, setDefinedVars, stylesApi, sx, withDefaults } from "../../styles/StylesApi.ts"
+import { mapDefined, setDefinedVars, setVars, stylesApi, sx, withDefaults } from "../../styles/StylesApi.ts"
 
 export type CloseButtonPart = "root"
 
@@ -87,7 +87,7 @@ export const closeIcon = <M>(h: HtmlBuilder<M>): Html =>
 
 const sizeStyle = (size: CloseButtonOptions["size"]) => {
   if (size === undefined) return null
-  if (Predicate.isNumber(size)) return setDefinedVars([closeButtonVars.size, rem(size)])
+  if (Predicate.isNumber(size)) return setVars([closeButtonVars.size, rem(size)])
 
   return sizes[size]
 }
