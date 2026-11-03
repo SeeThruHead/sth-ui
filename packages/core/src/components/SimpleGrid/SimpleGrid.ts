@@ -1,9 +1,9 @@
 import * as stylex from "@stylexjs/stylex"
 import type { Html, HtmlBuilder } from "foldkit/html"
 import type { Child } from "../../content.ts"
-import { everyPoint, size, spacing } from "../../styles/styleProps.ts"
+import { everyPoint, sizeValue, spacing } from "../../styles/styleProps.ts"
 import type { Point, Responsive, StyleValue } from "../../styles/styleProps.ts"
-import { setDefinedVars, setVars, stylesApi, withDefaults } from "../../styles/StylesApi.ts"
+import { mapDefined, setDefinedVars, setVars, stylesApi, withDefaults } from "../../styles/StylesApi.ts"
 import type { ComponentConfig, StylesApiProps } from "../../styles/StylesApi.ts"
 import { simpleGridRules } from "./rules.ts"
 import { simpleGridVars } from "./SimpleGrid.stylex.ts"
@@ -67,7 +67,7 @@ export const SimpleGrid =
           ...groupVars("gapY", props.verticalSpacing ?? spacingValue, spacing)
         ),
         setDefinedVars(
-          [simpleGridVars.minColWidth, props.minColWidth === undefined ? undefined : size(props.minColWidth)],
+          [simpleGridVars.minColWidth, mapDefined(props.minColWidth, sizeValue)],
           [simpleGridVars.autoRows, props.autoRows]
         )
       ),

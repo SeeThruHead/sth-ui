@@ -3,7 +3,7 @@ import type { Html, HtmlBuilder } from "foldkit/html"
 import type { Child } from "../../content.ts"
 import { radiusValue, shadowValue } from "../../styles/styleProps.ts"
 import type { StyleValue } from "../../styles/styleProps.ts"
-import { setDefinedStyle, stylesApi, withDefaults } from "../../styles/StylesApi.ts"
+import { mapDefined, setDefinedStyle, stylesApi, withDefaults } from "../../styles/StylesApi.ts"
 import type { ComponentConfig, StylesApiProps } from "../../styles/StylesApi.ts"
 import { palette } from "../../theme/palette.stylex.ts"
 import { colors, radius } from "../../theme/tokens.stylex.ts"
@@ -51,8 +51,8 @@ export const Paper =
         styles.root,
         props.withBorder === true && styles.border,
         setDefinedStyle(
-          ["borderRadius", props.radius === undefined ? undefined : radiusValue(props.radius)],
-          ["boxShadow", props.shadow === undefined ? undefined : shadowValue(props.shadow)]
+          ["borderRadius", mapDefined(props.radius, radiusValue)],
+          ["boxShadow", mapDefined(props.shadow, shadowValue)]
         )
       ),
       props.children

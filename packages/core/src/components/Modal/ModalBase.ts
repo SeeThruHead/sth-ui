@@ -6,8 +6,8 @@ import type { Attribute, Html, HtmlBuilder } from "foldkit/html"
 import { defineMessageUnion } from "foldkit/message"
 import * as Mount from "foldkit/mount"
 import type { Child } from "../../content.ts"
-import { radiusValue, shadowValue, spacing } from "../../styles/styleProps.ts"
-import { forwardPart, setDefinedVars } from "../../styles/StylesApi.ts"
+import { shadowValue, spacing } from "../../styles/styleProps.ts"
+import { forwardPart, mapDefined, setDefinedVars } from "../../styles/StylesApi.ts"
 import type { GetStyles, PartStyles, StylesApiProps, Sx } from "../../styles/StylesApi.ts"
 import { colors, fontSize, fontWeight, radius, shadow, space, zIndex } from "../../theme/tokens.stylex.ts"
 import { CloseButton } from "../CloseButton/CloseButton.ts"
@@ -290,9 +290,9 @@ export const modalBase = (config: ModalBaseConfig) => {
           ...layout.root,
           setDefinedVars(
             [modalVars.radius, layout.radius],
-            [modalVars.padding, props.padding === undefined ? undefined : spacing(props.padding)],
-            [modalVars.shadow, props.shadow === undefined ? undefined : shadowValue(props.shadow)],
-            [modalVars.zIndex, props.zIndex === undefined ? undefined : String(props.zIndex)]
+            [modalVars.padding, mapDefined(props.padding, spacing)],
+            [modalVars.shadow, mapDefined(props.shadow, shadowValue)],
+            [modalVars.zIndex, mapDefined(props.zIndex, String)]
           )
         ),
         ...layout.attributes,
@@ -333,6 +333,3 @@ export const modalBase = (config: ModalBaseConfig) => {
     return (props.withinPortal ?? true) ? portal(h, { children: [root] }) : root
   }
 }
-
-export const radiusOf = (value: string | number | undefined): string | undefined =>
-  value === undefined ? undefined : radiusValue(value)

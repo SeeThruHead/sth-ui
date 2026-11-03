@@ -1,14 +1,14 @@
 import { Predicate } from "effect"
 import * as stylex from "@stylexjs/stylex"
 import type { Html, HtmlBuilder } from "foldkit/html"
-import { setDefinedVars, stylesApi, withDefaults } from "../../styles/StylesApi.ts"
 import type { ComponentConfig } from "../../styles/StylesApi.ts"
 import { rem } from "../../theme/units.ts"
-import { modalBase, radiusOf } from "../Modal/ModalBase.ts"
 import type { ModalBaseConfig, ModalBaseOptions, ModalBasePart, ModalBaseProps } from "../Modal/ModalBase.ts"
 import type { TransitionName } from "../Transition/Transition.ts"
 import { drawerVars } from "./Drawer.stylex.ts"
-import { optionalSize } from "../../styles/styleProps.ts"
+import { radiusValue, sizeValue } from "../../styles/styleProps.ts"
+import { mapDefined, setDefinedVars, stylesApi, withDefaults } from "../../styles/StylesApi.ts"
+import { modalBase } from "../Modal/ModalBase.ts"
 
 export { Message, Model, OutMessage, bodyId, close, init, open, titleId, update } from "../Modal/ModalBase.ts"
 export type { Result } from "../Modal/ModalBase.ts"
@@ -90,13 +90,17 @@ export const Drawer = (config: ModalBaseConfig & { readonly Drawer?: DrawerConfi
     const vertical = position === "top" || position === "bottom"
 
     return base(h, props, getStyles, {
-      root: [styles.root, sizeStyle(props.size), setDefinedVars([drawerVars.offset, optionalSize(props.offset)])],
+      root: [
+        styles.root,
+        sizeStyle(props.size),
+        setDefinedVars([drawerVars.offset, mapDefined(props.offset, sizeValue)])
+      ],
       inner: [styles.inner, positions[position]],
       content: [styles.content, vertical ? across.vertical : across.horizontal],
       header: [styles.header],
       attributes: [],
       transition: { transition: transitions[position], ...props.transitionProps },
-      radius: radiusOf(props.radius) ?? "0",
+      radius: mapDefined(props.radius, radiusValue) ?? "0",
       config: config.Drawer
     })
   }

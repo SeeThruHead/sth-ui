@@ -1,4 +1,4 @@
-import { everyPoint, size, spacing } from "../../styles/styleProps.ts"
+import { everyPoint, sizeValue, spacing } from "../../styles/styleProps.ts"
 import type { Breakpoint, Point, Responsive, StyleValue } from "../../styles/styleProps.ts"
 import { shellVars } from "./AppShell.stylex.ts"
 import { shellNames } from "./names.ts"
@@ -55,7 +55,7 @@ const at = <Value>(value: Responsive<Value>, point: Point): Value | undefined =>
 const sizeAt = (value: ShellSize, point: Point): string => {
   const found = at(value, point)
 
-  return found === undefined ? "0px" : size(found)
+  return found === undefined ? "0px" : sizeValue(found)
 }
 
 const absent: Side = {

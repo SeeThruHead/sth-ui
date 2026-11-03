@@ -3,7 +3,7 @@ import type { Html, HtmlBuilder } from "foldkit/html"
 import type { Child } from "../../content.ts"
 import { spacing } from "../../styles/styleProps.ts"
 import type { StyleValue } from "../../styles/styleProps.ts"
-import { setDefinedVars, stylesApi, withDefaults } from "../../styles/StylesApi.ts"
+import { mapDefined, setDefinedVars, stylesApi, withDefaults } from "../../styles/StylesApi.ts"
 import type { ComponentConfig, StylesApiProps } from "../../styles/StylesApi.ts"
 import { space } from "../../theme/tokens.stylex.ts"
 import { stackVars } from "./Stack.stylex.ts"
@@ -42,7 +42,7 @@ export const Stack =
         "root",
         styles.root,
         setDefinedVars(
-          [stackVars.gap, props.gap === undefined ? undefined : spacing(props.gap)],
+          [stackVars.gap, mapDefined(props.gap, spacing)],
           [stackVars.align, props.align],
           [stackVars.justify, props.justify]
         )

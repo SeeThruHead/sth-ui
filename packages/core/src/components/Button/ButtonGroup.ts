@@ -1,7 +1,6 @@
 import * as stylex from "@stylexjs/stylex"
 import type { Html, HtmlBuilder } from "foldkit/html"
 import type { Child } from "../../content.ts"
-import { setDefinedVars, stylesApi, withDefaults } from "../../styles/StylesApi.ts"
 import type { ComponentConfig, StylesApiProps } from "../../styles/StylesApi.ts"
 import { accentStyle } from "../../theme/accent.ts"
 import { customAccent } from "../../theme/customAccent.ts"
@@ -12,7 +11,8 @@ import { Button, groupPositionStyle, radiusStyle, sizes } from "./Button.ts"
 import type { ButtonConfig, ButtonProps, ButtonRadius, ButtonSize, GroupOrientation, GroupPosition } from "./Button.ts"
 import type { LoaderConfig } from "../Loader/Loader.ts"
 import { buttonVars } from "./Button.stylex.ts"
-import { optionalSize } from "../../styles/styleProps.ts"
+import { sizeValue } from "../../styles/styleProps.ts"
+import { mapDefined, setDefinedVars, stylesApi, withDefaults } from "../../styles/StylesApi.ts"
 
 export type ButtonGroupPart = "group"
 
@@ -152,7 +152,7 @@ export const ButtonGroup = (config: {
           "group",
           styles.group,
           orientation === "vertical" && styles.vertical,
-          setDefinedVars([buttonVars.groupBorderWidth, optionalSize(props.borderWidth)])
+          setDefinedVars([buttonVars.groupBorderWidth, mapDefined(props.borderWidth, sizeValue)])
         ),
         h.Role("group"),
         h.DataAttribute("orientation", orientation)

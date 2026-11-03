@@ -56,10 +56,7 @@ export const spacing = (value: StyleValue): string => {
   })
 }
 
-export const size = (value: StyleValue): string => (Predicate.isNumber(value) ? rem(value) : value)
-
-export const optionalSize = (value: StyleValue | undefined): string | undefined =>
-  value === undefined ? undefined : size(value)
+export const sizeValue = (value: StyleValue): string => (Predicate.isNumber(value) ? rem(value) : value)
 
 const fromScale = (scale: { readonly [key: string]: string }) => (value: StyleValue) =>
   Predicate.isNumber(value) ? rem(value) : Option.getOrElse(named(scale, value), () => value)
@@ -121,7 +118,7 @@ export const shadowValue = (value: string): string => Option.getOrElse(named(sha
 
 const resolvers: { readonly [Kind in StylePropKind]: (value: StyleValue) => string } = {
   spacing,
-  size,
+  size: sizeValue,
   radius: radiusValue,
   fontSize: (value) =>
     Predicate.isNumber(value)

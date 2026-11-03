@@ -10,7 +10,7 @@ import type { StyleProps } from "./styleProps.ts"
 
 export type { Inline, Sx } from "./inline.ts"
 
-export { setDefinedStyle, setDefinedVars, setStyle, setVars } from "./inline.ts"
+export { mapDefined, setDefinedStyle, setDefinedVars, setStyle, setVars } from "./inline.ts"
 
 export type PartStyle = StyleXStyles | Inline | ReadonlyArray<Sx>
 

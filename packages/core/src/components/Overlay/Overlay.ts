@@ -1,8 +1,8 @@
 import * as stylex from "@stylexjs/stylex"
 import type { Html, HtmlBuilder } from "foldkit/html"
 import type { Child } from "../../content.ts"
-import { radiusValue, size } from "../../styles/styleProps.ts"
-import { setDefinedStyle, stylesApi, withDefaults } from "../../styles/StylesApi.ts"
+import { radiusValue, sizeValue } from "../../styles/styleProps.ts"
+import { mapDefined, setDefinedStyle, stylesApi, withDefaults } from "../../styles/StylesApi.ts"
 import type { ComponentConfig, StylesApiProps } from "../../styles/StylesApi.ts"
 import { colorValue } from "../../theme/accent.ts"
 import { zIndex } from "../../theme/tokens.stylex.ts"
@@ -50,7 +50,7 @@ const tint = (color: string | undefined, opacity: number | undefined): string | 
 const blurOf = (blur: number | string | undefined): string | undefined => {
   if (blur === undefined || blur === 0) return undefined
 
-  return `blur(${size(blur)})`
+  return `blur(${sizeValue(blur)})`
 }
 
 export const Overlay =
@@ -71,8 +71,8 @@ export const Overlay =
             ["backgroundColor", props.gradient === undefined ? tint(props.color, props.backgroundOpacity) : undefined],
             ["backgroundImage", props.gradient],
             ["backdropFilter", filter],
-            ["borderRadius", props.radius === undefined ? undefined : radiusValue(props.radius)],
-            ["zIndex", props.zIndex === undefined ? undefined : String(props.zIndex)]
+            ["borderRadius", mapDefined(props.radius, radiusValue)],
+            ["zIndex", mapDefined(props.zIndex, String)]
           )
         ),
         ...(props.fixed === true ? [h.DataAttribute("fixed", "")] : []),

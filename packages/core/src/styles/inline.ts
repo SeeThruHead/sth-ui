@@ -1,5 +1,5 @@
 import type { CompiledStyles, StyleXStyles } from "@stylexjs/stylex"
-import { Predicate } from "effect"
+import { Option, Predicate } from "effect"
 
 export type Inline = { readonly _tag: "Inline"; readonly values: ReadonlyArray<readonly [string, string]> }
 
@@ -27,3 +27,6 @@ export const setDefinedVars = (...values: ReadonlyArray<readonly [token: string,
 export const setDefinedStyle = (
   ...values: ReadonlyArray<readonly [property: string, value: string | undefined]>
 ): Inline => setStyle(...values.filter((pair): pair is readonly [string, string] => pair[1] !== undefined))
+
+export const mapDefined = <Value, Mapped>(value: Value | undefined, f: (value: Value) => Mapped): Mapped | undefined =>
+  Option.getOrUndefined(Option.map(Option.fromUndefinedOr(value), f))

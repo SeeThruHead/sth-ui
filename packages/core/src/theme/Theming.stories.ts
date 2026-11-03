@@ -5,6 +5,7 @@ import { expect, userEvent, waitFor, within } from "storybook/test"
 import type { Message } from "../stories/harness.ts"
 import { story } from "../stories/harness.ts"
 import { present } from "../stories/dom.ts"
+import { sx } from "../styles/StylesApi.ts"
 import { accents } from "./accents.ts"
 import type { AccentName } from "./accents.ts"
 import { colors, font, radius } from "./tokens.stylex.ts"
@@ -28,12 +29,12 @@ const surface = stylex.create({
 const accentNames = Object.keys(accents).filter((name): name is AccentName => name in accents)
 
 const panel = (h: HtmlBuilder<Message>, label: string, children: ReadonlyArray<Html | string>): Html =>
-  h.section([h.AriaLabel(label), h.Class(stylex.props(surface.panel).className ?? "")], children)
+  h.section([h.AriaLabel(label), ...sx(h, surface.panel)], children)
 
 export const ColorSchemes: StoryObj = {
   render: story(({ h, ui }) =>
     h.div(
-      [h.Class(stylex.props(surface.row).className ?? "")],
+      [...sx(h, surface.row)],
       (["light", "dark", "auto"] as const).map((scheme) =>
         ui.ThemeProvider(h, {
           scope: "element",
@@ -59,7 +60,7 @@ export const ColorSchemes: StoryObj = {
 export const PrimaryColor: StoryObj = {
   render: story(({ h, ui }) =>
     h.div(
-      [h.Class(stylex.props(surface.row).className ?? "")],
+      [...sx(h, surface.row)],
       [
         ui.ThemeProvider(h, {
           scope: "element",
@@ -106,7 +107,7 @@ export const CustomTheme: StoryObj = {
 export const EveryAccent: StoryObj = {
   render: story(({ h, ui }) =>
     h.div(
-      [h.Class(stylex.props(surface.row).className ?? "")],
+      [...sx(h, surface.row)],
       accentNames.map((color) => ui.Button(h, { color, children: [color] }))
     )
   ),
@@ -123,7 +124,7 @@ export const EveryAccent: StoryObj = {
 export const Shades: StoryObj = {
   render: story(({ h, ui }) =>
     h.div(
-      [h.Class(stylex.props(surface.row).className ?? "")],
+      [...sx(h, surface.row)],
       [
         ui.Button(h, { color: "violet.2", children: ["violet.2"] }),
         ui.Button(h, { color: "violet.12", variant: "outline", children: ["Not a shade"] })

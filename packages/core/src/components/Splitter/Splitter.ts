@@ -7,7 +7,6 @@ import * as Subscription from "foldkit/subscription"
 import type { Child } from "../../content.ts"
 import { magnitude, resolvePanel, working } from "../../hooks/splitter.ts"
 import type { Frame, KeyMove, PaneSize } from "../../hooks/splitter.ts"
-import { setDefinedVars, setStyle, stylesApi, sx, withDefaults } from "../../styles/StylesApi.ts"
 import type { ComponentConfig, StylesApiProps, Sx } from "../../styles/StylesApi.ts"
 import { colorValue, isAccentName } from "../../theme/accent.ts"
 import { filledColors } from "../../theme/accents.ts"
@@ -16,7 +15,8 @@ import { accent, colors } from "../../theme/tokens.stylex.ts"
 import { frameOf, isDragging, Message, Orientation } from "./model.ts"
 import type { Container, Model } from "./model.ts"
 import { splitterVars } from "./Splitter.stylex.ts"
-import { optionalSize } from "../../styles/styleProps.ts"
+import { sizeValue } from "../../styles/styleProps.ts"
+import { mapDefined, setDefinedVars, setStyle, stylesApi, sx, withDefaults } from "../../styles/StylesApi.ts"
 
 export * from "./model.ts"
 
@@ -283,8 +283,8 @@ export const Splitter =
           styles.root,
           vertical && styles.vertical,
           setDefinedVars(
-            [splitterVars.lineSize, optionalSize(props.lineSize)],
-            [splitterVars.handleColor, props.handleColor === undefined ? undefined : handleColorOf(props.handleColor)]
+            [splitterVars.lineSize, mapDefined(props.lineSize, sizeValue)],
+            [splitterVars.handleColor, mapDefined(props.handleColor, handleColorOf)]
           )
         ),
         h.Id(model.id),

@@ -1,6 +1,5 @@
 import * as stylex from "@stylexjs/stylex"
 import type { Html, HtmlBuilder } from "foldkit/html"
-import { setDefinedVars, stylesApi, withDefaults } from "../../styles/StylesApi.ts"
 import type { ComponentConfig, StylesApiProps } from "../../styles/StylesApi.ts"
 import { buttonVars } from "../Button/Button.stylex.ts"
 import { ButtonGroupSection, positionOf } from "../Button/ButtonGroup.ts"
@@ -9,7 +8,8 @@ import type { ButtonConfig, GroupOrientation } from "../Button/Button.ts"
 import type { LoaderConfig } from "../Loader/Loader.ts"
 import { ActionIcon } from "./ActionIcon.ts"
 import type { ActionIconConfig, ActionIconProps } from "./ActionIcon.ts"
-import { optionalSize } from "../../styles/styleProps.ts"
+import { sizeValue } from "../../styles/styleProps.ts"
+import { mapDefined, setDefinedVars, stylesApi, withDefaults } from "../../styles/StylesApi.ts"
 
 export type ActionIconSectionSize = keyof typeof sectionSizes
 
@@ -89,7 +89,7 @@ export const ActionIconGroup = (config: {
           "group",
           styles.group,
           orientation === "vertical" && styles.vertical,
-          setDefinedVars([buttonVars.groupBorderWidth, optionalSize(props.borderWidth)])
+          setDefinedVars([buttonVars.groupBorderWidth, mapDefined(props.borderWidth, sizeValue)])
         ),
         h.Role("group"),
         h.DataAttribute("orientation", orientation)

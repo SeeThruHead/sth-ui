@@ -1,13 +1,13 @@
 import { Predicate } from "effect"
 import * as stylex from "@stylexjs/stylex"
 import type { Html, HtmlBuilder } from "foldkit/html"
-import { setDefinedVars, stylesApi, withDefaults } from "../../styles/StylesApi.ts"
 import type { ComponentConfig } from "../../styles/StylesApi.ts"
 import { rem } from "../../theme/units.ts"
 import { modalVars } from "./Modal.stylex.ts"
-import { modalBase, radiusOf } from "./ModalBase.ts"
 import type { ModalBaseConfig, ModalBaseOptions, ModalBasePart, ModalBaseProps } from "./ModalBase.ts"
-import { optionalSize } from "../../styles/styleProps.ts"
+import { radiusValue, sizeValue } from "../../styles/styleProps.ts"
+import { mapDefined, setDefinedVars, stylesApi, withDefaults } from "../../styles/StylesApi.ts"
+import { modalBase } from "./ModalBase.ts"
 
 export { Message, Model, OutMessage, bodyId, close, init, open, titleId, update } from "./ModalBase.ts"
 export type { Result } from "./ModalBase.ts"
@@ -81,8 +81,8 @@ export const Modal = (config: ModalBaseConfig & { readonly Modal?: ModalConfig }
         styles.root,
         sizeStyle(props.size),
         setDefinedVars(
-          [modalVars.xOffset, optionalSize(props.xOffset)],
-          [modalVars.yOffset, optionalSize(props.yOffset)]
+          [modalVars.xOffset, mapDefined(props.xOffset, sizeValue)],
+          [modalVars.yOffset, mapDefined(props.yOffset, sizeValue)]
         )
       ],
       inner: [styles.inner, centered && styles.centered, full && styles.innerFull],
@@ -93,7 +93,7 @@ export const Modal = (config: ModalBaseConfig & { readonly Modal?: ModalConfig }
         ...(full ? [h.DataAttribute("full-screen", "")] : [])
       ],
       transition: { duration: 200, transition: "fade-down", ...props.transitionProps },
-      radius: full ? "0" : radiusOf(props.radius),
+      radius: full ? "0" : mapDefined(props.radius, radiusValue),
       config: config.Modal
     })
   }
