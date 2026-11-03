@@ -46,7 +46,7 @@ const lineHeightScale = sizeScale(lineHeight)
 const named = (scale: { readonly [key: string]: string }, value: string): Option.Option<string> =>
   Option.fromNullishOr(Object.hasOwn(scale, value) ? scale[value] : undefined)
 
-const spacing = (value: StyleValue): string => {
+export const spacing = (value: StyleValue): string => {
   if (Predicate.isNumber(value)) return rem(value)
   const negative = value.startsWith("-")
 

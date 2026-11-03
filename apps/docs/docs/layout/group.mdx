@@ -1,14 +1,40 @@
 ---
 title: Group
-generated: true
 ---
 
+import { Example } from "@site/src/components/Example"
+import { Props } from "@site/src/components/Props"
 import { Status } from "@site/src/components/Status"
 
 # Group
 
-Compose elements and components in a horizontal flex container.
+Lay things out in a row with even gaps.
 
-<Status status="planned" ticket="su-cj56" />
+<Status status="built" ticket="su-cj56" />
 
-Not implemented yet. This page fills in with live examples, props and theming once the component is built.
+<Example story="layout-group--usage" caption="A row of buttons" />
+
+## Gap, justify and align
+
+`gap` takes a theme size or pixels (default `md`). `justify` and `align` take any `justify-content` and
+`align-items` value (defaults `flex-start` and `center`).
+
+<Example story="layout-group--positions" caption="Space between, and flex end" />
+
+## Wrap
+
+Items wrap by default; `wrap="nowrap"` keeps them on one line.
+
+<Example story="layout-group--no-wrap" caption="No wrap in a 260px box" />
+
+## Grow
+
+`grow` makes every item take an equal share of the row. By default each share is capped so a long item cannot
+push the others narrower; `preventGrowOverflow={false}` lifts the cap. Mantine styles the children directly;
+StyleX styles only an element's own classes, so here each child sits in a cell Group adds when `grow` is on.
+
+<Example story="layout-group--grow" caption="Grow, capped and free" />
+
+## Props
+
+<Props file="components/Group/Group.ts" />
