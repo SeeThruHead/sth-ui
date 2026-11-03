@@ -16,6 +16,8 @@ import { Button } from "./components/Button/Button.ts"
 import type { ButtonConfig } from "./components/Button/Button.ts"
 import { ButtonGroup, ButtonGroupSection } from "./components/Button/ButtonGroup.ts"
 import type { ButtonGroupConfig, ButtonGroupSectionConfig } from "./components/Button/ButtonGroup.ts"
+import { Card } from "./components/Card/Card.ts"
+import type { CardConfig } from "./components/Card/Card.ts"
 import { Center } from "./components/Center/Center.ts"
 import type { CenterConfig } from "./components/Center/Center.ts"
 import { CloseButton } from "./components/CloseButton/CloseButton.ts"
@@ -77,6 +79,7 @@ export type Components = {
   readonly Button?: ButtonConfig
   readonly ButtonGroup?: ButtonGroupConfig
   readonly ButtonGroupSection?: ButtonGroupSectionConfig
+  readonly Card?: CardConfig
   readonly Center?: CenterConfig
   readonly CloseButton?: CloseButtonConfig
   readonly Container?: ContainerConfig
@@ -122,6 +125,7 @@ export const createUi = (config: UiConfig = {}) => {
     Button: Button(components),
     ButtonGroup: ButtonGroup(components),
     ButtonGroupSection: ButtonGroupSection(components),
+    Card: Card(components),
     Center: Center(components),
     CloseButton: CloseButton(components),
     Container: Container(components),
