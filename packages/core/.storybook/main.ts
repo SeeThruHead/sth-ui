@@ -4,7 +4,8 @@ const config: StorybookConfig = {
   framework: "@storybook/html-vite",
   stories: ["../src/**/*.stories.ts"],
   addons: [],
-  core: { disableTelemetry: true },
+  core: { disableTelemetry: true, disableWhatsNewNotifications: true },
+  features: { sidebarOnboardingChecklist: false, menuOnboardingChecklist: false },
   viteFinal: (vite) => ({
     ...vite,
     optimizeDeps: {

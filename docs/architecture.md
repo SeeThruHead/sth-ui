@@ -73,3 +73,13 @@ Popover, Select...) builds on `@foldkit/ui`'s accessible primitive and exposes i
 
 Stories that depend on width set Storybook's viewport global (`globals: { viewport: { value: "phone" } }`);
 the Storybook Vitest addon resizes the page to it, which Vitest's own viewport option does not do here.
+
+## Building with StyleX
+
+- A production build appends StyleX's CSS to a CSS file the app already ships. An app (and Storybook's preview)
+  must import at least one stylesheet of its own, or the build writes `stylex.css` and nothing links it, and every
+  component renders unstyled. Storybook's is `.storybook/preview.css`.
+- In development the StyleX plugin collects CSS on the first request; if that request arrives before every
+  module holding `defineVars` has been transformed, Lightning CSS fails with "Invalid empty selector". Vite warms
+  up `src/**/*.ts` at start (`server.warmup` in `vite.config.ts`) so the first page sees every rule.
+- `browserslist` (root `package.json`) targets current browsers so Lightning CSS keeps `light-dark()` native.

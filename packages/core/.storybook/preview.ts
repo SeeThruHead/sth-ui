@@ -1,7 +1,9 @@
 import type { Preview } from "@storybook/html-vite"
+import "./preview.css"
 
 const preview: Preview = {
   parameters: {
+    options: { storySort: { order: ["Introduction", "Theming", "Layout", "Buttons", "Feedback"] } },
     layout: "padded",
     viewport: {
       options: {
