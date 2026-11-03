@@ -19,6 +19,7 @@ const config: StorybookConfig = {
         "foldkit/message",
         "foldkit/command",
         "@foldkit/ui/anchor",
+        "@foldkit/ui/animation",
         "foldkit/mount",
         "foldkit/schema",
         "foldkit/subscription",

@@ -1,5 +1,6 @@
 import { Option, Schema } from "effect"
 import { Runtime } from "foldkit"
+import type * as Command from "foldkit/command"
 import type { Html, HtmlBuilder } from "foldkit/html"
 import { defineMessageUnion } from "foldkit/message"
 import type { Subscriptions } from "foldkit/subscription"
@@ -38,7 +39,10 @@ const replaced = "sth-story-replaced"
 export type StoryApp<AppModel, AppMessage extends { readonly _tag: string }> = {
   readonly Model: Schema.Codec<AppModel>
   readonly init: () => AppModel
-  readonly update: (model: AppModel, message: AppMessage) => { readonly model: AppModel }
+  readonly update: (
+    model: AppModel,
+    message: AppMessage
+  ) => { readonly model: AppModel; readonly commands?: ReadonlyArray<Command.Command<AppMessage>> }
   readonly subscriptions?: Subscriptions<AppModel, AppMessage>
   readonly view: (model: AppModel, h: HtmlBuilder<AppMessage>, ui: Ui) => ReadonlyArray<Html>
 }

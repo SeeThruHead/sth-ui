@@ -38,6 +38,7 @@ import { Stack } from "./components/Stack/Stack.ts"
 import type { StackConfig } from "./components/Stack/Stack.ts"
 import { Text } from "./components/Text/Text.ts"
 import type { TextConfig } from "./components/Text/Text.ts"
+import { Transition } from "./components/Transition/Transition.ts"
 import { Title } from "./components/Title/Title.ts"
 import type { TitleConfig } from "./components/Title/Title.ts"
 import { ThemeProvider } from "./components/ThemeProvider/ThemeProvider.ts"
@@ -80,6 +81,7 @@ export const createUi = (config: UiConfig = {}) => {
 
   return {
     ThemeProvider,
+    Transition,
     Anchor: Anchor(components),
     AppShell: AppShell(components),
     AspectRatio: AspectRatio(components),
