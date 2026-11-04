@@ -139,6 +139,7 @@ export const Completing: StoryObj = {
     await waitFor(() => expect(at(masked, 2)).toHaveValue("9"))
     await userEvent.click(at(canvas.getByRole("group", { name: "Wrong" }), 0))
     await userEvent.keyboard("{ArrowLeft}")
+    await rendered()
     await userEvent.click(at(canvas.getByRole("group", { name: "Wrong" }), 3))
     await userEvent.keyboard("{Backspace}")
     await waitFor(() => expect(valueOf(canvas.getByRole("group", { name: "Wrong" }))).toBe("987"))

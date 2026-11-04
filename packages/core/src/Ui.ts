@@ -81,6 +81,8 @@ import { Combobox } from "./components/Combobox/Combobox.ts"
 import type { ComboboxConfig } from "./components/Combobox/Combobox.ts"
 import type { ChipConfig } from "./components/Chip/Chip.ts"
 import { ChipGroup } from "./components/Chip/ChipGroup.ts"
+import { Pill, PillGroup } from "./components/Pill/Pill.ts"
+import type { PillConfig, PillGroupConfig } from "./components/Pill/Pill.ts"
 import { PinInput } from "./components/PinInput/PinInput.ts"
 import type { PinInputConfig } from "./components/PinInput/PinInput.ts"
 import { Radio } from "./components/Radio/Radio.ts"
@@ -182,6 +184,8 @@ export type Components = {
   readonly Radio?: RadioConfig
   readonly Rating?: RatingConfig
   readonly Select?: SelectConfig
+  readonly Pill?: PillConfig
+  readonly PillGroup?: PillGroupConfig
   readonly PinInput?: PinInputConfig
   readonly Chip?: ChipConfig
   readonly Combobox?: ComboboxConfig
@@ -264,6 +268,8 @@ export const createUi = (config: UiConfig = {}) => {
     Radio: Radio(components),
     Rating: Rating(components),
     Select: Select(components),
+    Pill: Pill(components),
+    PillGroup: PillGroup(components),
     PinInput: PinInput(components),
     Chip: Chip(components),
     Combobox: Combobox(components),

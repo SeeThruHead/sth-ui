@@ -46,7 +46,7 @@ export type InputProps<M> = InputOptions &
   StyleProps &
   StylesApiProps<InputPart> &
   Partial<InputWiring> & {
-    readonly component?: "input" | "textarea" | "select" | "button"
+    readonly component?: "input" | "textarea" | "select" | "button" | "div"
     readonly type?: string
     readonly name?: string
     readonly value?: string
@@ -328,7 +328,8 @@ export const Input = (config: { readonly Input?: InputConfig; readonly Loader?: 
       input: () => h.input(fieldAttributes),
       textarea: () => h.textarea(fieldAttributes.filter(isTextareaAttribute)),
       select: () => h.select(fieldAttributes, children),
-      button: () => h.button(fieldAttributes, children)
+      button: () => h.button(fieldAttributes, children),
+      div: () => h.div(fieldAttributes, children)
     }
     const field = fields[component]()
 
