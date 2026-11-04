@@ -126,6 +126,8 @@ import type { RatingConfig } from "./components/Rating/Rating.ts"
 import type { RadioConfig } from "./components/Radio/Radio.ts"
 import { RadioGroup } from "./components/Radio/RadioGroup.ts"
 import type { RadioGroupConfig } from "./components/Radio/RadioGroup.ts"
+import { ScrollArea, ScrollAreaAutosize } from "./components/ScrollArea/ScrollArea.ts"
+import type { ScrollAreaConfig } from "./components/ScrollArea/ScrollArea.ts"
 import { SegmentedControl } from "./components/SegmentedControl/SegmentedControl.ts"
 import type { SegmentedControlConfig } from "./components/SegmentedControl/SegmentedControl.ts"
 import { Slider } from "./components/Slider/Slider.ts"
@@ -229,6 +231,7 @@ export type Components = {
   readonly CheckboxGroup?: CheckboxGroupConfig
   readonly Switch?: SwitchConfig
   readonly Slider?: SliderConfig
+  readonly ScrollArea?: ScrollAreaConfig
   readonly SegmentedControl?: SegmentedControlConfig
   readonly Progress?: ProgressConfig
   readonly Radio?: RadioConfig
@@ -332,6 +335,8 @@ export const createUi = (config: UiConfig = {}) => {
     CheckboxGroup: CheckboxGroup(components),
     Switch: Switch(components),
     Slider: Slider(components),
+    ScrollArea: ScrollArea(components),
+    ScrollAreaAutosize: ScrollAreaAutosize(components),
     SegmentedControl: SegmentedControl(components),
     Progress: Progress(components),
     ProgressRoot: ProgressRoot(components),

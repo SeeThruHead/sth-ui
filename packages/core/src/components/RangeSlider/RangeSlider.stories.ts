@@ -46,13 +46,22 @@ const press = async (target: HTMLElement, track: HTMLElement, fraction: number) 
     { keys: "[/MouseLeft]", target, coords: atFraction(track, fraction) }
   ])
 
-const drag = async (thumb: HTMLElement, track: HTMLElement, from: number, to: number) =>
-  userEvent.pointer([
-    { keys: "[MouseLeft>]", target: thumb, coords: atFraction(track, from) },
+const settle = async () => {
+  const start = performance.now()
+  await waitFor(() => expect(performance.now() - start).toBeGreaterThan(150))
+}
+
+const drag = async (thumb: HTMLElement, track: HTMLElement, from: number, to: number) => {
+  const user = userEvent.setup()
+  await user.pointer({ keys: "[MouseLeft>]", target: thumb, coords: atFraction(track, from) })
+  await settle()
+  await expect(thumb).toHaveAttribute("data-dragging")
+  await user.pointer([
     { target: thumb, coords: atFraction(track, (from + to) / 2) },
     { target: thumb, coords: atFraction(track, to) },
     { keys: "[/MouseLeft]", target: thumb, coords: atFraction(track, to) }
   ])
+}
 
 const values = (sliders: ReadonlyArray<HTMLElement>) => sliders.map((slider) => slider.getAttribute("aria-valuenow"))
 

@@ -22,7 +22,7 @@ export default defineConfig({
     coverage: {
       enabled: true,
       provider: "istanbul",
-      include: ["src/components/**", "src/styles/**", "src/theme/**", "src/Ui.ts"],
+      include: ["src/components/**", "src/styles/**", "src/theme/**", "src/hooks/drag.ts", "src/Ui.ts"],
       exclude: [
         "**/*.stories.ts",
         "**/demos/**",

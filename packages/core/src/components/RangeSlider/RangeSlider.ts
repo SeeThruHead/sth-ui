@@ -17,7 +17,7 @@ import { rem } from "../../theme/units.ts"
 import { sliderLook } from "../Slider/Slider.ts"
 import type { SliderPart } from "../Slider/Slider.ts"
 import { sliderVars } from "../Slider/Slider.stylex.ts"
-import { draggingDocument } from "./drag.ts"
+import { documentDrag } from "../../hooks/drag.ts"
 import { Message, positionOf, thumbId, update as updateModel } from "./model.ts"
 import type { Model, OutMessage, RangeContext, RangeRules, RangeValue } from "./model.ts"
 import { rangeVars } from "./RangeSlider.stylex.ts"
@@ -59,7 +59,7 @@ export const subscriptions = Subscription.make<Model, Message>()((entry) => ({
       modelToDependencies: (model) => ({ active: Option.isSome(model.drag) }),
       dependenciesToStream: ({ active }) =>
         Stream.when(
-          draggingDocument,
+          documentDrag<Message>((x, y) => Message.MovedPointer({ x, y }), Message.ReleasedPointer()),
           Effect.sync(() => active)
         )
     }
