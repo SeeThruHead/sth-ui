@@ -72,6 +72,9 @@ import type { CheckboxConfig } from "./components/Checkbox/Checkbox.ts"
 import { CheckboxGroup } from "./components/Checkbox/CheckboxGroup.ts"
 import type { CheckboxGroupConfig } from "./components/Checkbox/CheckboxGroup.ts"
 import { Menu } from "./components/Menu/Menu.ts"
+import { Chip } from "./components/Chip/Chip.ts"
+import type { ChipConfig } from "./components/Chip/Chip.ts"
+import { ChipGroup } from "./components/Chip/ChipGroup.ts"
 import { Radio } from "./components/Radio/Radio.ts"
 import type { RadioConfig } from "./components/Radio/Radio.ts"
 import { RadioGroup } from "./components/Radio/RadioGroup.ts"
@@ -157,6 +160,7 @@ export type Components = {
   readonly CheckboxGroup?: CheckboxGroupConfig
   readonly Switch?: SwitchConfig
   readonly Radio?: RadioConfig
+  readonly Chip?: ChipConfig
   readonly RadioGroup?: RadioGroupConfig
   readonly SwitchGroup?: SwitchGroupConfig
   readonly Portal?: PortalConfig
@@ -230,6 +234,8 @@ export const createUi = (config: UiConfig = {}) => {
     CheckboxGroup: CheckboxGroup(components),
     Switch: Switch(components),
     Radio: Radio(components),
+    Chip: Chip(components),
+    ChipGroup: ChipGroup(components),
     RadioGroup: RadioGroup(components),
     SwitchGroup: SwitchGroup(components),
     Portal: Portal(components),
