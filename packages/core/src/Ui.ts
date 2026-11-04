@@ -106,6 +106,8 @@ import { PillsInput } from "./components/PillsInput/PillsInput.ts"
 import type { PillsInputConfig } from "./components/PillsInput/PillsInput.ts"
 import { PinInput } from "./components/PinInput/PinInput.ts"
 import type { PinInputConfig } from "./components/PinInput/PinInput.ts"
+import { Progress, ProgressRoot } from "./components/Progress/Progress.ts"
+import type { ProgressConfig } from "./components/Progress/Progress.ts"
 import { Radio } from "./components/Radio/Radio.ts"
 import { Rating } from "./components/Rating/Rating.ts"
 import { RingProgress } from "./components/RingProgress/RingProgress.ts"
@@ -220,6 +222,7 @@ export type Components = {
   readonly Switch?: SwitchConfig
   readonly Slider?: SliderConfig
   readonly SegmentedControl?: SegmentedControlConfig
+  readonly Progress?: ProgressConfig
   readonly Radio?: RadioConfig
   readonly Rating?: RatingConfig
   readonly TagsInput?: TagsInputConfig
@@ -319,6 +322,8 @@ export const createUi = (config: UiConfig = {}) => {
     Switch: Switch(components),
     Slider: Slider(components),
     SegmentedControl: SegmentedControl(components),
+    Progress: Progress(components),
+    ProgressRoot: ProgressRoot(components),
     Radio: Radio(components),
     Rating: Rating(components),
     TagsInput: TagsInput(components),
