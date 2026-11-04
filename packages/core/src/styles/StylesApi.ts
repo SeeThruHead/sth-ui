@@ -1,5 +1,5 @@
 import type { StyleXStyles } from "@stylexjs/stylex"
-import type { Attribute, HtmlBuilder } from "foldkit/html"
+import type { Attribute, ChildAttribute, HtmlBuilder } from "foldkit/html"
 import { isCompiled, isInline } from "./inline.ts"
 import type { Inline } from "./inline.ts"
 import { shared } from "./shared.ts"
@@ -9,6 +9,8 @@ import { styleProps } from "./styleProps.ts"
 import type { StyleProps } from "./styleProps.ts"
 
 export type { Inline, Sx } from "./inline.ts"
+
+export type ElementAttribute<M> = Attribute<M> | ChildAttribute
 
 export { mapDefined, setDefinedStyle, setDefinedVars, setStyle, setVars } from "./inline.ts"
 
@@ -25,6 +27,7 @@ export type StylesApiProps<Part extends string> = StyleProps & {
   readonly styles?: PartStyles<Part>
   readonly unstyled?: boolean
   readonly attributes?: PartAttributes<Part>
+  readonly bind?: ReadonlyArray<ChildAttribute>
   readonly id?: string
 }
 
@@ -36,7 +39,7 @@ export type ComponentConfig<Options, Part extends string> = {
 export type GetStyles<M, Part extends string> = (
   part: Part,
   ...styles: ReadonlyArray<Sx>
-) => ReadonlyArray<Attribute<M>>
+) => ReadonlyArray<ElementAttribute<M>>
 
 const isList = (style: PartStyle | undefined): style is ReadonlyArray<Sx> => Array.isArray(style)
 
@@ -76,6 +79,7 @@ export const stylesApi =
     const extra = Object.entries(props.attributes?.[part] ?? {}).map(([name, value]) => h.Attribute(name, value))
 
     return [
+      ...(part === root ? (props.bind ?? []) : []),
       ...sx(
         h,
         ...own,

@@ -63,6 +63,8 @@ import { Overlay } from "./components/Overlay/Overlay.ts"
 import type { OverlayConfig } from "./components/Overlay/Overlay.ts"
 import { Paper } from "./components/Paper/Paper.ts"
 import type { PaperConfig } from "./components/Paper/Paper.ts"
+import { Popover } from "./components/Popover/Popover.ts"
+import type { PopoverConfig } from "./components/Popover/Popover.ts"
 import { Portal } from "./components/Portal/Portal.ts"
 import type { PortalConfig } from "./components/Portal/Portal.ts"
 import { SimpleGrid } from "./components/SimpleGrid/SimpleGrid.ts"
@@ -128,6 +130,7 @@ export type Components = {
   readonly NavLink?: NavLinkConfig
   readonly Overlay?: OverlayConfig
   readonly Paper?: PaperConfig
+  readonly Popover?: PopoverConfig
   readonly Portal?: PortalConfig
   readonly SimpleGrid?: SimpleGridConfig
   readonly Skeleton?: SkeletonConfig
@@ -190,6 +193,7 @@ export const createUi = (config: UiConfig = {}) => {
     NavLink: NavLink(components),
     Overlay: Overlay(components),
     Paper: Paper(components),
+    Popover: Popover(components),
     Portal: Portal(components),
     SimpleGrid: SimpleGrid(components),
     Skeleton: Skeleton(components),

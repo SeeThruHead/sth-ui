@@ -1,11 +1,11 @@
 import * as stylex from "@stylexjs/stylex"
 import { Option, Predicate } from "effect"
-import type { Attribute, Html, HtmlBuilder, TextareaAttribute } from "foldkit/html"
+import type { ChildAttribute, Html, HtmlBuilder, TextareaAttribute } from "foldkit/html"
 import type { Child } from "../../content.ts"
 import { radiusValue, styleProps } from "../../styles/styleProps.ts"
 import type { StyleProps, StyleValue } from "../../styles/styleProps.ts"
 import { forwardPart, mapDefined, setDefinedVars, stylesApi, withDefaults } from "../../styles/StylesApi.ts"
-import type { ComponentConfig, StylesApiProps } from "../../styles/StylesApi.ts"
+import type { ComponentConfig, ElementAttribute, StylesApiProps } from "../../styles/StylesApi.ts"
 import { palette } from "../../theme/palette.stylex.ts"
 import { accent, colors, font, fontSize, lineHeight, radius, space } from "../../theme/tokens.stylex.ts"
 import { rem } from "../../theme/units.ts"
@@ -205,8 +205,8 @@ const styles = stylex.create({
   clear: { pointerEvents: "all", backgroundColor: inputVars.bg }
 })
 
-const isTextareaAttribute = <M>(attribute: Attribute<M>): attribute is TextareaAttribute<M> =>
-  attribute._tag !== "InnerHTML"
+const isTextareaAttribute = <M>(attribute: ElementAttribute<M>): attribute is TextareaAttribute<M> | ChildAttribute =>
+  !Predicate.isTagged(attribute, "InnerHTML")
 
 export const isShown = (value: boolean | Child | undefined): boolean => value !== undefined && value !== false
 
@@ -216,7 +216,7 @@ const lengthOf = (value: StyleValue): string => (Predicate.isNumber(value) ? rem
 
 const sectionView = <M>(
   h: HtmlBuilder<M>,
-  attributes: ReadonlyArray<Attribute<M>>,
+  attributes: ReadonlyArray<ElementAttribute<M>>,
   position: "left" | "right",
   content: Option.Option<Child>
 ): ReadonlyArray<Html> =>
@@ -248,7 +248,7 @@ export const Input = (config: { readonly Input?: InputConfig; readonly Loader?: 
     const right = loadingRight ? Option.some<Child>(spinner("right")) : Option.fromNullishOr(props.rightSection)
     const withAria = props.withAria !== false
     const component = props.component ?? "input"
-    const fieldAttributes: ReadonlyArray<Attribute<M>> = [
+    const fieldAttributes: ReadonlyArray<ElementAttribute<M>> = [
       ...getStyles(
         "input",
         styles.input,

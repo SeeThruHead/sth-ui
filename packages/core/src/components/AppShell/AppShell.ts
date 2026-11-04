@@ -1,9 +1,9 @@
 import * as stylex from "@stylexjs/stylex"
 import { Predicate } from "effect"
-import type { Attribute, Html, HtmlBuilder } from "foldkit/html"
+import type { Html, HtmlBuilder } from "foldkit/html"
 import type { Child } from "../../content.ts"
 import { setStyle, setVars, stylesApi, withDefaults } from "../../styles/StylesApi.ts"
-import type { ComponentConfig, StylesApiProps, Sx } from "../../styles/StylesApi.ts"
+import type { ComponentConfig, ElementAttribute, StylesApiProps, Sx } from "../../styles/StylesApi.ts"
 import { styleProps } from "../../styles/styleProps.ts"
 import type { Responsive, StyleProps, StyleValue } from "../../styles/styleProps.ts"
 import { palette } from "../../theme/palette.stylex.ts"
@@ -252,7 +252,7 @@ export const AppShell =
     const view = (shellSlot: AppShellSlot): ReadonlyArray<Html> => {
       if (disabled && shellSlot.part !== "main") return []
       const bordered = shellSlot.part !== "main" && (shellSlot.withBorder ?? props.withBorder ?? true)
-      const attributes: ReadonlyArray<Attribute<M>> = [
+      const attributes: ReadonlyArray<ElementAttribute<M>> = [
         ...getStyles(
           shellSlot.part,
           ...partStyles(shellSlot.part, frame, props, bordered),

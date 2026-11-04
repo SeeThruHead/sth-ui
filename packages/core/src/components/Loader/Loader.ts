@@ -1,9 +1,9 @@
 import { Predicate } from "effect"
 import * as stylex from "@stylexjs/stylex"
-import type { Attribute, Html, HtmlBuilder } from "foldkit/html"
+import type { Html, HtmlBuilder } from "foldkit/html"
 import type { Child } from "../../content.ts"
 import { setVars, stylesApi, sx, withDefaults } from "../../styles/StylesApi.ts"
-import type { ComponentConfig, StylesApiProps, Sx } from "../../styles/StylesApi.ts"
+import type { ComponentConfig, ElementAttribute, StylesApiProps, Sx } from "../../styles/StylesApi.ts"
 import { accentStyle } from "../../theme/accent.ts"
 import { accent } from "../../theme/tokens.stylex.ts"
 import { rem } from "../../theme/units.ts"
@@ -13,7 +13,7 @@ export type LoaderPart = "root"
 
 export type LoaderType = "oval" | "bars" | "dots" | (string & {})
 
-export type LoaderView = <M>(h: HtmlBuilder<M>, root: (shape: Sx) => ReadonlyArray<Attribute<M>>) => Html
+export type LoaderView = <M>(h: HtmlBuilder<M>, root: (shape: Sx) => ReadonlyArray<ElementAttribute<M>>) => Html
 
 export type LoadersRecord = { readonly [type: string]: LoaderView }
 
@@ -151,7 +151,7 @@ export const Loader =
     const getStyles = stylesApi(h, props, config.Loader, "root")
     const color = accentStyle(props.color, (value) => setVars([loaderVars.color, value]))
     const status = [h.Role("status"), h.AriaLabel(props.label ?? "Loading")]
-    const root = (shape: Sx): ReadonlyArray<Attribute<M>> => [
+    const root = (shape: Sx): ReadonlyArray<ElementAttribute<M>> => [
       ...getStyles("root", styles.base, ...color, sizeStyle(props.size), shape),
       ...status
     ]
