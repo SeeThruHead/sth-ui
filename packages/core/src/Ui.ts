@@ -16,6 +16,8 @@ import { Avatar, AvatarGroup } from "./components/Avatar/Avatar.ts"
 import type { AvatarConfig, AvatarGroupConfig } from "./components/Avatar/Avatar.ts"
 import { Badge } from "./components/Badge/Badge.ts"
 import type { BadgeConfig } from "./components/Badge/Badge.ts"
+import { Blockquote } from "./components/Blockquote/Blockquote.ts"
+import type { BlockquoteConfig } from "./components/Blockquote/Blockquote.ts"
 import { Box } from "./components/Box/Box.ts"
 import type { BoxConfig } from "./components/Box/Box.ts"
 import { Burger } from "./components/Burger/Burger.ts"
@@ -162,6 +164,7 @@ export type Components = {
   readonly Avatar?: AvatarConfig
   readonly AvatarGroup?: AvatarGroupConfig
   readonly Badge?: BadgeConfig
+  readonly Blockquote?: BlockquoteConfig
   readonly Box?: BoxConfig
   readonly Burger?: BurgerConfig
   readonly Button?: ButtonConfig
@@ -255,6 +258,7 @@ export const createUi = (config: UiConfig = {}) => {
     Avatar: Avatar(components),
     AvatarGroup: AvatarGroup(components),
     Badge: Badge(components),
+    Blockquote: Blockquote(components),
     Box: Box(components),
     Burger: Burger(components),
     Button: Button(components),

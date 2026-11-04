@@ -1,10 +1,25 @@
 ---
 title: Blockquote
 description: "Blockquote with optional cite."
-status: planned
+status: built
 ticket: su-59zs
+files:
+  - components/Blockquote/Blockquote.ts
 hide_title: true
-generated: true
 ---
 
-Not implemented yet. This page fills in with live examples, props and theming once the component is built.
+import { Example } from "@site/src/components/Example"
+
+## Usage
+
+Blockquote sets off a quote with a coloured border and a faint tint of the same `color` (the primary colour by
+default). `icon` sits in a circle on the top corner (`iconSize`, 48 by default), `cite` names the source under the
+quote, and `radius` rounds the end corners.
+
+<Example height={220} story="typography-blockquote--usage" caption="A blue quote with an icon and a cite" />
+
+## Text wrap
+
+`textWrap` sets how the text wraps; `balance` evens out the line lengths.
+
+<Example height={480} story="typography-blockquote--text-wrap" caption="wrap, then balance" />
