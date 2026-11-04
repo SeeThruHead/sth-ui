@@ -1,0 +1,202 @@
+import type { Meta, StoryObj } from "@storybook/html-vite"
+import { expect, userEvent, waitFor, within } from "storybook/test"
+import { present } from "../../stories/dom.ts"
+import { demoApp } from "../../stories/harness.ts"
+import * as DisabledDemo from "./demos/disabled.ts"
+import * as OptionsDemo from "./demos/options.ts"
+import * as PositionDemo from "./demos/position.ts"
+import * as UsageDemo from "./demos/usage.ts"
+
+const meta: Meta = { title: "Overlays/Menu" }
+
+export default meta
+
+const css = (element: Element | null | undefined) => getComputedStyle(present(element))
+
+const box = (element: Element | null | undefined) => present(element).getBoundingClientRect()
+
+const body = within(document.body)
+
+const settled = { timeout: 3000 }
+
+const openMenu = async (button: HTMLElement) => {
+  await userEvent.click(button)
+  const menu = await body.findByRole("menu", {}, settled)
+  await waitFor(() => expect(css(menu).opacity).toBe("1"), settled)
+
+  return menu
+}
+
+export const Usage: StoryObj = {
+  render: demoApp(UsageDemo, { centered: "spacious" }),
+  play: async ({ canvasElement }) => {
+    const button = await within(canvasElement).findByRole("button", { name: "Toggle menu" })
+    await expect(button).toHaveAttribute("aria-haspopup", "menu")
+    await expect(button).toHaveAttribute("aria-expanded", "false")
+    await expect(css(button).backgroundColor).toBe("rgb(34, 139, 230)")
+    await expect(body.queryByRole("menu")).toBeNull()
+  }
+}
+
+export const Opening: StoryObj = {
+  render: demoApp(UsageDemo, { centered: "spacious" }),
+  play: async ({ canvasElement }) => {
+    const button = await within(canvasElement).findByRole("button", { name: "Toggle menu" })
+    const menu = await openMenu(button)
+    const items = within(menu).getAllByRole("menuitem")
+    await expect(items.map((item) => item.textContent)).toEqual([
+      "Settings",
+      "Messages",
+      "Gallery",
+      "Search⌘K",
+      "Transfer my data",
+      "Delete my account"
+    ])
+    await expect(within(menu).getByRole("group", { name: "Application" })).toBeVisible()
+    await expect(within(menu).getByRole("group", { name: "Danger zone" })).toBeVisible()
+    await expect(within(menu).getAllByRole("separator")).toHaveLength(1)
+    await expect(box(menu).width).toBe(200)
+    await expect(Math.round(box(menu).top - box(button).bottom)).toBe(8)
+    await expect(css(within(menu).getByText("Delete my account")).color).toBe("rgb(250, 82, 82)")
+    await expect(css(within(menu).getByText("Application")).fontSize).toBe("12px")
+    await expect(button).toHaveAttribute("aria-expanded", "true")
+  }
+}
+
+export const Selecting: StoryObj = {
+  render: demoApp(UsageDemo, { centered: "spacious" }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const button = await canvas.findByRole("button", { name: "Toggle menu" })
+    const menu = await openMenu(button)
+    await userEvent.click(within(menu).getByRole("menuitem", { name: "Gallery" }))
+    await waitFor(() => expect(body.queryByRole("menu")).toBeNull(), settled)
+    await expect(canvas.getByText("Chose gallery")).toBeVisible()
+    await waitFor(() => expect(button).toHaveFocus())
+  }
+}
+
+export const Keyboard: StoryObj = {
+  render: demoApp(UsageDemo, { centered: "spacious" }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const button = await canvas.findByRole("button", { name: "Toggle menu" })
+    await userEvent.tab()
+    await expect(button).toHaveFocus()
+    await userEvent.keyboard("{ArrowDown}")
+    const menu = await body.findByRole("menu", {}, settled)
+    await waitFor(() => expect(menu).toHaveFocus())
+    const settings = within(menu).getByRole("menuitem", { name: "Settings" })
+    await waitFor(() => expect(menu).toHaveAttribute("aria-activedescendant", settings.id))
+    await expect(present(settings.firstElementChild)).toHaveAttribute("data-menu-active")
+    await expect(css(settings.firstElementChild).backgroundColor).toBe("rgb(241, 243, 245)")
+    await userEvent.keyboard("{ArrowDown}")
+    const messages = within(menu).getByRole("menuitem", { name: "Messages" })
+    await waitFor(() => expect(menu).toHaveAttribute("aria-activedescendant", messages.id))
+    await userEvent.keyboard("{ArrowDown}")
+    const gallery = within(menu).getByRole("menuitem", { name: "Gallery" })
+    await waitFor(() => expect(menu).toHaveAttribute("aria-activedescendant", gallery.id))
+    await userEvent.keyboard("t")
+    const transfer = within(menu).getByRole("menuitem", { name: "Transfer my data" })
+    await waitFor(() => expect(menu).toHaveAttribute("aria-activedescendant", transfer.id))
+    await userEvent.keyboard("{Home}")
+    await waitFor(() => expect(menu).toHaveAttribute("aria-activedescendant", settings.id))
+    await userEvent.keyboard("{ArrowDown}")
+    await waitFor(() => expect(menu).toHaveAttribute("aria-activedescendant", messages.id))
+    await userEvent.keyboard("{ArrowDown}")
+    await waitFor(() => expect(menu).toHaveAttribute("aria-activedescendant", gallery.id))
+    await userEvent.keyboard("{Enter}")
+    await waitFor(() => expect(canvas.getByText("Chose gallery")).toBeVisible(), settled)
+    await userEvent.keyboard("{ArrowDown}")
+    const again = await body.findByRole("menu", {}, settled)
+    await waitFor(() => expect(again).toHaveFocus(), settled)
+    await userEvent.keyboard("{Escape}")
+    await waitFor(() => expect(again.isConnected).toBe(false), settled)
+    await expect(button).toHaveFocus()
+  }
+}
+
+export const Dark: StoryObj = {
+  globals: { scheme: "dark" },
+  render: demoApp(UsageDemo, { centered: "spacious" }),
+  play: async ({ canvasElement }) => {
+    const button = await within(canvasElement).findByRole("button", { name: "Toggle menu" })
+    const menu = await openMenu(button)
+    await expect(css(menu).backgroundColor).toBe("rgb(46, 46, 46)")
+    await expect(css(within(menu).getByText("Settings")).color).toBe("rgb(201, 201, 201)")
+  }
+}
+
+export const DisabledItems: StoryObj = {
+  render: demoApp(DisabledDemo, { centered: "spacious" }),
+  play: async ({ canvasElement }) => {
+    await expect(await within(canvasElement).findByRole("button", { name: "Toggle menu" })).toBeVisible()
+    await expect(body.queryByRole("menu")).toBeNull()
+  }
+}
+
+export const OpeningDisabledItems: StoryObj = {
+  render: demoApp(DisabledDemo, { centered: "spacious" }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const menu = await openMenu(await canvas.findByRole("button", { name: "Toggle menu" }))
+    const gallery = within(menu).getByRole("menuitem", { name: "Gallery" })
+    await expect(gallery).toHaveAttribute("aria-disabled", "true")
+    await expect(css(gallery.firstElementChild).opacity).toBe("0.6")
+    await expect(within(menu).getByRole("menuitem", { name: /^Search/ })).toHaveAttribute("aria-disabled", "true")
+    await expect(within(menu).getAllByRole("separator")).toHaveLength(1)
+    await expect(within(menu).queryByRole("presentation")).toBeNull()
+    await userEvent.click(gallery)
+    await expect(menu.isConnected).toBe(true)
+    await userEvent.click(within(menu).getByRole("menuitem", { name: "Delete my account" }))
+    await waitFor(() => expect(canvas.getByText("Chose delete")).toBeVisible(), settled)
+  }
+}
+
+export const Position: StoryObj = {
+  render: demoApp(PositionDemo, { centered: "spacious" }),
+  play: async ({ canvasElement }) => {
+    await expect(await within(canvasElement).findByRole("button", { name: "Open to the right" })).toBeVisible()
+    await expect(body.queryByRole("menu")).toBeNull()
+  }
+}
+
+export const OpeningPosition: StoryObj = {
+  render: demoApp(PositionDemo, { centered: "spacious" }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const button = await canvas.findByRole("button", { name: "Open to the right" })
+    const menu = await openMenu(button)
+    await waitFor(() => expect(menu).toHaveAttribute("data-placement", "right"), settled)
+    await expect(canvasElement.contains(menu)).toBe(true)
+    await expect(Math.round(box(menu).left - box(button).right)).toBe(16)
+    await expect(Math.round(box(menu).top)).toBe(Math.round(box(button).top))
+    await expect(box(menu).width).toBe(224)
+    await expect(css(menu).borderTopLeftRadius).toBe("8px")
+    await expect(css(menu).zIndex).toBe("400")
+    await waitFor(() => expect(menu).toHaveFocus(), settled)
+    await userEvent.keyboard("p")
+    const settings = within(menu).getByRole("menuitem", { name: "Settings" })
+    await waitFor(() => expect(menu).toHaveAttribute("aria-activedescendant", settings.id))
+    await userEvent.keyboard("{Enter}")
+    await waitFor(() => expect(canvas.getByText("Chose settings")).toBeVisible(), settled)
+  }
+}
+
+export const Options: StoryObj = {
+  render: demoApp(OptionsDemo, { centered: "spacious" }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const button = await canvas.findByRole("button", { name: "Saving menu" })
+    await expect(button).toHaveAttribute("aria-disabled", "true")
+    await expect(button).toHaveAttribute("aria-busy", "true")
+    await userEvent.click(button)
+    await expect(body.queryByRole("menu")).toBeNull()
+    await userEvent.click(canvas.getByRole("button", { name: "Finish saving" }))
+    await waitFor(() => expect(button).not.toHaveAttribute("aria-disabled"))
+    const menu = await openMenu(button)
+    await expect(Math.round(box(menu).width)).toBe(Math.round(box(button).width))
+    await userEvent.click(within(menu).getByRole("menuitem", { name: "Cancel" }))
+    await waitFor(() => expect(canvas.getByText("Chose cancel")).toBeVisible(), settled)
+  }
+}

@@ -19,10 +19,11 @@ differ only by theme. Built on `@foldkit/ui`'s accessible primitives where one e
   (`nice -n 10 bun run test:components <path> --coverage.enabled=false` in `packages/core`), plus typecheck, lint
   and format, one at a time with `--concurrency 1`. The pre-push hook runs only the logic tests; CI runs the full
   component suite, the coverage gate and the docs build (`docs:check`). Together they overload the Mac Shane is
-  using.
+  using. STHDEV (the Linux dev box) has the headroom for `core:check` and the full suite.
 - Browser tests run in the installed Google Chrome with its sandbox on (`channel: "chrome"`,
   `chromiumSandbox: true`), never Playwright's bundled Chromium; CI installs it with `playwright install chrome` and
-  runs them in their own step.
+  runs them in their own step. Where only a system Chromium is installed (STHDEV), set
+  `CHROME_PATH=/usr/bin/chromium` and the tests launch that binary instead, still sandboxed.
 - If the component tests stop with "Failed to connect to the browser session", headless Chrome is stuck on
   macOS's pasteboard service, not on a test: `killall pboard` (launchd restarts it) and run again.
 - Storybook: `bun run storybook` in `packages/core` (port 6120).

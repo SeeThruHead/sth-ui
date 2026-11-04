@@ -1,5 +1,6 @@
 import * as stylex from "@stylexjs/stylex"
 import * as FoldkitPopover from "@foldkit/ui/popover"
+import { Predicate } from "effect"
 import type { ChildAttribute, Html, HtmlBuilder } from "foldkit/html"
 import type { Child } from "../../content.ts"
 import { radiusValue, shadowValue } from "../../styles/styleProps.ts"
@@ -57,7 +58,10 @@ export type PopoverProps<M> = PopoverOptions &
 export type PopoverConfig = ComponentConfig<PopoverOptions, PopoverPart>
 
 const styles = stylex.create({
-  frame: { display: "contents" },
+  frame: { display: "contents" }
+})
+
+export const dropdownStyles = stylex.create({
   dropdown: {
     position: "absolute",
     zIndex: popoverVars.zIndex,
@@ -77,11 +81,11 @@ const styles = stylex.create({
   }
 })
 
-const widthOf = (width: PopoverOptions["width"]): string => {
+export const dropdownWidth = (width: PopoverOptions["width"]): string => {
   if (width === undefined) return "max-content"
   if (width === "target") return "var(--button-width)"
 
-  return typeof width === "number" ? rem(width) : width
+  return Predicate.isNumber(width) ? rem(width) : width
 }
 
 export const Popover =
@@ -98,9 +102,9 @@ export const Popover =
           ...render.panel,
           ...getStyles(
             "dropdown",
-            styles.dropdown,
+            dropdownStyles.dropdown,
             stylex.defaultMarker(),
-            setVars([popoverVars.zIndex, String(props.zIndex ?? 300)], [popoverVars.width, widthOf(props.width)]),
+            setVars([popoverVars.zIndex, String(props.zIndex ?? 300)], [popoverVars.width, dropdownWidth(props.width)]),
             arrowVars({
               position,
               arrowSize,

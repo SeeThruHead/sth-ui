@@ -3,6 +3,9 @@ import { storybookTest } from "@storybook/addon-vitest/vitest-plugin"
 import { playwright } from "@vitest/browser-playwright"
 import { defineConfig } from "vitest/config"
 
+const browserBinary =
+  process.env["CHROME_PATH"] === undefined ? { channel: "chrome" } : { executablePath: process.env["CHROME_PATH"] }
+
 export default defineConfig({
   plugins: [stylex({ devMode: "full", enableMediaQueryOrder: false }), storybookTest({ configDir: ".storybook" })],
   test: {
@@ -12,7 +15,7 @@ export default defineConfig({
     browser: {
       enabled: true,
       headless: true,
-      provider: playwright({ launchOptions: { channel: "chrome", chromiumSandbox: true } }),
+      provider: playwright({ launchOptions: { ...browserBinary, chromiumSandbox: true } }),
       instances: [{ browser: "chromium" as const }],
       connectTimeout: 60_000
     },

@@ -31,7 +31,7 @@ const tooltips = [
     }
   },
   { id: "off", button: "Disabled", options: { opened: true, disabled: true } },
-  { id: "end", button: "End", options: { opened: true, withArrow: true, position: "top-end" } }
+  { id: "end", button: "End", options: { withArrow: true, position: "top-end" } }
 ] as const
 
 export const init = (): Model => ({ tooltips: tooltips.map((tooltip) => Tooltip.init({ id: tooltip.id })) })

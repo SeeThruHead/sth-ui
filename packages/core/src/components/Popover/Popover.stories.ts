@@ -124,6 +124,7 @@ export const OpeningSameWidth: StoryObj = {
     await body.findByText(/same width as its target/)
     const panel = panelWith(/same width as its target/)
     await waitFor(() => expect(box(panel).width).toBe(280))
+    await waitFor(() => expect(panel.contains(document.activeElement)).toBe(true))
   }
 }
 
@@ -164,10 +165,10 @@ export const TogglingDisabled: StoryObj = {
     await userEvent.click(button)
     await expect(body.queryByText(/always hidden/)).toBeNull()
     await userEvent.click(canvas.getByRole("button", { name: "Enable popover" }))
+    await expect(await canvas.findByRole("button", { name: "Disable popover" })).toBeVisible()
     await userEvent.click(button)
-    const text = await body.findByText(/always hidden/)
-    await waitFor(() => expect(text).toBeVisible())
-    await expect(canvas.getByRole("button", { name: "Disable popover" })).toBeVisible()
+    const text = await body.findByText(/always hidden/, {}, { timeout: 3000 })
+    await waitFor(() => expect(text).toBeVisible(), { timeout: 3000 })
   }
 }
 

@@ -25,8 +25,6 @@ export type ArrowOptions = {
   readonly centre: "anchor" | "self"
 }
 
-const side = (name: "top" | "right" | "bottom" | "left") => stylex.when.ancestor(`:is([data-placement="${name}"])`)
-
 const half = `calc(${floatingVars.arrowSize} / -2)`
 
 export const arrowStyles = stylex.create({
@@ -39,36 +37,60 @@ export const arrowStyles = stylex.create({
     backgroundColor: "inherit",
     top: {
       default: null,
-      [side("bottom")]: half,
-      [side("left")]: floatingVars.alongY,
-      [side("right")]: floatingVars.alongY
+      [stylex.when.ancestor(':is([data-placement="bottom"])')]: half,
+      [stylex.when.ancestor(':is([data-placement="left"])')]: floatingVars.alongY,
+      [stylex.when.ancestor(':is([data-placement="right"])')]: floatingVars.alongY
     },
-    bottom: { default: null, [side("top")]: half },
+    bottom: { default: null, [stylex.when.ancestor(':is([data-placement="top"])')]: half },
     left: {
       default: null,
-      [side("right")]: half,
-      [side("top")]: floatingVars.alongX,
-      [side("bottom")]: floatingVars.alongX
+      [stylex.when.ancestor(':is([data-placement="right"])')]: half,
+      [stylex.when.ancestor(':is([data-placement="top"])')]: floatingVars.alongX,
+      [stylex.when.ancestor(':is([data-placement="bottom"])')]: floatingVars.alongX
     },
-    right: { default: null, [side("left")]: half },
-    borderTopLeftRadius: { default: 0, [side("bottom")]: floatingVars.arrowRadius },
-    borderTopRightRadius: { default: 0, [side("left")]: floatingVars.arrowRadius },
-    borderBottomLeftRadius: { default: 0, [side("right")]: floatingVars.arrowRadius },
-    borderBottomRightRadius: { default: 0, [side("top")]: floatingVars.arrowRadius }
+    right: { default: null, [stylex.when.ancestor(':is([data-placement="left"])')]: half },
+    borderTopLeftRadius: {
+      default: 0,
+      [stylex.when.ancestor(':is([data-placement="bottom"])')]: floatingVars.arrowRadius
+    },
+    borderTopRightRadius: {
+      default: 0,
+      [stylex.when.ancestor(':is([data-placement="left"])')]: floatingVars.arrowRadius
+    },
+    borderBottomLeftRadius: {
+      default: 0,
+      [stylex.when.ancestor(':is([data-placement="right"])')]: floatingVars.arrowRadius
+    },
+    borderBottomRightRadius: {
+      default: 0,
+      [stylex.when.ancestor(':is([data-placement="top"])')]: floatingVars.arrowRadius
+    }
   },
   bordered: {
     borderWidth: "1px",
     borderStyle: "solid",
-    borderTopColor: { default: "inherit", [side("top")]: "transparent", [side("right")]: "transparent" },
-    borderRightColor: { default: "inherit", [side("bottom")]: "transparent" },
-    borderBottomColor: { default: "inherit", [side("bottom")]: "transparent", [side("left")]: "transparent" },
-    borderLeftColor: { default: "inherit", [side("top")]: "transparent", [side("left")]: "transparent" },
+    borderTopColor: {
+      default: "inherit",
+      [stylex.when.ancestor(':is([data-placement="top"])')]: "transparent",
+      [stylex.when.ancestor(':is([data-placement="right"])')]: "transparent"
+    },
+    borderRightColor: { default: "inherit", [stylex.when.ancestor(':is([data-placement="bottom"])')]: "transparent" },
+    borderBottomColor: {
+      default: "inherit",
+      [stylex.when.ancestor(':is([data-placement="bottom"])')]: "transparent",
+      [stylex.when.ancestor(':is([data-placement="left"])')]: "transparent"
+    },
+    borderLeftColor: {
+      default: "inherit",
+      [stylex.when.ancestor(':is([data-placement="top"])')]: "transparent",
+      [stylex.when.ancestor(':is([data-placement="left"])')]: "transparent"
+    },
     clipPath: {
       default: null,
-      [side("bottom")]: "polygon(0 100%, 0 0, 100% 0)",
-      [side("top")]: "polygon(0 100%, 100% 100%, 100% 0)",
-      [side("left")]: "polygon(100% 0, 0 0, 100% 100%)",
-      [side("right")]: "polygon(0 100%, 0 0, 100% 100%)"
+      [stylex.when.ancestor(':is([data-placement="bottom"])')]: "polygon(0 100%, 0 0, 100% 0)",
+      [stylex.when.ancestor(':is([data-placement="top"])')]: "polygon(0 100%, 100% 100%, 100% 0)",
+      [stylex.when.ancestor(':is([data-placement="left"])')]: "polygon(100% 0, 0 0, 100% 100%)",
+      [stylex.when.ancestor(':is([data-placement="right"])')]: "polygon(0 100%, 0 0, 100% 100%)"
     }
   },
   borderless: { borderWidth: 0 }

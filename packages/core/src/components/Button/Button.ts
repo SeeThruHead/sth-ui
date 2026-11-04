@@ -1,6 +1,7 @@
 import { Predicate } from "effect"
 import * as stylex from "@stylexjs/stylex"
-import type { Html, HtmlBuilder } from "foldkit/html"
+import { childAttributes } from "foldkit/html"
+import type { ChildAttribute, Html, HtmlBuilder } from "foldkit/html"
 import type { Child } from "../../content.ts"
 import { shared } from "../../styles/shared.ts"
 import { setDefinedVars, setVars, stylesApi, sx, withDefaults } from "../../styles/StylesApi.ts"
@@ -55,10 +56,13 @@ export type ButtonProps<M> = ButtonOptions &
     readonly loaderProps?: LoaderProps
     readonly groupPosition?: GroupPosition
     readonly groupOrientation?: GroupOrientation
+    readonly renderRoot?: RenderRoot
     readonly children: ReadonlyArray<Child>
   }
 
 export type ButtonConfig = ComponentConfig<ButtonOptions, ButtonPart>
+
+export type RenderRoot = (attributes: ReadonlyArray<ChildAttribute>, children: ReadonlyArray<Html>) => Html
 
 const styles = stylex.create({
   root: {
@@ -262,40 +266,39 @@ export const Button = (config: { readonly Button?: ButtonConfig; readonly Loader
           )
         ]
       : []
-    const element = h[props.component ?? "button"]
+    const attributes = [
+      ...getStyles(
+        "root",
+        ...accentStyle(props.color, customAccent),
+        styles.root,
+        props.size === undefined ? null : sizes[props.size],
+        radiusStyle(props.radius),
+        setDefinedVars([buttonVars.justify, props.justify]),
+        gradientStyle(props.gradient),
+        variants[props.variant ?? "filled"],
+        props.autoContrast === true && styles.contrast,
+        shared.focusRing,
+        !disabled && !loading && shared.active,
+        props.fullWidth === true && styles.block,
+        props.leftSection !== undefined && styles.withLeft,
+        props.rightSection !== undefined && styles.withRight,
+        disabled && styles.disabled,
+        loading && styles.loading,
+        groupPositionStyle(props.groupPosition, props.groupOrientation),
+        props.groupPosition !== undefined && groupStyles.focused
+      ),
+      ...buttonBehaviour(h, { ...props, disabled: disabled || loading }),
+      ...(loading ? [h.AriaBusy(true)] : [])
+    ]
+    const children = [
+      ...loaderView,
+      h.span(
+        getStyles("inner", styles.inner, loading && styles.innerLoading),
+        (props.order ?? defaultOrder).flatMap(slot)
+      )
+    ]
+    if (props.renderRoot !== undefined) return props.renderRoot(childAttributes(attributes), children)
 
-    return element(
-      [
-        ...getStyles(
-          "root",
-          ...accentStyle(props.color, customAccent),
-          styles.root,
-          props.size === undefined ? null : sizes[props.size],
-          radiusStyle(props.radius),
-          setDefinedVars([buttonVars.justify, props.justify]),
-          gradientStyle(props.gradient),
-          variants[props.variant ?? "filled"],
-          props.autoContrast === true && styles.contrast,
-          shared.focusRing,
-          !disabled && !loading && shared.active,
-          props.fullWidth === true && styles.block,
-          props.leftSection !== undefined && styles.withLeft,
-          props.rightSection !== undefined && styles.withRight,
-          disabled && styles.disabled,
-          loading && styles.loading,
-          groupPositionStyle(props.groupPosition, props.groupOrientation),
-          props.groupPosition !== undefined && groupStyles.focused
-        ),
-        ...buttonBehaviour(h, { ...props, disabled: disabled || loading }),
-        ...(loading ? [h.AriaBusy(true)] : [])
-      ],
-      [
-        ...loaderView,
-        h.span(
-          getStyles("inner", styles.inner, loading && styles.innerLoading),
-          (props.order ?? defaultOrder).flatMap(slot)
-        )
-      ]
-    )
+    return h[props.component ?? "button"](attributes, children)
   }
 }
