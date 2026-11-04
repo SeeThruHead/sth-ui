@@ -122,6 +122,8 @@ import { Stack } from "./components/Stack/Stack.ts"
 import type { StackConfig } from "./components/Stack/Stack.ts"
 import { Tabs } from "./components/Tabs/Tabs.ts"
 import type { TabsConfig } from "./components/Tabs/Tabs.ts"
+import { TagsInput } from "./components/TagsInput/TagsInput.ts"
+import type { TagsInputConfig } from "./components/TagsInput/TagsInput.ts"
 import { Text } from "./components/Text/Text.ts"
 import type { TextConfig } from "./components/Text/Text.ts"
 import { Transition } from "./components/Transition/Transition.ts"
@@ -187,6 +189,7 @@ export type Components = {
   readonly SegmentedControl?: SegmentedControlConfig
   readonly Radio?: RadioConfig
   readonly Rating?: RatingConfig
+  readonly TagsInput?: TagsInputConfig
   readonly Select?: SelectConfig
   readonly MultiSelect?: MultiSelectConfig
   readonly Pill?: PillConfig
@@ -273,6 +276,7 @@ export const createUi = (config: UiConfig = {}) => {
     SegmentedControl: SegmentedControl(components),
     Radio: Radio(components),
     Rating: Rating(components),
+    TagsInput: TagsInput(components),
     Select: Select(components),
     MultiSelect: MultiSelect(components),
     Pill: Pill(components),

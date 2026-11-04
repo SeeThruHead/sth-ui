@@ -158,27 +158,37 @@ const styles = stylex.create({
   chevron: { display: "flex", alignItems: "center", justifyContent: "center", width: "18px" }
 })
 
-export const MultiSelect = (config: {
-  readonly MultiSelect?: MultiSelectConfig
+export type PillsComboboxWiring<M> = {
+  readonly gotCombobox: (message: FoldkitCombobox.Message) => M
+  readonly clickedBox: M
+  readonly removedPill: (value: string) => M
+  readonly cleared: M
+  readonly keyDown: (key: string) => Option.Option<M>
+}
+
+export type PillsComboboxProps<M> = Omit<MultiSelectProps<M>, "toParentMessage"> & { readonly withChevron: boolean }
+
+type PillsComboboxConfigs = {
   readonly Input?: InputConfig
   readonly InputWrapper?: InputWrapperConfig
   readonly Loader?: LoaderConfig
   readonly Pill?: PillConfig
   readonly PillGroup?: PillGroupConfig
   readonly CloseButton?: CloseButtonConfig
-}) => {
-  const base = inputBase("MultiSelectInput")(config)
+}
+
+export const pillsCombobox = (own: MultiSelectConfig | undefined, config: PillsComboboxConfigs) => {
+  const base = inputBase("PillsComboboxInput")(config)
   const pill = Pill(config)
   const group = PillGroup(config)
 
-  return <M>(h: HtmlBuilder<M>, input: MultiSelectProps<M>): Html => {
-    const props = withDefaults(config.MultiSelect, input)
-    const getStyles = stylesApi<M, MultiSelectPart>(h, props, config.MultiSelect, "wrapper")
+  return <M>(h: HtmlBuilder<M>, input: PillsComboboxProps<M>, wiring: PillsComboboxWiring<M>): Html => {
+    const props = withDefaults(own, input)
+    const getStyles = stylesApi<M, MultiSelectPart>(h, props, own, "wrapper")
     const size = props.size ?? "sm"
-    const parts = mergeStyles(["pill", "pillsList", "input", "wrapper"], config.MultiSelect?.styles, props.styles)
+    const parts = mergeStyles(["pill", "pillsList", "input", "wrapper"], own?.styles, props.styles)
     const comboboxId = props.model.combobox.id
     const inputId = FoldkitCombobox.inputId(comboboxId)
-    const lift = (message: Message) => props.toParentMessage(message)
     const items = props.data.map(toItem)
     const disabled = props.disabled === true
     const interactive = !disabled && props.readOnly !== true
@@ -205,7 +215,7 @@ export const MultiSelect = (config: {
         size,
         disabled,
         withRemoveButton: interactive,
-        onRemove: lift(Message.RemovedPill({ value })),
+        onRemove: wiring.removedPill(value),
         ...(props.variant === "filled" ? { variant: "contrast" as const } : {}),
         children: [labelOf(value)],
         styles: { root: listOf(parts.pill) }
@@ -215,7 +225,7 @@ export const MultiSelect = (config: {
       slotId: comboboxId,
       model: props.model.combobox,
       view: bundle.view,
-      toParentMessage: (message: FoldkitCombobox.Message) => lift(Message.GotCombobox({ message })),
+      toParentMessage: wiring.gotCombobox,
       viewInputs: {
         ...listInputs(h, { ...props, data }, getStyles, {
           query,
@@ -241,10 +251,6 @@ export const MultiSelect = (config: {
         ...(props.ariaLabel === undefined ? {} : { ariaLabel: props.ariaLabel })
       }
     })
-    const backspace = (key: string): Option.Option<M> =>
-      key === "Backspace" && query === "" && picked.length > 0 && interactive
-        ? Option.some(lift(Message.PressedBackspace()))
-        : Option.none()
     const sections = h.div(sx(h, styles.sections), [
       ...(clear
         ? [
@@ -253,17 +259,19 @@ export const MultiSelect = (config: {
                 ...getStyles("section", sectionButtonStyles, styles.inlineButton),
                 h.Type("button"),
                 h.AriaLabel("Clear"),
-                h.OnClick(lift(Message.Cleared()))
+                h.OnClick(wiring.cleared)
               ],
               [chevronIcon(h, true)]
             )
           ]
         : []),
-      h.span([...sx(h, styles.pointer, styles.chevron), h.AriaHidden(true)], [chevronIcon(h, false)])
+      ...(props.withChevron
+        ? [h.span([...sx(h, styles.pointer, styles.chevron), h.AriaHidden(true)], [chevronIcon(h, false)])]
+        : [])
     ])
 
     return base(h, {
-      ...Struct.omit(props, ["styles", "value", "attributes", "placeholder"]),
+      ...Struct.omit(props, ["styles", "value", "attributes", "placeholder", "model", "withChevron"]),
       id: inputId,
       component: "div",
       multiline: true,
@@ -273,9 +281,33 @@ export const MultiSelect = (config: {
       rightSection: sections,
       rightSectionPointerEvents: clear ? "all" : "none",
       ...(clear ? { rightSectionWidth: 52 } : {}),
-      ...(interactive ? { onClick: lift(Message.ClickedBox()), onKeyDown: backspace } : {}),
+      ...(interactive ? { onClick: wiring.clickedBox, onKeyDown: wiring.keyDown } : {}),
       attributes: { input: { id: `${comboboxId}-input-wrapper` } },
       children: [group(h, { size, styles: { group: listOf(parts.pillsList) }, children: [...pills, field] })]
     })
+  }
+}
+
+export const MultiSelect = (config: PillsComboboxConfigs & { readonly MultiSelect?: MultiSelectConfig }) => {
+  const view = pillsCombobox(config.MultiSelect, config)
+
+  return <M>(h: HtmlBuilder<M>, props: MultiSelectProps<M>): Html => {
+    const lift = props.toParentMessage
+    const query = props.model.combobox.inputValue
+
+    return view(
+      h,
+      { ...Struct.omit(props, ["toParentMessage"]), withChevron: true },
+      {
+        gotCombobox: (message) => lift(Message.GotCombobox({ message })),
+        clickedBox: lift(Message.ClickedBox()),
+        removedPill: (value) => lift(Message.RemovedPill({ value })),
+        cleared: lift(Message.Cleared()),
+        keyDown: (key) =>
+          key === "Backspace" && query === "" && props.value.length > 0
+            ? Option.some(lift(Message.PressedBackspace()))
+            : Option.none()
+      }
+    )
   }
 }
