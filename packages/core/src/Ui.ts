@@ -86,6 +86,8 @@ import { NavLink } from "./components/NavLink/NavLink.ts"
 import type { NavLinkConfig } from "./components/NavLink/NavLink.ts"
 import { Overlay } from "./components/Overlay/Overlay.ts"
 import type { OverlayConfig } from "./components/Overlay/Overlay.ts"
+import { Pagination } from "./components/Pagination/Pagination.ts"
+import type { PaginationConfig } from "./components/Pagination/Pagination.ts"
 import { Paper } from "./components/Paper/Paper.ts"
 import type { PaperConfig } from "./components/Paper/Paper.ts"
 import { Popover } from "./components/Popover/Popover.ts"
@@ -215,6 +217,7 @@ export type Components = {
   readonly Modal?: ModalConfig
   readonly NavLink?: NavLinkConfig
   readonly Overlay?: OverlayConfig
+  readonly Pagination?: PaginationConfig
   readonly Paper?: PaperConfig
   readonly Popover?: PopoverConfig
   readonly Tooltip?: TooltipConfig
@@ -316,6 +319,7 @@ export const createUi = (config: UiConfig = {}) => {
     Modal: Modal(components),
     NavLink: NavLink(components),
     Overlay: Overlay(components),
+    Pagination: Pagination(components),
     Paper: Paper(components),
     Popover: Popover(components),
     Tooltip: Tooltip(components),

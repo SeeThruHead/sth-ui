@@ -81,6 +81,7 @@ export const Searching: StoryObj = {
     await waitFor(() => expect(within(screen.getByRole("listbox")).getByText("Nothing found")).toBeVisible())
     await userEvent.clear(input)
     await userEvent.type(input, "kiwi")
+    await waitFor(() => expect(within(screen.getByRole("listbox")).getAllByRole("option")).toHaveLength(1))
     await userEvent.click(await screen.findByRole("option", { name: "🥝 Kiwi" }))
     await waitFor(() => expect(input).toHaveValue("🥝 Kiwi"))
   }
