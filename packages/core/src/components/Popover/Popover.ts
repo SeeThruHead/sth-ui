@@ -9,6 +9,8 @@ import type { ComponentConfig, StylesApiProps } from "../../styles/StylesApi.ts"
 import { palette } from "../../theme/palette.stylex.ts"
 import { radius, space } from "../../theme/tokens.stylex.ts"
 import { rem } from "../../theme/units.ts"
+import { arrowStyles, arrowVars } from "../Floating/FloatingArrow.ts"
+import type { FloatingPlacement } from "../Floating/FloatingArrow.ts"
 import { popoverVars } from "./Popover.stylex.ts"
 
 export const { Message, OutMessage, update, open, close, buttonId } = FoldkitPopover
@@ -25,7 +27,7 @@ export const init = (config: FoldkitPopover.InitConfig): Model => FoldkitPopover
 
 export type PopoverPart = "dropdown" | "arrow"
 
-export type FloatingPosition = NonNullable<FoldkitPopover.ViewInputs["anchor"]["placement"]>
+export type FloatingPosition = FloatingPlacement
 
 export type PopoverOptions = {
   readonly position?: FloatingPosition
@@ -54,10 +56,6 @@ export type PopoverProps<M> = PopoverOptions &
 
 export type PopoverConfig = ComponentConfig<PopoverOptions, PopoverPart>
 
-const side = (name: "top" | "right" | "bottom" | "left") => stylex.when.ancestor(`:is([data-placement="${name}"])`)
-
-const half = `calc(${popoverVars.arrowSize} / -2)`
-
 const styles = stylex.create({
   frame: { display: "contents" },
   dropdown: {
@@ -76,67 +74,8 @@ const styles = stylex.create({
     transitionProperty: "opacity",
     transitionDuration: "150ms",
     transitionTimingFunction: "ease"
-  },
-  arrow: {
-    position: "absolute",
-    zIndex: 1,
-    width: popoverVars.arrowSize,
-    height: popoverVars.arrowSize,
-    transform: "rotate(45deg)",
-    backgroundColor: "inherit",
-    borderWidth: "1px",
-    borderStyle: "solid",
-    borderTopColor: {
-      default: "inherit",
-      [side("top")]: "transparent",
-      [side("right")]: "transparent"
-    },
-    borderRightColor: {
-      default: "inherit",
-      [side("bottom")]: "transparent"
-    },
-    borderBottomColor: {
-      default: "inherit",
-      [side("bottom")]: "transparent",
-      [side("left")]: "transparent"
-    },
-    borderLeftColor: {
-      default: "inherit",
-      [side("top")]: "transparent",
-      [side("left")]: "transparent"
-    },
-    top: {
-      default: null,
-      [side("bottom")]: half,
-      [side("left")]: popoverVars.alongY,
-      [side("right")]: popoverVars.alongY
-    },
-    bottom: { default: null, [side("top")]: half },
-    left: {
-      default: null,
-      [side("right")]: half,
-      [side("top")]: popoverVars.alongX,
-      [side("bottom")]: popoverVars.alongX
-    },
-    right: { default: null, [side("left")]: half },
-    clipPath: {
-      default: null,
-      [side("bottom")]: "polygon(0 100%, 0 0, 100% 0)",
-      [side("top")]: "polygon(0 100%, 100% 100%, 100% 0)",
-      [side("left")]: "polygon(100% 0, 0 0, 100% 100%)",
-      [side("right")]: "polygon(0 100%, 0 0, 100% 100%)"
-    }
   }
 })
-
-const along = (options: PopoverOptions, axis: "--arrow-x" | "--arrow-y"): string => {
-  const placement = (options.position ?? "bottom").split("-")[1]
-  const offset = `${options.arrowOffset ?? 5}px`
-  if (options.arrowPosition === "center" || placement === undefined) return `var(${axis}, 0px)`
-  if (placement === "start") return offset
-
-  return `calc(100% - ${offset} - ${popoverVars.arrowSize})`
-}
 
 const widthOf = (width: PopoverOptions["width"]): string => {
   if (width === undefined) return "max-content"
@@ -152,6 +91,7 @@ export const Popover =
     const getStyles = stylesApi<M, PopoverPart>(h, props, config.Popover, "dropdown")
     const withArrow = props.withArrow === true
     const arrowSize = props.arrowSize ?? 7
+    const position = props.position ?? "bottom"
     const dropdown = (render: FoldkitPopover.RenderInfo): Html =>
       h.div(
         [
@@ -160,13 +100,15 @@ export const Popover =
             "dropdown",
             styles.dropdown,
             stylex.defaultMarker(),
-            setVars(
-              [popoverVars.zIndex, String(props.zIndex ?? 300)],
-              [popoverVars.width, widthOf(props.width)],
-              [popoverVars.arrowSize, `${arrowSize}px`],
-              [popoverVars.alongX, along(props, "--arrow-x")],
-              [popoverVars.alongY, along(props, "--arrow-y")]
-            ),
+            setVars([popoverVars.zIndex, String(props.zIndex ?? 300)], [popoverVars.width, widthOf(props.width)]),
+            arrowVars({
+              position,
+              arrowSize,
+              arrowOffset: props.arrowOffset ?? 5,
+              arrowRadius: props.arrowRadius ?? 0,
+              arrowPosition: props.arrowPosition ?? "side",
+              centre: "anchor"
+            }),
             setDefinedStyle(
               ["borderRadius", mapDefined(props.radius, radiusValue)],
               ["boxShadow", mapDefined(props.shadow, shadowValue)]
@@ -176,19 +118,7 @@ export const Popover =
         [
           ...props.children,
           ...(withArrow
-            ? [
-                h.div(
-                  [
-                    ...render.arrow,
-                    ...getStyles(
-                      "arrow",
-                      styles.arrow,
-                      setDefinedStyle(["borderRadius", mapDefined(props.arrowRadius, (value) => `${value}px`)])
-                    )
-                  ],
-                  []
-                )
-              ]
+            ? [h.div([...render.arrow, ...getStyles("arrow", arrowStyles.arrow, arrowStyles.bordered)], [])]
             : [])
         ]
       )
@@ -200,7 +130,7 @@ export const Popover =
       toParentMessage: props.toParentMessage,
       viewInputs: {
         anchor: {
-          placement: props.position ?? "bottom",
+          placement: position,
           gap: (props.offset ?? 8) + (withArrow ? arrowSize / 2 : 0),
           portal: props.withinPortal ?? true
         },

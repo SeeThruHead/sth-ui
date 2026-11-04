@@ -37,7 +37,7 @@ export type Globals = { readonly globals: { readonly [name: string]: unknown } }
 const replaced = "sth-story-replaced"
 
 export type StoryApp<AppModel, AppMessage extends { readonly _tag: string }> = {
-  readonly Model: Schema.Codec<AppModel>
+  readonly Model: Schema.Codec<AppModel, unknown>
   readonly init: () => AppModel
   readonly update: (
     model: AppModel,
@@ -72,6 +72,16 @@ const stage = { padding: "16px" }
 
 const centeredStage = { padding: "16px", display: "flex", flexDirection: "column", alignItems: "center" }
 
+const spaciousStage = { ...centeredStage, paddingBlock: "64px" }
+
+export type Centering = boolean | "spacious"
+
+const stageOf = (centered: Centering) => {
+  if (centered === "spacious") return spaciousStage
+
+  return centered ? centeredStage : stage
+}
+
 export const eventsView = <AppMessage>(h: HtmlBuilder<AppMessage>, events: ReadonlyArray<string>): Html =>
   h.output(
     [h.AriaLabel("Events"), h.Style({ display: "block", marginTop: "12px", fontSize: "12px" })],
@@ -83,7 +93,7 @@ export const app =
     build: StoryApp<AppModel, AppMessage>,
     config?: UiConfig,
     scope: ThemeScope = "document",
-    centered = false
+    centered: Centering = false
   ) =>
   (_args: unknown, context: Globals): HTMLElement => {
     document.dispatchEvent(new Event(replaced))
@@ -106,7 +116,7 @@ export const app =
               scope,
               themes: theme.themes,
               ...(theme.primaryColor === undefined ? {} : { primaryColor: theme.primaryColor }),
-              children: [h.div([h.Style(centered ? centeredStage : stage)], build.view(model, h, ui))]
+              children: [h.div([h.Style(stageOf(centered))], build.view(model, h, ui))]
             }),
           crash: {
             view: (crashed, h) =>
@@ -130,7 +140,7 @@ export type StoryOptions = {
   readonly values?: { readonly [key: string]: string }
   readonly config?: UiConfig
   readonly scope?: ThemeScope
-  readonly centered?: boolean
+  readonly centered?: Centering
 }
 
 export const story = (view: (kit: Kit) => Html, options: StoryOptions = {}) =>

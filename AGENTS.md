@@ -14,9 +14,12 @@ differ only by theme. Built on `@foldkit/ui`'s accessible primitives where one e
 ## Commands
 
 - Each command is a package script; moon wraps them. `bun run moon run core:check --concurrency 1` runs a
-  project's typecheck, lint, format check and tests (100% coverage). On the Mac run one project at a time, always
-  with `--concurrency 1`, and leave the full docs build (`docs:check`) to CI: together with the browser tests it
-  overloads the Mac Shane is using.
+  project's typecheck, lint, format check and tests (100% coverage), and is CI's job. On the Mac never run
+  `core:check` or the whole component suite: run only the story files you changed
+  (`nice -n 10 bun run test:components <path> --coverage.enabled=false` in `packages/core`), plus typecheck, lint
+  and format, one at a time with `--concurrency 1`. The pre-push hook runs only the logic tests; CI runs the full
+  component suite, the coverage gate and the docs build (`docs:check`). Together they overload the Mac Shane is
+  using.
 - Browser tests run in the installed Google Chrome with its sandbox on (`channel: "chrome"`,
   `chromiumSandbox: true`), never Playwright's bundled Chromium; CI installs it with `playwright install chrome` and
   runs them in their own step.

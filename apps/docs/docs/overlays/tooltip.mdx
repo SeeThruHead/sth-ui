@@ -1,10 +1,82 @@
 ---
 title: Tooltip
 description: "Renders tooltip at given element on mouse over or other event."
-status: planned
+status: built
 ticket: su-bcm0
+files:
+  - components/Tooltip/Tooltip.ts
 hide_title: true
-generated: true
 ---
 
-Not implemented yet. This page fills in with live examples, props and theming once the component is built.
+import { Example } from "@site/src/components/Example"
+
+## Usage
+
+Tooltip is built on `@foldkit/ui`'s accessible tooltip, so its state lives in your model: keep `Tooltip.Model` (from
+`Tooltip.init({ id })`) and pass its messages through `Tooltip.update`. `label` is what it says, and `target` builds
+the element it describes.
+
+<Example height={160} story="overlays-tooltip--usage" caption="Hover the button, or focus it with the keyboard" />
+
+## Tooltip target
+
+Mantine's Tooltip wraps a single child and clones it with a ref. Here `target` gets the attributes to put on the
+element as `bind`, and every sth-ui component takes `bind`, so any of them can be the target. The bundle makes the
+target a `button` and links it to the tooltip with `aria-describedby`, so use a Button, an ActionIcon or another
+button-like component.
+
+## Color
+
+`color` takes any theme color or CSS color and fills the tooltip with it; `autoContrast` picks a readable text
+color for light fills. Without it the tooltip is dark in the light scheme and light in the dark one.
+
+<Example height={160} story="overlays-tooltip--color" caption="blue, grape and teal tooltips" />
+
+## Offset
+
+`offset` (default 5) is the gap between the target and the tooltip. `position` is `top` (default), `right`,
+`bottom` or `left`, each with `-start` and `-end`; the tooltip flips and shifts to stay on screen.
+
+<Example height={160} story="overlays-tooltip--offset" caption="position right, offset 20" />
+
+## Arrow
+
+`withArrow` adds the arrow, a small square rotated 45 degrees in the tooltip's color. `arrowSize` (4),
+`arrowOffset` (5) and `arrowRadius` (0) shape it; `arrowPosition` `side` (default) puts it `arrowOffset` from the
+edge for `-start` and `-end` positions, `center` centres it on the tooltip.
+
+<Example height={160} story="overlays-tooltip--arrow" caption="top-start with the arrow at the side" />
+
+## Controlled
+
+`opened` shows or hides the tooltip whatever the pointer does, as Mantine's `opened`; the examples above use it to
+stay open. `disabled` keeps it closed.
+
+## Multiline
+
+The label stays on one line unless `multiline` lets it wrap; give the tooltip a width with `w`.
+
+<Example height={220} story="overlays-tooltip--multiline" caption="Hover the button: a 220px wrapped label" />
+
+## Close and open delay
+
+`openDelay` goes to `Tooltip.init({ id, openDelay })`, in milliseconds or as a Duration (default 0, as Mantine's).
+
+<Example height={160} story="overlays-tooltip--delay" caption="Hover each button: one opens at once, one after 500ms" />
+
+## Accessibility
+
+The tooltip has `role="tooltip"` and the target points at it with `aria-describedby`, so screen readers read the
+label as the target's description. It shows on hover and on keyboard focus (not on a mouse click's focus), and
+Escape hides it until the pointer or focus leaves. It never takes pointer events or focus, so put links and buttons
+in a [Popover](/overlays/popover) instead.
+
+## Differences from Mantine
+
+- State lives in your model (`Tooltip.Model`), as with every stateful sth-ui component.
+- It shows on keyboard focus as well as on hover, which Mantine leaves off by default (`events.focus`); `events`
+  is not configurable.
+- `closeDelay`, `interactive`, `inline`, `keepMounted`, `transitionProps` (it fades in over 100ms) and
+  `arrowPosition: "merge"` are not ported yet, nor `Tooltip.Floating` and `Tooltip.Group`.
+- `arrowPosition: "center"` centres the arrow on the tooltip, not on the target, so it can sit off the target's
+  centre when the tooltip is shifted to stay on screen.

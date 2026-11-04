@@ -11,4 +11,4 @@ commit-msg:
 pre-push:
   commands:
     test:
-      run: bun run moon run :test --affected --concurrency 1
+      run: nice -n 10 bun run moon run :test-logic --affected --concurrency 1

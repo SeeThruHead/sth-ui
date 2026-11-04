@@ -4,6 +4,7 @@ import { present } from "../../stories/dom.ts"
 import { demoApp } from "../../stories/harness.ts"
 import * as ArrowDemo from "./demos/arrow.ts"
 import * as DisabledDemo from "./demos/disabled.ts"
+import * as OptionsDemo from "./demos/options.ts"
 import * as PositionsDemo from "./demos/positions.ts"
 import * as SameWidthDemo from "./demos/same-width.ts"
 import * as UsageDemo from "./demos/usage.ts"
@@ -148,9 +149,76 @@ export const Positions: StoryObj = {
 export const Disabled: StoryObj = {
   render: demoApp(DisabledDemo, { centered: true }),
   play: async ({ canvasElement }) => {
-    const button = await within(canvasElement).findByRole("button", { name: "Disabled" })
-    await expect(button).toBeDisabled()
-    await expect(body.queryByText("Never shown")).toBeNull()
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByRole("button", { name: "Toggle popover" })).toBeEnabled()
+    await expect(canvas.getByRole("button", { name: "Enable popover" })).toBeVisible()
+    await expect(body.queryByText(/always hidden/)).toBeNull()
+  }
+}
+
+export const TogglingDisabled: StoryObj = {
+  render: demoApp(DisabledDemo, { centered: true }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const button = await canvas.findByRole("button", { name: "Toggle popover" })
+    await userEvent.click(button)
+    await expect(body.queryByText(/always hidden/)).toBeNull()
+    await userEvent.click(canvas.getByRole("button", { name: "Enable popover" }))
+    await userEvent.click(button)
+    const text = await body.findByText(/always hidden/)
+    await waitFor(() => expect(text).toBeVisible())
+    await expect(canvas.getByRole("button", { name: "Disable popover" })).toBeVisible()
+  }
+}
+
+const reopen = async (button: HTMLElement) => {
+  await userEvent.click(button)
+  await waitFor(() => expect(button).toHaveAttribute("aria-expanded", "false"))
+  await userEvent.click(button)
+  await waitFor(() => expect(button).toHaveAttribute("aria-expanded", "true"))
+  const panel = present(document.getElementById(present(button.getAttribute("aria-controls"))))
+  await waitFor(() => expect(panel.contains(document.activeElement)).toBe(true))
+
+  return panel
+}
+
+export const ReopeningArrow: StoryObj = {
+  render: demoApp(ArrowDemo, { centered: true }),
+  play: async ({ canvasElement }) => {
+    const button = await within(canvasElement).findByRole("button", { name: "Target element" })
+    await reopen(button)
+  }
+}
+
+export const ReopeningPositions: StoryObj = {
+  render: demoApp(PositionsDemo, { centered: true }),
+  play: async ({ canvasElement }) => {
+    const button = await within(canvasElement).findByRole("button", { name: /Open to the right/ })
+    await reopen(button)
+  }
+}
+
+export const Options: StoryObj = {
+  render: demoApp(OptionsDemo, { centered: "spacious" }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const end = await canvas.findByRole("button", { name: "Arrow at the end" })
+    const endPanel = present(document.getElementById(present(end.getAttribute("aria-controls"))))
+    await waitFor(() => expect(endPanel).toHaveAttribute("data-placement", "top"))
+    await expect(box(endPanel).width).toBe(256)
+    await expect(css(endPanel).borderTopLeftRadius).toBe("16px")
+    const endArrow = present(endPanel.querySelector("[aria-hidden='true']"))
+    await expect(css(endArrow).left).toBe(`${endPanel.clientWidth - 19}px`)
+    await expect(css(endArrow).borderBottomRightRadius).toBe("3px")
+    const centre = canvas.getByRole("button", { name: "Arrow in the centre" })
+    const centrePanel = present(document.getElementById(present(centre.getAttribute("aria-controls"))))
+    await waitFor(() => expect(centrePanel).toHaveAttribute("data-placement", "left"))
+    const centreArrow = present(centrePanel.querySelector("[aria-hidden='true']"))
+    await expect(Math.round(box(centreArrow).top + box(centreArrow).height / 2)).toBe(
+      Math.round(box(centre).top + box(centre).height / 2)
+    )
+    const reopened = await reopen(end)
+    await expect(within(reopened).getByRole("button", { name: "Save" })).toHaveFocus()
   }
 }
 
