@@ -75,6 +75,9 @@ export type InputProps<M> = InputOptions &
     readonly onChange?: (value: string) => M
     readonly onFocus?: M
     readonly onBlur?: M
+    readonly onKeyDown?: (key: string) => Option.Option<M>
+    readonly onBeforeInput?: (inputType: string, data: Option.Option<string>) => Option.Option<M>
+    readonly inputMode?: "none" | "text" | "decimal" | "numeric" | "tel" | "search" | "email" | "url"
     readonly children?: ReadonlyArray<Child>
   }
 
@@ -315,7 +318,10 @@ export const Input = (config: { readonly Input?: InputConfig; readonly Loader?: 
       ...(props.onInput === undefined ? [] : [h.OnInput(props.onInput)]),
       ...(props.onChange === undefined ? [] : [h.OnChange(props.onChange)]),
       ...(props.onFocus === undefined ? [] : [h.OnFocus(props.onFocus)]),
-      ...(props.onBlur === undefined ? [] : [h.OnBlur(props.onBlur)])
+      ...(props.onBlur === undefined ? [] : [h.OnBlur(props.onBlur)]),
+      ...(props.onKeyDown === undefined ? [] : [h.OnKeyDownPreventDefault(props.onKeyDown)]),
+      ...(props.onBeforeInput === undefined ? [] : [h.OnBeforeInputPreventDefault(props.onBeforeInput)]),
+      ...(props.inputMode === undefined ? [] : [h.Attribute("inputmode", props.inputMode)])
     ]
     const children = props.children ?? []
     const fields = {

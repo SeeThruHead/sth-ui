@@ -43,7 +43,7 @@ export type GetStyles<M, Part extends string> = (
 
 const isList = (style: PartStyle | undefined): style is ReadonlyArray<Sx> => Array.isArray(style)
 
-const listOf = (style: PartStyle | undefined): ReadonlyArray<Sx> => (isList(style) ? style : [style])
+export const listOf = (style: PartStyle | undefined): ReadonlyArray<Sx> => (isList(style) ? style : [style])
 
 const dataName = (name: string): string => name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)
 
