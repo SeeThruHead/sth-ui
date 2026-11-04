@@ -214,6 +214,8 @@ const styles = stylex.create({
   markLabelVertical: { translate: `calc(${sliderVars.size} + ${space.xs} / 2) -50%` }
 })
 
+export const sliderLook = { sizes, styles }
+
 const percent = (value: number, min: number, max: number) => `${((value - min) / (max - min)) * 100}%`
 
 const sizeStyle = (size: SliderOptions["size"]) => (Predicate.isNumber(size) ? null : sizes[size ?? "md"])

@@ -9,6 +9,7 @@ const suite = await packageSuite({
     "src/components/Splitter/model.ts",
     "src/components/FloatingWindow/model.ts",
     "src/components/Pagination/model.ts",
+    "src/components/RangeSlider/model.ts",
     "src/components/Avatar/initials.ts",
     "src/components/Tabs/keyboard.ts",
     "tools/color.ts",

@@ -113,6 +113,8 @@ import type { PinInputConfig } from "./components/PinInput/PinInput.ts"
 import { Progress, ProgressRoot } from "./components/Progress/Progress.ts"
 import type { ProgressConfig } from "./components/Progress/Progress.ts"
 import { Radio } from "./components/Radio/Radio.ts"
+import { RangeSlider } from "./components/RangeSlider/RangeSlider.ts"
+import type { RangeSliderConfig } from "./components/RangeSlider/RangeSlider.ts"
 import { Rating } from "./components/Rating/Rating.ts"
 import { RingProgress } from "./components/RingProgress/RingProgress.ts"
 import type { RingProgressConfig } from "./components/RingProgress/RingProgress.ts"
@@ -230,6 +232,7 @@ export type Components = {
   readonly SegmentedControl?: SegmentedControlConfig
   readonly Progress?: ProgressConfig
   readonly Radio?: RadioConfig
+  readonly RangeSlider?: RangeSliderConfig
   readonly Rating?: RatingConfig
   readonly TagsInput?: TagsInputConfig
   readonly Timeline?: TimelineConfig
@@ -333,6 +336,7 @@ export const createUi = (config: UiConfig = {}) => {
     Progress: Progress(components),
     ProgressRoot: ProgressRoot(components),
     Radio: Radio(components),
+    RangeSlider: RangeSlider(components),
     Rating: Rating(components),
     TagsInput: TagsInput(components),
     Timeline: Timeline(components),
