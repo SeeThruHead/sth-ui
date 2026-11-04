@@ -26,6 +26,7 @@ export default defineConfig({
         "**/*.stylex.ts",
         "**/model.ts",
         "**/initials.ts",
+        "**/Tabs/keyboard.ts",
         "src/styles/stylexClass.ts"
       ],
       reporter: ["text-summary", "text", "json"],
