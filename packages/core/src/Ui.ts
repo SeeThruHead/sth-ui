@@ -79,6 +79,8 @@ import { Radio } from "./components/Radio/Radio.ts"
 import type { RadioConfig } from "./components/Radio/Radio.ts"
 import { RadioGroup } from "./components/Radio/RadioGroup.ts"
 import type { RadioGroupConfig } from "./components/Radio/RadioGroup.ts"
+import { SegmentedControl } from "./components/SegmentedControl/SegmentedControl.ts"
+import type { SegmentedControlConfig } from "./components/SegmentedControl/SegmentedControl.ts"
 import { Slider } from "./components/Slider/Slider.ts"
 import type { SliderConfig } from "./components/Slider/Slider.ts"
 import { Switch } from "./components/Switch/Switch.ts"
@@ -162,6 +164,7 @@ export type Components = {
   readonly CheckboxGroup?: CheckboxGroupConfig
   readonly Switch?: SwitchConfig
   readonly Slider?: SliderConfig
+  readonly SegmentedControl?: SegmentedControlConfig
   readonly Radio?: RadioConfig
   readonly Chip?: ChipConfig
   readonly RadioGroup?: RadioGroupConfig
@@ -237,6 +240,7 @@ export const createUi = (config: UiConfig = {}) => {
     CheckboxGroup: CheckboxGroup(components),
     Switch: Switch(components),
     Slider: Slider(components),
+    SegmentedControl: SegmentedControl(components),
     Radio: Radio(components),
     Chip: Chip(components),
     ChipGroup: ChipGroup(components),

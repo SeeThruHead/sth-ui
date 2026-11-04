@@ -1,4 +1,5 @@
 import { setVars } from "../styles/StylesApi.ts"
+import { contrastColor } from "./contrast.ts"
 import { accent } from "./tokens.stylex.ts"
 
 export const customAccent = (value: string) =>
@@ -10,5 +11,6 @@ export const customAccent = (value: string) =>
     [accent.lightColor, value],
     [accent.outline, value],
     [accent.outlineHover, `color-mix(in srgb, ${value}, transparent 95%)`],
-    [accent.text, value]
+    [accent.text, value],
+    [accent.contrast, contrastColor(value)]
   )
