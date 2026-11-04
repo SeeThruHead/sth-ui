@@ -45,6 +45,8 @@ import type {
   FloatingWindowConfig,
   FloatingWindowResizeHandleConfig
 } from "./components/FloatingWindow/FloatingWindow.ts"
+import { FileInput } from "./components/FileInput/FileInput.ts"
+import type { FileInputConfig } from "./components/FileInput/FileInput.ts"
 import { Flex } from "./components/Flex/Flex.ts"
 import type { FlexConfig } from "./components/Flex/Flex.ts"
 import { FocusTrap, FocusTrapInitialFocus } from "./components/FocusTrap/FocusTrap.ts"
@@ -190,6 +192,7 @@ export type Components = {
   readonly FloatingIndicator?: FloatingIndicatorConfig
   readonly FloatingWindow?: FloatingWindowConfig
   readonly FloatingWindowResizeHandle?: FloatingWindowResizeHandleConfig
+  readonly FileInput?: FileInputConfig
   readonly Flex?: FlexConfig
   readonly Grid?: GridConfig
   readonly Group?: GroupConfig
@@ -289,6 +292,7 @@ export const createUi = (config: UiConfig = {}) => {
     FloatingIndicator: FloatingIndicator(components),
     FloatingWindow: FloatingWindow(components),
     FloatingWindowResizeHandle: FloatingWindowResizeHandle(components),
+    FileInput: FileInput(components),
     Flex: Flex(components),
     Grid: Grid(components),
     Group: Group(components),

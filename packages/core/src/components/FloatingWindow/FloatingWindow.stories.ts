@@ -36,6 +36,11 @@ const drag = async (element: HTMLElement, dx: number, dy: number) => {
   ])
 }
 
+const rendered = async () => {
+  const start = performance.now()
+  await waitFor(() => expect(performance.now() - start).toBeGreaterThan(150))
+}
+
 const viewport = () => ({
   width: document.documentElement.clientWidth,
   height: document.documentElement.clientHeight
@@ -104,9 +109,11 @@ export const Enabled: StoryObj = {
     const window = await show(canvasElement, "Enabled demo")
     await waitFor(() => expect(box(window).left).toBe(20))
     await userEvent.click(within(canvasElement).getByRole("switch", { name: "Drag enabled" }))
+    await rendered()
     await drag(window, 60, 0)
     await expect(box(window).left).toBe(20)
     await userEvent.click(within(canvasElement).getByRole("switch", { name: "Drag enabled" }))
+    await rendered()
     await drag(window, 60, 0)
     await waitFor(() => expect(box(window).left).toBe(80))
   }
