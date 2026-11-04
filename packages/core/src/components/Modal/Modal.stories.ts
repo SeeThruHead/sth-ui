@@ -37,33 +37,47 @@ const form = (h: HtmlBuilder<Message>, ui: Ui) => [
   ui.Button(h, { children: ["Submit"] })
 ]
 
-const modalStory = (options: Options, opened = false) =>
-  app<Model, Message>({
-    Model,
-    init: () => ({ modal: Modal.init({ id: "auth", opened }), events: [] }),
-    update: (model, message) =>
-      Message.match(message, {
-        GotModal: ({ message: inner }) => settle(model, Modal.update(model.modal, inner)),
-        PressedOpen: () => settle(model, Modal.open(model.modal))
-      }),
-    view: (model, h, ui) => [
-      ui.Button(h, { onClick: Message.PressedOpen(), children: ["Open modal"] }),
-      ui.Modal(h, {
-        model: model.modal,
-        toParentMessage: (message) => Message.GotModal({ message }),
-        ...options,
-        attributes: { overlay: { "data-backdrop": "" }, ...options.attributes },
-        children: form(h, ui)
-      }),
-      eventsView(h, model.events)
-    ]
-  })
+const modalStory = (options: Options, opened = false, centered = false) =>
+  app<Model, Message>(
+    {
+      Model,
+      init: () => ({ modal: Modal.init({ id: "auth", opened }), events: [] }),
+      update: (model, message) =>
+        Message.match(message, {
+          GotModal: ({ message: inner }) => settle(model, Modal.update(model.modal, inner)),
+          PressedOpen: () => settle(model, Modal.open(model.modal))
+        }),
+      view: (model, h, ui) => [
+        ui.Button(h, { variant: "default", onClick: Message.PressedOpen(), children: ["Open modal"] }),
+        ui.Modal(h, {
+          model: model.modal,
+          toParentMessage: (message) => Message.GotModal({ message }),
+          ...options,
+          attributes: { overlay: { "data-backdrop": "" }, ...options.attributes },
+          children: form(h, ui)
+        }),
+        eventsView(h, model.events)
+      ]
+    },
+    undefined,
+    "document",
+    centered
+  )
 
 const dialog = (name = "Authentication") => within(document.body).findByRole("dialog", { name })
 
 const box = (element: Element | null | undefined) => present(element?.getBoundingClientRect())
 
 export const Usage: StoryObj = {
+  render: modalStory({ title: "Authentication" }, false, true),
+  play: async ({ canvasElement }) => {
+    const opener = await within(canvasElement).findByRole("button", { name: "Open modal" })
+    await expect(getComputedStyle(opener).backgroundColor).toBe("rgb(255, 255, 255)")
+    await expect(within(document.body).queryByRole("dialog")).toBeNull()
+  }
+}
+
+export const Opened: StoryObj = {
   render: modalStory({ title: "Authentication" }, true),
   play: async () => {
     const content = await dialog()

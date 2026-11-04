@@ -6,6 +6,7 @@ import { gridCol } from "./Grid.ts"
 import type { GridCol } from "./Grid.ts"
 import { present } from "../../stories/dom.ts"
 
+import { demoTile } from "../../stories/demo.ts"
 const meta: Meta = { title: "Layout/Grid", globals: { viewport: { value: "wide", isRotated: false } } }
 
 export default meta
@@ -28,7 +29,7 @@ export const Usage: StoryObj = {
       maw: 900,
       children: [
         kit.ui.Grid(kit.h, {
-          children: [col(kit, "1", { span: 4 }), col(kit, "2", { span: 4 }), col(kit, "3", { span: 4 })]
+          children: ["1", "2", "3"].map((label) => gridCol({ span: 4, children: [demoTile(kit, label)] }))
         })
       ]
     })

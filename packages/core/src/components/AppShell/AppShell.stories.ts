@@ -31,43 +31,62 @@ const header = ({ h, ui, value, set }: Kit) =>
       ui.Group(h, {
         h: "100%",
         px: "md",
-        justify: "space-between",
         children: [
-          ui.Text(h, { fw: 700, children: ["My app"] }),
           ui.Box(h, {
             hiddenFrom: "sm",
             children: [
-              ui.Button(h, {
-                variant: "default",
-                size: "xs",
+              ui.Burger(h, {
+                size: "sm",
+                opened: value("open", "no") === "yes",
                 onClick: set("open", value("open", "no") === "yes" ? "no" : "yes"),
-                attributes: { root: { "aria-expanded": value("open", "no") === "yes" ? "true" : "false" } },
-                children: ["Toggle navigation"]
+                label: "Toggle navigation"
               })
             ]
-          })
+          }),
+          ui.Text(h, { fw: 700, children: ["Header"] })
         ]
       })
     ]
   })
 
-const navbar = ({ h, ui }: Kit) =>
+const links = ["Dashboard", "Projects", "Messages", "Settings"]
+
+const navbar = ({ h, ui, value, set }: Kit) =>
   appShellNavbar({
     children: [
-      appShellSection({ children: [ui.Text(h, { p: "md", fw: 600, children: ["Navigation"] })] }),
+      appShellSection({ children: [ui.Text(h, { p: "md", fw: 600, children: ["Navbar header"] })] }),
       appShellSection({
         grow: true,
         component: "div",
-        children: ["Dashboard", "Projects", "Settings"].map((label) =>
-          ui.Text(h, { px: "md", py: 4, children: [label] })
+        children: links.map((label) =>
+          ui.NavLink(h, {
+            component: "button",
+            label,
+            active: value("page", "Dashboard") === label,
+            onClick: set("page", label)
+          })
         )
       }),
-      appShellSection({ children: [ui.Text(h, { p: "md", c: "dimmed", children: ["Signed in"] })] })
+      appShellSection({
+        children: [ui.Text(h, { p: "md", c: "dimmed", size: "sm", children: ["Navbar footer, always at the bottom"] })]
+      })
     ]
   })
 
-const main = ({ h, ui }: Kit, text = "Page content") =>
-  appShellMain({ children: [ui.Paper(h, { withBorder: true, mih: 300, p: "md", children: [text] })] })
+const main = ({ h, ui }: Kit, text = "This is the main section, your app content here.") =>
+  appShellMain({
+    children: [
+      ui.Text(h, { children: [text] }),
+      ...Array.from({ length: 6 }, (_, index) =>
+        ui.Skeleton(h, {
+          h: 28,
+          mt: "sm",
+          animate: false,
+          attributes: { root: { "aria-label": `Loading row ${index + 1}` } }
+        })
+      )
+    ]
+  })
 
 const basic = (kit: Kit, extra: Partial<AppShellProps> = {}) =>
   kit.ui.AppShell(kit.h, {
@@ -90,7 +109,9 @@ export const Usage: StoryObj = {
     await expect(box(nav).top).toBe(60)
     await expect(css(page).paddingLeft).toBe("316px")
     await expect(css(page).paddingTop).toBe("76px")
-    await expect(css(canvas.getByText("Dashboard").parentElement).flexGrow).toBe("1")
+    await expect(css(canvas.getByRole("button", { name: "Dashboard" }).parentElement).flexGrow).toBe("1")
+    await expect(canvas.getByRole("button", { name: "Dashboard" })).toHaveAttribute("data-active")
+    await expect(box(canvas.getByLabelText("Loading row 1")).height).toBe(28)
     await expect(canvas.queryByRole("button", { name: "Toggle navigation" })).toBeNull()
   }
 }

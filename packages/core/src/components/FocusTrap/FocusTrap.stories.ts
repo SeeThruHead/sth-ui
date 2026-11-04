@@ -22,7 +22,44 @@ const tab = async (shift = false) => {
   await userEvent.keyboard(shift ? "{Shift>}{Tab}{/Shift}" : "{Tab}")
 }
 
+const input = ({ h, ui }: Kit, label: string) =>
+  ui.Box(h, {
+    mt: "sm",
+    children: [
+      h.label([h.Style({ display: "block", fontSize: "14px", fontWeight: "500" })], [label]),
+      h.input([h.AriaLabel(label), h.Placeholder(label), h.Style({ width: "100%", boxSizing: "border-box" })])
+    ]
+  })
+
 export const Usage: StoryObj = {
+  render: story((kit) => {
+    const active = kit.value("trap", "off") === "on"
+
+    return kit.ui.Box(kit.h, {
+      maw: 400,
+      mx: "auto",
+      w: "100%",
+      children: [
+        kit.ui.Button(kit.h, {
+          onClick: kit.set("trap", active ? "off" : "on"),
+          children: [`${active ? "Deactivate" : "Activate"} focus trap`]
+        }),
+        kit.ui.FocusTrap(kit.h, {
+          active,
+          children: [kit.h.div([], [input(kit, "First input"), input(kit, "Second input"), input(kit, "Third input")])]
+        })
+      ]
+    })
+  }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByRole("button", { name: "Activate focus trap" })).toBeVisible()
+    await expect(canvas.getByRole("textbox", { name: "Second input" })).toHaveAttribute("placeholder", "Second input")
+    await expect(focused()).not.toBe(canvas.getByRole("textbox", { name: "First input" }))
+  }
+}
+
+export const TrapsFocus: StoryObj = {
   render: story((kit) =>
     kit.ui.FocusTrap(kit.h, {
       children: [

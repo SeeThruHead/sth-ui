@@ -24,32 +24,46 @@ const settle = (model: Model, result: Drawer.Result) => ({
 
 type Options = Omit<DrawerProps<Message>, "model" | "toParentMessage" | "children">
 
-const drawerStory = (options: Options, opened = false) =>
-  app<Model, Message>({
-    Model,
-    init: () => ({ drawer: Drawer.init({ id: "menu", opened }), events: [] }),
-    update: (model, message) =>
-      Message.match(message, {
-        GotDrawer: ({ message: inner }) => settle(model, Drawer.update(model.drawer, inner)),
-        PressedOpen: () => settle(model, Drawer.open(model.drawer))
-      }),
-    view: (model, h, ui) => [
-      ui.Button(h, { onClick: Message.PressedOpen(), children: ["Open drawer"] }),
-      ui.Drawer(h, {
-        model: model.drawer,
-        toParentMessage: (message) => Message.GotDrawer({ message }),
-        ...options,
-        children: [ui.Text(h, { children: ["Drawer content"] })]
-      }),
-      eventsView(h, model.events)
-    ]
-  })
+const drawerStory = (options: Options, opened = false, centered = false) =>
+  app<Model, Message>(
+    {
+      Model,
+      init: () => ({ drawer: Drawer.init({ id: "menu", opened }), events: [] }),
+      update: (model, message) =>
+        Message.match(message, {
+          GotDrawer: ({ message: inner }) => settle(model, Drawer.update(model.drawer, inner)),
+          PressedOpen: () => settle(model, Drawer.open(model.drawer))
+        }),
+      view: (model, h, ui) => [
+        ui.Button(h, { variant: "default", onClick: Message.PressedOpen(), children: ["Open Drawer"] }),
+        ui.Drawer(h, {
+          model: model.drawer,
+          toParentMessage: (message) => Message.GotDrawer({ message }),
+          ...options,
+          children: [ui.Text(h, { children: ["Drawer content"] })]
+        }),
+        eventsView(h, model.events)
+      ]
+    },
+    undefined,
+    "document",
+    centered
+  )
 
 const panel = (name: string) => within(document.body).findByRole("dialog", { name })
 
 const box = (element: Element) => element.getBoundingClientRect()
 
 export const Usage: StoryObj = {
+  render: drawerStory({ title: "Authentication" }, false, true),
+  play: async ({ canvasElement }) => {
+    const opener = await within(canvasElement).findByRole("button", { name: "Open Drawer" })
+    await expect(getComputedStyle(opener).backgroundColor).toBe("rgb(255, 255, 255)")
+    await expect(within(document.body).queryByRole("dialog")).toBeNull()
+  }
+}
+
+export const Opened: StoryObj = {
   render: drawerStory({ title: "Navigation" }, true),
   play: async () => {
     const content = await panel("Navigation")
@@ -93,7 +107,7 @@ export const Bottom: StoryObj = {
 export const Clicking: StoryObj = {
   render: drawerStory({ title: "Navigation", transitionProps: { duration: 50 } }),
   play: async ({ canvasElement }) => {
-    const opener = await within(canvasElement).findByRole("button", { name: "Open drawer" })
+    const opener = await within(canvasElement).findByRole("button", { name: "Open Drawer" })
     await userEvent.click(opener)
     const content = await panel("Navigation")
     await waitFor(() => expect(content.contains(document.activeElement)).toBe(true))

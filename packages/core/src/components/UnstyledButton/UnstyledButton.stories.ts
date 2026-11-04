@@ -8,6 +8,16 @@ const meta: Meta = { title: "Buttons/UnstyledButton" }
 export default meta
 
 export const Usage: StoryObj = {
+  render: story(({ h, ui }) => ui.UnstyledButton(h, { children: ["Button without styles"] }), { centered: true }),
+  play: async ({ canvasElement }) => {
+    const button = await within(canvasElement).findByRole("button", { name: "Button without styles" })
+    await expect(getComputedStyle(button).borderTopWidth).toBe("0px")
+    await expect(getComputedStyle(button).backgroundColor).toBe("rgba(0, 0, 0, 0)")
+    await expect(getComputedStyle(button).paddingTop).toBe("0px")
+  }
+}
+
+export const StyleProps: StoryObj = {
   render: story(({ h, ui }) =>
     ui.UnstyledButton(h, {
       mod: { kind: "card" },

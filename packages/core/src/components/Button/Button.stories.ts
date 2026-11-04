@@ -30,9 +30,9 @@ const variants: ReadonlyArray<ButtonVariant> = [
 ]
 
 export const Usage: StoryObj = {
-  render: story(({ h, ui, log }) => ui.Button(h, { onClick: log("saved"), children: ["Save"] })),
+  render: story(({ h, ui }) => ui.Button(h, { children: ["Button"] }), { centered: true }),
   play: async ({ canvasElement }) => {
-    const button = await within(canvasElement).findByRole("button", { name: "Save" })
+    const button = await within(canvasElement).findByRole("button", { name: "Button" })
     await expect(button).toBeEnabled()
     await expect(getComputedStyle(button).backgroundColor).toBe("rgb(34, 139, 230)")
     await expect(getComputedStyle(button).color).toBe("rgb(255, 255, 255)")

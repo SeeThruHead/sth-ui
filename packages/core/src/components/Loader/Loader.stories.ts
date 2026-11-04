@@ -10,6 +10,14 @@ const meta: Meta = { title: "Feedback/Loader" }
 
 export default meta
 
+export const Usage: StoryObj = {
+  render: story(({ h, ui }) => ui.Loader(h, {}), { centered: true }),
+  play: async ({ canvasElement }) => {
+    const loader = await within(canvasElement).findByRole("status", { name: "Loading" })
+    await expect(loader.getBoundingClientRect().width).toBe(36)
+  }
+}
+
 export const Types: StoryObj = {
   render: story(({ h, ui }) =>
     h.div(

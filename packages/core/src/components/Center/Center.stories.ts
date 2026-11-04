@@ -3,6 +3,7 @@ import { expect, within } from "storybook/test"
 import { story } from "../../stories/harness.ts"
 import { present } from "../../stories/dom.ts"
 
+import { blueLight, grayLight } from "../../stories/demo.ts"
 const meta: Meta = { title: "Layout/Center" }
 
 export default meta
@@ -12,8 +13,8 @@ export const Usage: StoryObj = {
     ui.Center(h, {
       maw: 400,
       h: 100,
-      bg: "gray.1",
-      children: [ui.Text(h, { span: true, children: ["All elements inside Center are centered"] })]
+      bg: grayLight,
+      children: [ui.Box(h, { bg: blueLight, children: ["All elements inside Center are centered"] })]
     })
   ),
   play: async ({ canvasElement }) => {

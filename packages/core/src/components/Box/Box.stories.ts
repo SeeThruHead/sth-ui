@@ -9,6 +9,24 @@ export default meta
 
 const style = (element: HTMLElement) => getComputedStyle(element)
 
+export const Usage: StoryObj = {
+  render: story(({ h, ui }) =>
+    ui.Box(h, {
+      bg: "red.5",
+      my: "xl",
+      component: "a",
+      attributes: { root: { href: "#box" } },
+      children: ["My component"]
+    })
+  ),
+  play: async ({ canvasElement }) => {
+    const link = await within(canvasElement).findByRole("link", { name: "My component" })
+    await expect(link).toHaveAttribute("href", "#box")
+    await expect(style(link).backgroundColor).toBe("rgb(255, 107, 107)")
+    await expect(style(link).marginTop).toBe("32px")
+  }
+}
+
 export const StyleProps: StoryObj = {
   render: story(({ h, ui }) =>
     h.div(

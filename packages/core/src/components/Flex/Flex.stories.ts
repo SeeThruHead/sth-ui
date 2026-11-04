@@ -16,18 +16,19 @@ const parent = (element: HTMLElement) => getComputedStyle(present(element.parent
 export const Usage: StoryObj = {
   render: story((kit) =>
     kit.ui.Flex(kit.h, {
-      mih: 120,
-      bg: "gray.1",
+      mih: 50,
+      bg: "rgba(0, 0, 0, .3)",
       gap: "md",
       justify: "flex-start",
       align: "flex-start",
       direction: "row",
       wrap: "wrap",
-      children: buttons(kit, ["Button 1", "Button 2", "Button 3"])
+      children: ["Button 1", "Button 2", "Button 3"].map((label) => kit.ui.Button(kit.h, { children: [label] }))
     })
   ),
   play: async ({ canvasElement }) => {
     const first = await within(canvasElement).findByRole("button", { name: "Button 1" })
+    await expect(getComputedStyle(first).backgroundColor).toBe("rgb(34, 139, 230)")
     await expect(parent(first).display).toBe("flex")
     await expect(parent(first).columnGap).toBe("16px")
     await expect(parent(first).alignItems).toBe("flex-start")

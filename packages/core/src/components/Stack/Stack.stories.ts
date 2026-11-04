@@ -14,13 +14,24 @@ const buttons = ({ h, ui }: Kit, labels: ReadonlyArray<string>) =>
 const parentStyle = (element: HTMLElement) => getComputedStyle(present(element.parentElement))
 
 export const Usage: StoryObj = {
-  render: story((kit) => kit.ui.Stack(kit.h, { maw: 360, children: buttons(kit, ["First", "Second", "Third"]) })),
+  render: story((kit) =>
+    kit.ui.Stack(kit.h, {
+      h: 300,
+      w: "100%",
+      maw: 540,
+      align: "stretch",
+      justify: "center",
+      gap: "md",
+      children: buttons(kit, ["1", "2", "3"])
+    })
+  ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    const first = await canvas.findByRole("button", { name: "First" })
+    const first = await canvas.findByRole("button", { name: "1" })
+    await expect(parentStyle(first).justifyContent).toBe("center")
     await expect(parentStyle(first).flexDirection).toBe("column")
     await expect(parentStyle(first).rowGap).toBe("16px")
-    const second = canvas.getByRole("button", { name: "Second" })
+    const second = canvas.getByRole("button", { name: "2" })
     await expect(second.getBoundingClientRect().top - first.getBoundingClientRect().bottom).toBe(16)
     await expect(first.getBoundingClientRect().width).toBe(present(first.parentElement).getBoundingClientRect().width)
   }

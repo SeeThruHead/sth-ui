@@ -1,5 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, userEvent, waitFor, within } from "storybook/test"
+import { SlidersHorizontalIcon } from "@sth-ui/icons/icons/SlidersHorizontalIcon.ts"
+import { StarIcon } from "@sth-ui/icons/icons/StarIcon.ts"
 import type { Kit } from "../../stories/harness.ts"
 import { story } from "../../stories/harness.ts"
 import { groupActionIcon, groupActionIconSection } from "./ActionIconGroup.ts"
@@ -9,13 +11,26 @@ const meta: Meta = { title: "Buttons/ActionIcon" }
 
 export default meta
 
-const star = ({ h }: Kit) => h.span([h.AriaHidden(true)], ["★"])
+const star = ({ h }: Kit) => StarIcon(h, { size: "70%", weight: "fill" })
 
 const css = (element: Element | null | undefined) => getComputedStyle(present(element))
 
 const width = (element: Element | null | undefined) => element?.getBoundingClientRect().width ?? 0
 
 export const Usage: StoryObj = {
+  render: story(
+    ({ h, ui }) => ui.ActionIcon(h, { label: "Settings", children: [SlidersHorizontalIcon(h, { size: "70%" })] }),
+    { centered: true }
+  ),
+  play: async ({ canvasElement }) => {
+    const settings = await within(canvasElement).findByRole("button", { name: "Settings" })
+    await expect(width(settings)).toBe(28)
+    await expect(css(settings).backgroundColor).toBe("rgb(34, 139, 230)")
+    await expect(width(settings.querySelector("svg"))).toBeCloseTo(18.2, 1)
+  }
+}
+
+export const Variants: StoryObj = {
   render: story((kit) =>
     kit.ui.Group(kit.h, {
       children: (["filled", "light", "outline", "subtle", "transparent", "default", "white"] as const).map((variant) =>

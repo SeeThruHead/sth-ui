@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
-import { expect, within } from "storybook/test"
+import { expect, waitFor, within } from "storybook/test"
 import { story } from "../../stories/harness.ts"
 import { present } from "../../stories/dom.ts"
 
@@ -12,15 +12,18 @@ const box = (element: HTMLElement | null | undefined) => present(element?.getBou
 export const Usage: StoryObj = {
   render: story(({ h, ui }) =>
     ui.AspectRatio(h, {
-      ratio: 16 / 9,
-      maw: 480,
-      children: [ui.Paper(h, { bg: "blue.1", p: "md", children: ["16 by 9"] })]
+      ratio: 1080 / 720,
+      maw: 300,
+      mx: "auto",
+      w: "100%",
+      children: [ui.Image(h, { src: "images/mountains.svg", alt: "Mountains at dawn", h: "100%" })]
     })
   ),
   play: async ({ canvasElement }) => {
-    const paper = await within(canvasElement).findByText("16 by 9")
-    await expect(box(paper).width).toBe(480)
-    await expect(box(paper).height).toBeCloseTo(270, 0)
+    const image = await within(canvasElement).findByRole("img", { name: "Mountains at dawn" })
+    await waitFor(() => expect(image).toHaveAttribute("src", "images/mountains.svg"))
+    await expect(box(image).width).toBe(300)
+    await expect(box(image).height).toBe(200)
   }
 }
 

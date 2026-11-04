@@ -4,6 +4,7 @@ import type { Kit } from "../../stories/harness.ts"
 import { story } from "../../stories/harness.ts"
 import { present } from "../../stories/dom.ts"
 
+import { demoTile } from "../../stories/demo.ts"
 const meta: Meta = { title: "Layout/SimpleGrid" }
 
 export default meta
@@ -27,10 +28,15 @@ const responsive = story((kit) =>
 export const Usage: StoryObj = {
   globals: { viewport: { value: "wide", isRotated: false } },
   render: story((kit) =>
-    kit.ui.SimpleGrid(kit.h, { cols: 3, spacing: "lg", verticalSpacing: "xs", children: cells(kit, 6) })
+    kit.ui.SimpleGrid(kit.h, {
+      cols: 3,
+      spacing: "lg",
+      verticalSpacing: "xs",
+      children: ["1", "2", "3", "4", "5"].map((label) => demoTile(kit, label))
+    })
   ),
   play: async ({ canvasElement }) => {
-    const first = await within(canvasElement).findByText("Cell 1")
+    const first = await within(canvasElement).findByText("1")
     await expect(columnsOf(first)).toBe(3)
     await expect(getComputedStyle(present(first.parentElement)).columnGap).toBe("20px")
     await expect(getComputedStyle(present(first.parentElement)).rowGap).toBe("10px")

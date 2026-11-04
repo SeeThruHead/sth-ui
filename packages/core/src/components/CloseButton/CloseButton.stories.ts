@@ -9,6 +9,15 @@ export default meta
 const css = (element: Element) => getComputedStyle(element)
 
 export const Usage: StoryObj = {
+  render: story(({ h, ui }) => ui.CloseButton(h, { label: "Close" }), { centered: true }),
+  play: async ({ canvasElement }) => {
+    const close = await within(canvasElement).findByRole("button", { name: "Close" })
+    await expect(close.getBoundingClientRect().width).toBe(28)
+    await expect(css(close).color).toBe("rgb(73, 80, 87)")
+  }
+}
+
+export const Sizes: StoryObj = {
   render: story(({ h, ui }) =>
     ui.Group(h, {
       children: [

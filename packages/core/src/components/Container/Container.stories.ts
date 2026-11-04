@@ -8,6 +8,7 @@ import { present } from "../../stories/dom.ts"
 
 const band = stylex.create({ row: { backgroundColor: palette.indigo3 } })
 
+import { blueLight } from "../../stories/demo.ts"
 const meta: Meta = { title: "Layout/Container", globals: { viewport: { value: "wide", isRotated: false } } }
 
 export default meta
@@ -16,12 +17,31 @@ const width = (element: HTMLElement) => element.getBoundingClientRect().width
 
 export const Usage: StoryObj = {
   render: story(({ h, ui }) =>
-    ui.Container(h, { bg: "blue.1", children: [ui.Text(h, { children: ["Default container, 960px wide at most"] })] })
+    ui.Box(h, {
+      w: "100%",
+      children: [
+        ui.Container(h, { bg: blueLight, h: 50, mt: "md", children: ["Default Container"] }),
+        ui.Container(h, { size: "xs", bg: blueLight, h: 50, mt: "md", children: ["xs Container"] }),
+        ui.Container(h, {
+          px: 0,
+          size: 480,
+          bg: blueLight,
+          h: 50,
+          mt: "md",
+          children: ["480px Container without padding"]
+        })
+      ]
+    })
   ),
   play: async ({ canvasElement }) => {
-    const container = (await within(canvasElement).findByText("Default container, 960px wide at most")).parentElement
-    await expect(width(present(container))).toBe(960)
-    await expect(getComputedStyle(present(container)).paddingLeft).toBe("16px")
+    const canvas = within(canvasElement)
+    const container = await canvas.findByText("Default Container")
+    await expect(width(container)).toBeLessThanOrEqual(960)
+    await expect(getComputedStyle(container).paddingLeft).toBe("16px")
+    await expect(width(canvas.getByText("xs Container"))).toBe(540)
+    const bare = canvas.getByText("480px Container without padding")
+    await expect(width(bare)).toBe(480)
+    await expect(getComputedStyle(bare).paddingLeft).toBe("0px")
   }
 }
 

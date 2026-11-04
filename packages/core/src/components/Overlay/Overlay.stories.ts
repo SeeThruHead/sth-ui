@@ -33,6 +33,57 @@ const middle = (box: DOMRect) => box.top + box.height / 2
 const overlayOf = (canvasElement: HTMLElement, label: string) => canvasElement.querySelector(`[aria-label="${label}"]`)
 
 export const Usage: StoryObj = {
+  render: story((kit) => {
+    const visible = kit.value("overlay", "shown") === "shown"
+
+    return kit.ui.Box(kit.h, {
+      w: "100%",
+      children: [
+        kit.ui.AspectRatio(kit.h, {
+          ratio: 16 / 9,
+          maw: 400,
+          mx: "auto",
+          children: [
+            kit.ui.Box(kit.h, {
+              pos: "relative",
+              h: "100%",
+              children: [
+                kit.ui.Image(kit.h, { src: "images/sailing.svg", alt: "A boat sailing past the mountains", h: "100%" }),
+                ...(visible
+                  ? [
+                      kit.ui.Overlay(kit.h, {
+                        color: "#000",
+                        backgroundOpacity: 0.85,
+                        attributes: { root: { "aria-label": "Dark overlay", role: "presentation" } }
+                      })
+                    ]
+                  : [])
+              ]
+            })
+          ]
+        }),
+        kit.ui.Button(kit.h, {
+          onClick: kit.set("overlay", visible ? "hidden" : "shown"),
+          fullWidth: true,
+          maw: 200,
+          mx: "auto",
+          mt: "xl",
+          children: ["Toggle overlay"]
+        })
+      ]
+    })
+  }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const image = await canvas.findByRole("img", { name: "A boat sailing past the mountains" })
+    const overlay = overlayOf(canvasElement, "Dark overlay")
+    await expect(css(overlay).backgroundColor).toBe("color(srgb 0 0 0 / 0.85)")
+    await expect(overlay?.getBoundingClientRect().height).toBeCloseTo(image.getBoundingClientRect().height, 0)
+    await expect(canvas.getByRole("button", { name: "Toggle overlay" }).getBoundingClientRect().width).toBe(200)
+  }
+}
+
+export const Variants: StoryObj = {
   render: story((kit) =>
     kit.ui.SimpleGrid(kit.h, {
       cols: 2,

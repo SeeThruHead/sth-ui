@@ -56,7 +56,7 @@ type View = (
   props: Pick<SplitterProps<Message>, "model" | "toParentMessage">
 ) => ReadonlyArray<Html>
 
-const splitterStory = (config: InitConfig, view: View, update = Splitter.update) =>
+const splitterStory = (config: InitConfig, view: View, update = Splitter.update, controls = true) =>
   app<Model, Message>({
     Model,
     init: () => ({ splitter: Splitter.init(config), events: [], hidden: false }),
@@ -74,8 +74,12 @@ const splitterStory = (config: InitConfig, view: View, update = Splitter.update)
       ...(model.hidden
         ? []
         : view(h, ui, { model: model.splitter, toParentMessage: (message) => Message.GotSplitter({ message }) })),
-      ui.Button(h, { size: "xs", variant: "subtle", onClick: Message.Hid(), children: ["Hide splitter"] }),
-      eventsView(h, model.events)
+      ...(controls
+        ? [
+            ui.Button(h, { size: "xs", variant: "subtle", onClick: Message.Hid(), children: ["Hide splitter"] }),
+            eventsView(h, model.events)
+          ]
+        : [])
     ]
   })
 
@@ -102,7 +106,41 @@ const usage = (config: InitConfig, props: Partial<SplitterProps<Message>> = {}) 
     })
   ])
 
+const colored = (ui: Ui, h: HtmlBuilder<Message>, label: string, color: string) =>
+  ui.Center(h, { h: "100%", bg: color, c: "white", children: [label] })
+
 export const Usage: StoryObj = {
+  render: splitterStory(
+    {
+      id: "usage",
+      panels: [
+        { defaultSize: 50, min: 20 },
+        { defaultSize: 50, min: 20 }
+      ]
+    },
+    (h, ui, bound) => [
+      ui.Splitter(h, {
+        ...bound,
+        h: 200,
+        w: "100%",
+        maw: 600,
+        children: [colored(ui, h, "First pane", "blue"), colored(ui, h, "Second pane", "teal")]
+      })
+    ],
+    Splitter.update,
+    false
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const handle = await canvas.findByRole("separator")
+    await expect(handle).toHaveAttribute("aria-valuenow", "50")
+    await expect(getComputedStyle(canvas.getByText("First pane")).backgroundColor).toBe("rgb(34, 139, 230)")
+    await expect(getComputedStyle(canvas.getByText("Second pane")).color).toBe("rgb(255, 255, 255)")
+    await expect(canvas.queryByRole("button", { name: "Hide splitter" })).toBeNull()
+  }
+}
+
+export const Limits: StoryObj = {
   render: usage(two()),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)

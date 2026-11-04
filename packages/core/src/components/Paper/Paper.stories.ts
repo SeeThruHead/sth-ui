@@ -14,13 +14,12 @@ export const Usage: StoryObj = {
     ui.Paper(h, {
       shadow: "xs",
       p: "xl",
-      maw: 420,
+      maw: 340,
       children: [
-        ui.Text(h, { fw: 700, children: ["Paper is the most basic ui component"] }),
+        ui.Text(h, { children: ["Paper is the most basic ui component"] }),
         ui.Text(h, {
-          c: "dimmed",
           children: [
-            "Use it to create cards, dropdowns, modals and other components that need a background and shadow."
+            "Use it to create cards, dropdowns, modals and other components that require background with shadow"
           ]
         })
       ]

@@ -14,6 +14,44 @@ const long =
 
 const style = (element: HTMLElement) => getComputedStyle(element)
 
+export const Usage: StoryObj = {
+  render: story(({ h, ui }) =>
+    ui.Box(h, {
+      w: "100%",
+      children: [
+        ui.Text(h, { size: "xs", children: ["Extra small text"] }),
+        ui.Text(h, { size: "sm", children: ["Small text"] }),
+        ui.Text(h, { size: "md", children: ["Default text"] }),
+        ui.Text(h, { size: "lg", children: ["Large text"] }),
+        ui.Text(h, { size: "xl", children: ["Extra large text"] }),
+        ui.Text(h, { fw: 500, children: ["Semibold"] }),
+        ui.Text(h, { fw: 700, children: ["Bold"] }),
+        ui.Text(h, { fs: "italic", children: ["Italic"] }),
+        ui.Text(h, { td: "underline", children: ["Underlined"] }),
+        ui.Text(h, { td: "line-through", children: ["Strikethrough"] }),
+        ui.Text(h, { c: "dimmed", children: ["Dimmed text"] }),
+        ui.Text(h, { c: "blue", children: ["Blue text"] }),
+        ui.Text(h, { c: "teal.4", children: ["Teal 4 text"] }),
+        ui.Text(h, { tt: "uppercase", children: ["Uppercase"] }),
+        ui.Text(h, { tt: "capitalize", children: ["capitalized text"] }),
+        ui.Text(h, { ta: "center", children: ["Aligned to center"] }),
+        ui.Text(h, { ta: "right", children: ["Aligned to right"] })
+      ]
+    })
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(style(await canvas.findByText("Extra small text")).fontSize).toBe("12px")
+    await expect(style(canvas.getByText("Bold")).fontWeight).toBe("700")
+    await expect(style(canvas.getByText("Italic")).fontStyle).toBe("italic")
+    await expect(style(canvas.getByText("Strikethrough")).textDecorationLine).toBe("line-through")
+    await expect(style(canvas.getByText("Blue text")).color).toBe("rgb(34, 139, 230)")
+    await expect(style(canvas.getByText("Teal 4 text")).color).toBe("rgb(56, 217, 169)")
+    await expect(style(canvas.getByText("capitalized text")).textTransform).toBe("capitalize")
+    await expect(style(canvas.getByText("Aligned to right")).textAlign).toBe("right")
+  }
+}
+
 export const Sizes: StoryObj = {
   render: story(({ h, ui }) =>
     ui.Box(h, { children: sizes.map((size) => ui.Text(h, { size, children: [`Text size ${size}`] })) })
