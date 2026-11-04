@@ -59,6 +59,8 @@ import {
   InputWrapper
 } from "./components/Input/InputWrapper.ts"
 import type { InputNoteConfig, InputWrapperConfig } from "./components/Input/InputWrapper.ts"
+import { Kbd } from "./components/Kbd/Kbd.ts"
+import type { KbdConfig } from "./components/Kbd/Kbd.ts"
 import { Loader } from "./components/Loader/Loader.ts"
 import type { LoaderConfig } from "./components/Loader/Loader.ts"
 import { LoadingOverlay } from "./components/LoadingOverlay/LoadingOverlay.ts"
@@ -165,6 +167,7 @@ export type Components = {
   readonly Image?: ImageConfig
   readonly Input?: InputConfig
   readonly InputBase?: InputBaseConfig
+  readonly Kbd?: KbdConfig
   readonly TextInput?: InputBaseConfig
   readonly Textarea?: InputBaseConfig
   readonly PasswordInput?: PasswordInputConfig
@@ -252,6 +255,7 @@ export const createUi = (config: UiConfig = {}) => {
     Image: Image(components),
     Input: Input(components),
     InputBase: InputBase(components),
+    Kbd: Kbd(components),
     TextInput: TextInput(components),
     Textarea: Textarea(components),
     PasswordInput: PasswordInput(components),
