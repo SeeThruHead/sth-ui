@@ -56,6 +56,8 @@ import { Group } from "./components/Group/Group.ts"
 import type { GroupConfig } from "./components/Group/Group.ts"
 import { Image } from "./components/Image/Image.ts"
 import type { ImageConfig } from "./components/Image/Image.ts"
+import { Indicator } from "./components/Indicator/Indicator.ts"
+import type { IndicatorConfig } from "./components/Indicator/Indicator.ts"
 import { Input, InputClearButton, InputPlaceholder } from "./components/Input/Input.ts"
 import type { InputConfig } from "./components/Input/Input.ts"
 import { InputBase, Textarea, TextInput } from "./components/Input/InputBase.ts"
@@ -207,6 +209,7 @@ export type Components = {
   readonly Grid?: GridConfig
   readonly Group?: GroupConfig
   readonly Image?: ImageConfig
+  readonly Indicator?: IndicatorConfig
   readonly Input?: InputConfig
   readonly InputBase?: InputBaseConfig
   readonly Kbd?: KbdConfig
@@ -312,6 +315,7 @@ export const createUi = (config: UiConfig = {}) => {
     Grid: Grid(components),
     Group: Group(components),
     Image: Image(components),
+    Indicator: Indicator(components),
     Input: Input(components),
     InputBase: InputBase(components),
     Kbd: Kbd(components),
