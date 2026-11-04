@@ -38,6 +38,11 @@ import { Dialog } from "./components/Dialog/Dialog.ts"
 import type { DialogConfig } from "./components/Dialog/Dialog.ts"
 import { Drawer } from "./components/Drawer/Drawer.ts"
 import type { DrawerConfig } from "./components/Drawer/Drawer.ts"
+import { FloatingWindow, FloatingWindowResizeHandle } from "./components/FloatingWindow/FloatingWindow.ts"
+import type {
+  FloatingWindowConfig,
+  FloatingWindowResizeHandleConfig
+} from "./components/FloatingWindow/FloatingWindow.ts"
 import { Flex } from "./components/Flex/Flex.ts"
 import type { FlexConfig } from "./components/Flex/Flex.ts"
 import { FocusTrap, FocusTrapInitialFocus } from "./components/FocusTrap/FocusTrap.ts"
@@ -178,6 +183,8 @@ export type Components = {
   readonly Container?: ContainerConfig
   readonly Dialog?: DialogConfig
   readonly Drawer?: DrawerConfig
+  readonly FloatingWindow?: FloatingWindowConfig
+  readonly FloatingWindowResizeHandle?: FloatingWindowResizeHandleConfig
   readonly Flex?: FlexConfig
   readonly Grid?: GridConfig
   readonly Group?: GroupConfig
@@ -273,6 +280,8 @@ export const createUi = (config: UiConfig = {}) => {
     Container: Container(components),
     Dialog: Dialog(components),
     Drawer: Drawer(components),
+    FloatingWindow: FloatingWindow(components),
+    FloatingWindowResizeHandle: FloatingWindowResizeHandle(components),
     Flex: Flex(components),
     Grid: Grid(components),
     Group: Group(components),
