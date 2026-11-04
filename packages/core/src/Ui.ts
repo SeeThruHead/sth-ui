@@ -32,6 +32,8 @@ import { CloseButton } from "./components/CloseButton/CloseButton.ts"
 import type { CloseButtonConfig } from "./components/CloseButton/CloseButton.ts"
 import { Container } from "./components/Container/Container.ts"
 import type { ContainerConfig } from "./components/Container/Container.ts"
+import { Dialog } from "./components/Dialog/Dialog.ts"
+import type { DialogConfig } from "./components/Dialog/Dialog.ts"
 import { Drawer } from "./components/Drawer/Drawer.ts"
 import type { DrawerConfig } from "./components/Drawer/Drawer.ts"
 import { Flex } from "./components/Flex/Flex.ts"
@@ -169,6 +171,7 @@ export type Components = {
   readonly Center?: CenterConfig
   readonly CloseButton?: CloseButtonConfig
   readonly Container?: ContainerConfig
+  readonly Dialog?: DialogConfig
   readonly Drawer?: DrawerConfig
   readonly Flex?: FlexConfig
   readonly Grid?: GridConfig
@@ -261,6 +264,7 @@ export const createUi = (config: UiConfig = {}) => {
     Center: Center(components),
     CloseButton: CloseButton(components),
     Container: Container(components),
+    Dialog: Dialog(components),
     Drawer: Drawer(components),
     Flex: Flex(components),
     Grid: Grid(components),
