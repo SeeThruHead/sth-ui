@@ -72,6 +72,10 @@ import type { CheckboxConfig } from "./components/Checkbox/Checkbox.ts"
 import { CheckboxGroup } from "./components/Checkbox/CheckboxGroup.ts"
 import type { CheckboxGroupConfig } from "./components/Checkbox/CheckboxGroup.ts"
 import { Menu } from "./components/Menu/Menu.ts"
+import { Switch } from "./components/Switch/Switch.ts"
+import type { SwitchConfig } from "./components/Switch/Switch.ts"
+import { SwitchGroup } from "./components/Switch/SwitchGroup.ts"
+import type { SwitchGroupConfig } from "./components/Switch/SwitchGroup.ts"
 import type { MenuConfig } from "./components/Menu/Menu.ts"
 import { Tooltip } from "./components/Tooltip/Tooltip.ts"
 import type { TooltipConfig } from "./components/Tooltip/Tooltip.ts"
@@ -147,6 +151,8 @@ export type Components = {
   readonly Menu?: MenuConfig
   readonly Checkbox?: CheckboxConfig
   readonly CheckboxGroup?: CheckboxGroupConfig
+  readonly Switch?: SwitchConfig
+  readonly SwitchGroup?: SwitchGroupConfig
   readonly Portal?: PortalConfig
   readonly SimpleGrid?: SimpleGridConfig
   readonly Skeleton?: SkeletonConfig
@@ -216,6 +222,8 @@ export const createUi = (config: UiConfig = {}) => {
     Menu: Menu(components),
     Checkbox: Checkbox(components),
     CheckboxGroup: CheckboxGroup(components),
+    Switch: Switch(components),
+    SwitchGroup: SwitchGroup(components),
     Portal: Portal(components),
     SimpleGrid: SimpleGrid(components),
     Skeleton: Skeleton(components),
