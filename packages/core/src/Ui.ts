@@ -39,6 +39,16 @@ import { Group } from "./components/Group/Group.ts"
 import type { GroupConfig } from "./components/Group/Group.ts"
 import { Image } from "./components/Image/Image.ts"
 import type { ImageConfig } from "./components/Image/Image.ts"
+import { Input, InputClearButton, InputPlaceholder } from "./components/Input/Input.ts"
+import type { InputConfig } from "./components/Input/Input.ts"
+import {
+  InputDescription,
+  InputError,
+  InputLabel,
+  InputSuccess,
+  InputWrapper
+} from "./components/Input/InputWrapper.ts"
+import type { InputNoteConfig, InputWrapperConfig } from "./components/Input/InputWrapper.ts"
 import { Loader } from "./components/Loader/Loader.ts"
 import type { LoaderConfig } from "./components/Loader/Loader.ts"
 import { LoadingOverlay } from "./components/LoadingOverlay/LoadingOverlay.ts"
@@ -101,6 +111,13 @@ export type Components = {
   readonly Grid?: GridConfig
   readonly Group?: GroupConfig
   readonly Image?: ImageConfig
+  readonly Input?: InputConfig
+  readonly InputWrapper?: InputWrapperConfig
+  readonly InputLabel?: InputNoteConfig<"label" | "required">
+  readonly InputDescription?: InputNoteConfig<"description">
+  readonly InputError?: InputNoteConfig<"error">
+  readonly InputSuccess?: InputNoteConfig<"success">
+  readonly InputPlaceholder?: InputNoteConfig<"placeholder">
   readonly Loader?: LoaderConfig
   readonly LoadingOverlay?: LoadingOverlayConfig
   readonly Modal?: ModalConfig
@@ -153,6 +170,14 @@ export const createUi = (config: UiConfig = {}) => {
     Grid: Grid(components),
     Group: Group(components),
     Image: Image(components),
+    Input: Input(components),
+    InputWrapper: InputWrapper(components),
+    InputLabel: InputLabel(components),
+    InputDescription: InputDescription(components),
+    InputError: InputError(components),
+    InputSuccess: InputSuccess(components),
+    InputPlaceholder: InputPlaceholder(components),
+    InputClearButton: InputClearButton(components),
     Loader: Loader(components),
     LoadingOverlay: LoadingOverlay(components),
     Modal: Modal(components),
