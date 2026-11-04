@@ -41,6 +41,8 @@ import { Image } from "./components/Image/Image.ts"
 import type { ImageConfig } from "./components/Image/Image.ts"
 import { Input, InputClearButton, InputPlaceholder } from "./components/Input/Input.ts"
 import type { InputConfig } from "./components/Input/Input.ts"
+import { InputBase, TextInput } from "./components/Input/InputBase.ts"
+import type { InputBaseConfig } from "./components/Input/InputBase.ts"
 import {
   InputDescription,
   InputError,
@@ -112,6 +114,8 @@ export type Components = {
   readonly Group?: GroupConfig
   readonly Image?: ImageConfig
   readonly Input?: InputConfig
+  readonly InputBase?: InputBaseConfig
+  readonly TextInput?: InputBaseConfig
   readonly InputWrapper?: InputWrapperConfig
   readonly InputLabel?: InputNoteConfig<"label" | "required">
   readonly InputDescription?: InputNoteConfig<"description">
@@ -171,6 +175,8 @@ export const createUi = (config: UiConfig = {}) => {
     Group: Group(components),
     Image: Image(components),
     Input: Input(components),
+    InputBase: InputBase(components),
+    TextInput: TextInput(components),
     InputWrapper: InputWrapper(components),
     InputLabel: InputLabel(components),
     InputDescription: InputDescription(components),

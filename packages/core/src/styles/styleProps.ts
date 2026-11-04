@@ -1,4 +1,4 @@
-import { Option, Predicate } from "effect"
+import { Option, Predicate, Struct } from "effect"
 import { isAccentName, shadeValue } from "../theme/accent.ts"
 import { filledColors, textColors } from "../theme/accents.ts"
 import type { AccentName } from "../theme/accents.ts"
@@ -220,3 +220,8 @@ export const styleProps = (props: StyleProps): ReadonlyArray<Sx> =>
 
     return []
   })
+
+export const stylePropNames: ReadonlyArray<keyof StyleProps> = [
+  ...Struct.keys(responsiveTable),
+  ...Struct.keys(inlineTable)
+]

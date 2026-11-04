@@ -108,3 +108,12 @@ export const forwardPart = <Part extends string>(
   attributes: { root: { ...child.attributes?.root, ...props.attributes?.[part] } },
   ...(props.unstyled === undefined ? {} : { unstyled: props.unstyled })
 })
+
+export const mergeStyles = <Part extends string>(
+  parts: ReadonlyArray<Part>,
+  ...sources: ReadonlyArray<PartStyles<Part> | undefined>
+): PartStyles<Part> =>
+  parts.reduce<PartStyles<Part>>(
+    (merged, part) => ({ ...merged, [part]: sources.flatMap((source) => listOf(source?.[part])) }),
+    {}
+  )
