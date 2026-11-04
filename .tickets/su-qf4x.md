@@ -1,6 +1,6 @@
 ---
 id: su-qf4x
-status: in_progress
+status: closed
 deps: [su-h3dq, su-m6hw]
 links: []
 created: 2026-11-03T03:50:33Z
@@ -36,3 +36,7 @@ Pass 22. Fixed: (1) Same Width: the trigger lost its own inline styles when the 
 **2026-11-04T03:18:38Z**
 
 Pass 23. Flake found and fixed: the closing stories searched document.body for the dropdown's text, and the previous stories render the same demo whose portaled panel Storybook removes asynchronously, so under load the old panel was found; they now take the story's own new panel (the one with the button's -panel id that wasn't there before the click) and wait for that element to be removed, plus aria-expanded false. Proof: the click-outside story alone 4 of 4, then the whole Popover file 5 of 5 (10 stories each); typecheck and lint clean. Committed the component, the bind option and the stories. Still open: in the docs, the Arrow example (starts open, frame 200px) shows only its button although the same demo's story asserts a visible panel at opacity 1; next step is to open the embedded story (iframe.html?id=overlays-popover--arrow&embed=true) in Chrome and see where the panel is, with the docs server under nice 10 and stopped after. Screenshot: ~/tmp/ralph/su-j2e8/su-qf4x/ours-sections.png.
+
+**2026-11-04T03:22:21Z**
+
+Docs example resolved: opening the embedded story (iframe.html?id=overlays-popover--arrow&embed=true) in Chrome showed the panel rendered, visible, at opacity 1, placed bottom with its arrow (embed.png). The blank example in earlier docs screenshots was the screenshot script scrolling the section into view and waiting only 0.5s while the example frame loads lazily on scroll; with a 5s wait the Dropdown arrow section shows the dropdown under the target with the arrow at the start side (ours-arrow.png), matching mantine.dev's Arrow demo (mantine-sections.png). Screenshots in ~/tmp/ralph/su-j2e8/su-qf4x: ours-top, ours-arrow, ours-phone, embed, mantine-top, mantine-sections. Docs server was run under nice 10 and stopped after each use.
