@@ -75,6 +75,8 @@ import { CheckboxGroup } from "./components/Checkbox/CheckboxGroup.ts"
 import type { CheckboxGroupConfig } from "./components/Checkbox/CheckboxGroup.ts"
 import { Menu } from "./components/Menu/Menu.ts"
 import { Chip } from "./components/Chip/Chip.ts"
+import { Combobox } from "./components/Combobox/Combobox.ts"
+import type { ComboboxConfig } from "./components/Combobox/Combobox.ts"
 import type { ChipConfig } from "./components/Chip/Chip.ts"
 import { ChipGroup } from "./components/Chip/ChipGroup.ts"
 import { PinInput } from "./components/PinInput/PinInput.ts"
@@ -176,6 +178,7 @@ export type Components = {
   readonly Rating?: RatingConfig
   readonly PinInput?: PinInputConfig
   readonly Chip?: ChipConfig
+  readonly Combobox?: ComboboxConfig
   readonly RadioGroup?: RadioGroupConfig
   readonly SwitchGroup?: SwitchGroupConfig
   readonly Portal?: PortalConfig
@@ -255,6 +258,7 @@ export const createUi = (config: UiConfig = {}) => {
     Rating: Rating(components),
     PinInput: PinInput(components),
     Chip: Chip(components),
+    Combobox: Combobox(components),
     ChipGroup: ChipGroup(components),
     RadioGroup: RadioGroup(components),
     SwitchGroup: SwitchGroup(components),

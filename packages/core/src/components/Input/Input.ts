@@ -413,3 +413,5 @@ export const InputClearButton = (config: { readonly CloseButton?: CloseButtonCon
       ...forwardPart({}, undefined, "root", props, styles.clear)
     })
 }
+
+export const inputLook = { sizes, variants, styles }
