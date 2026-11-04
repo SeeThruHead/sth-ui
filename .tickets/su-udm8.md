@@ -1,7 +1,7 @@
 ---
 id: su-udm8
 status: open
-deps: [su-h3dq, su-m6hw]
+deps: [su-h3dq, su-m6hw, su-9xq3]
 links: []
 created: 2026-11-03T03:50:30Z
 type: feature

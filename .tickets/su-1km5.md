@@ -1,7 +1,7 @@
 ---
 id: su-1km5
 status: open
-deps: [su-h3dq, su-m6hw]
+deps: [su-h3dq, su-m6hw, su-kvtj]
 links: []
 created: 2026-11-03T03:50:31Z
 type: feature
