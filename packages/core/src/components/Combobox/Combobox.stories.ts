@@ -142,7 +142,7 @@ export const Options: StoryObj = {
     await expect(large).toHaveAttribute("aria-disabled", "true")
     await expect(large.querySelector("svg")).toBeNull()
     await userEvent.type(input, "zz")
-    await waitFor(() => expect(screen.getByText("Nothing found")).toBeInTheDocument())
+    await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull())
     await userEvent.clear(input)
     await waitFor(() => expect(within(screen.getByRole("listbox")).getAllByRole("option")).toHaveLength(2))
     await expect(screen.getByText("Made to order")).toBeVisible()

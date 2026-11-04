@@ -8,6 +8,8 @@ import { AppShell } from "./components/AppShell/AppShell.ts"
 import type { AppShellConfig } from "./components/AppShell/AppShell.ts"
 import { AspectRatio } from "./components/AspectRatio/AspectRatio.ts"
 import type { AspectRatioConfig } from "./components/AspectRatio/AspectRatio.ts"
+import { Autocomplete } from "./components/Autocomplete/Autocomplete.ts"
+import type { AutocompleteConfig } from "./components/Autocomplete/Autocomplete.ts"
 import { Avatar, AvatarGroup } from "./components/Avatar/Avatar.ts"
 import type { AvatarConfig, AvatarGroupConfig } from "./components/Avatar/Avatar.ts"
 import { Badge } from "./components/Badge/Badge.ts"
@@ -133,6 +135,7 @@ export type Components = {
   readonly Anchor?: AnchorConfig
   readonly AppShell?: AppShellConfig
   readonly AspectRatio?: AspectRatioConfig
+  readonly Autocomplete?: AutocompleteConfig
   readonly Avatar?: AvatarConfig
   readonly AvatarGroup?: AvatarGroupConfig
   readonly Badge?: BadgeConfig
@@ -213,6 +216,7 @@ export const createUi = (config: UiConfig = {}) => {
     Anchor: Anchor(components),
     AppShell: AppShell(components),
     AspectRatio: AspectRatio(components),
+    Autocomplete: Autocomplete(components),
     Avatar: Avatar(components),
     AvatarGroup: AvatarGroup(components),
     Badge: Badge(components),

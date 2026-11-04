@@ -79,6 +79,7 @@ export type ComboboxProps<M> = ComboboxOptions &
     readonly limit?: number
     readonly withChevron?: boolean
     readonly clearMessage?: M
+    readonly freeText?: boolean
     readonly ariaLabel?: string
   }
 
@@ -174,13 +175,16 @@ export const comboboxWith = (
     const size = props.size ?? "sm"
     const variant = props.variant ?? "default"
     const items = props.data.map(toItem)
-    const selected = Arr.findFirst(items, (item) => item.value === props.value)
-    const resting = Option.match(selected, { onNone: () => "", onSome: (item) => item.label })
+    const freeText = props.freeText === true
+    const chosen = freeText ? null : props.value
+    const selected = Arr.findFirst(items, (item) => item.value === chosen)
     const query = props.model.inputValue
+    const resting = freeText ? query : Option.match(selected, { onNone: () => "", onSome: (item) => item.label })
     const filter = props.filter ?? contains
-    const matching = query === resting ? items : items.filter((item) => filter(query, item))
+    const matching = !freeText && query === resting ? items : items.filter((item) => filter(query, item))
     const shown = props.limit === undefined ? matching : matching.slice(0, props.limit)
-    const listed = shown.length === 0 ? [nothing] : shown
+    const nothingFound = Option.filter(Option.fromNullishOr(props.nothingFoundMessage), () => shown.length === 0)
+    const listed = Option.isSome(nothingFound) ? [nothing] : shown
     const values = listed.map((item) => item.value)
     const itemOf = (value: string) => Option.getOrThrow(Arr.findFirst(listed, (item) => item.value === value))
     const error = isShown(props.error)
@@ -201,7 +205,7 @@ export const comboboxWith = (
       )
     const optionView = (value: string, context: { readonly isActive: boolean; readonly isSelected: boolean }) =>
       value === empty
-        ? h.div(getStyles("empty", styles.empty, optionPadding[size]), [props.nothingFoundMessage ?? "Nothing found"])
+        ? h.div(getStyles("empty", styles.empty, optionPadding[size]), [Option.getOrThrow(nothingFound)])
         : optionOf(itemOf(value), context)
     const optionOf = (item: ComboboxItem, context: { readonly isActive: boolean }) =>
       h.div(
@@ -215,7 +219,7 @@ export const comboboxWith = (
             reverse && styles.reverse
           ),
           ...(context.isActive ? [h.DataAttribute("combobox-selected", "")] : []),
-          ...(item.value === props.value ? [h.DataAttribute("checked", "")] : []),
+          ...(item.value === chosen ? [h.DataAttribute("checked", "")] : []),
           ...(reverse ? [h.DataAttribute("reverse", "")] : [])
         ],
         reverse
@@ -223,7 +227,7 @@ export const comboboxWith = (
           : [...checkOf(item, context.isActive), h.span([], [item.label])]
       )
     const checkOf = (item: ComboboxItem, active: boolean) =>
-      props.withCheckIcon !== false && item.value === props.value ? [check(active)] : []
+      props.withCheckIcon !== false && item.value === chosen ? [check(active)] : []
     const grouped = shown.some((item) => item.group !== undefined)
     const toggle = props.toParentMessage(
       Message.PressedToggleButton({ restingInputValue: resting, isClearable: false })
