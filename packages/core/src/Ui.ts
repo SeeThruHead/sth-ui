@@ -103,6 +103,8 @@ import { Radio } from "./components/Radio/Radio.ts"
 import { Rating } from "./components/Rating/Rating.ts"
 import { RingProgress } from "./components/RingProgress/RingProgress.ts"
 import type { RingProgressConfig } from "./components/RingProgress/RingProgress.ts"
+import { RollingNumber } from "./components/RollingNumber/RollingNumber.ts"
+import type { RollingNumberConfig } from "./components/RollingNumber/RollingNumber.ts"
 import { Select } from "./components/Select/Select.ts"
 import type { SelectConfig } from "./components/Select/Select.ts"
 import type { RatingConfig } from "./components/Rating/Rating.ts"
@@ -213,6 +215,7 @@ export type Components = {
   readonly TagsInput?: TagsInputConfig
   readonly Timeline?: TimelineConfig
   readonly RingProgress?: RingProgressConfig
+  readonly RollingNumber?: RollingNumberConfig
   readonly Select?: SelectConfig
   readonly MultiSelect?: MultiSelectConfig
   readonly Pill?: PillConfig
@@ -308,6 +311,7 @@ export const createUi = (config: UiConfig = {}) => {
     TagsInput: TagsInput(components),
     Timeline: Timeline(components),
     RingProgress: RingProgress(components),
+    RollingNumber: RollingNumber(components),
     Select: Select(components),
     MultiSelect: MultiSelect(components),
     Pill: Pill(components),
