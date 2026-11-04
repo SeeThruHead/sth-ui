@@ -100,6 +100,8 @@ import { Marquee } from "./components/Marquee/Marquee.ts"
 import type { MarqueeConfig } from "./components/Marquee/Marquee.ts"
 import { Menu } from "./components/Menu/Menu.ts"
 import { Chip } from "./components/Chip/Chip.ts"
+import { ColorSwatch } from "./components/ColorSwatch/ColorSwatch.ts"
+import type { ColorSwatchConfig } from "./components/ColorSwatch/ColorSwatch.ts"
 import { Combobox } from "./components/Combobox/Combobox.ts"
 import type { ComboboxConfig } from "./components/Combobox/Combobox.ts"
 import type { ChipConfig } from "./components/Chip/Chip.ts"
@@ -248,6 +250,7 @@ export type Components = {
   readonly PillsInput?: PillsInputConfig
   readonly PinInput?: PinInputConfig
   readonly Chip?: ChipConfig
+  readonly ColorSwatch?: ColorSwatchConfig
   readonly Combobox?: ComboboxConfig
   readonly RadioGroup?: RadioGroupConfig
   readonly SwitchGroup?: SwitchGroupConfig
@@ -354,6 +357,7 @@ export const createUi = (config: UiConfig = {}) => {
     PillsInput: PillsInput(components),
     PinInput: PinInput(components),
     Chip: Chip(components),
+    ColorSwatch: ColorSwatch(components),
     Combobox: Combobox(components),
     ChipGroup: ChipGroup(components),
     RadioGroup: RadioGroup(components),
