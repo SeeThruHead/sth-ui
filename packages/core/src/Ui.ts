@@ -79,6 +79,8 @@ import { Checkbox } from "./components/Checkbox/Checkbox.ts"
 import type { CheckboxConfig } from "./components/Checkbox/Checkbox.ts"
 import { CheckboxGroup } from "./components/Checkbox/CheckboxGroup.ts"
 import type { CheckboxGroupConfig } from "./components/Checkbox/CheckboxGroup.ts"
+import { Marquee } from "./components/Marquee/Marquee.ts"
+import type { MarqueeConfig } from "./components/Marquee/Marquee.ts"
 import { Menu } from "./components/Menu/Menu.ts"
 import { Chip } from "./components/Chip/Chip.ts"
 import { Combobox } from "./components/Combobox/Combobox.ts"
@@ -190,6 +192,7 @@ export type Components = {
   readonly Paper?: PaperConfig
   readonly Popover?: PopoverConfig
   readonly Tooltip?: TooltipConfig
+  readonly Marquee?: MarqueeConfig
   readonly Menu?: MenuConfig
   readonly Checkbox?: CheckboxConfig
   readonly CheckboxGroup?: CheckboxGroupConfig
@@ -281,6 +284,7 @@ export const createUi = (config: UiConfig = {}) => {
     Paper: Paper(components),
     Popover: Popover(components),
     Tooltip: Tooltip(components),
+    Marquee: Marquee(components),
     Menu: Menu(components),
     Checkbox: Checkbox(components),
     CheckboxGroup: CheckboxGroup(components),
