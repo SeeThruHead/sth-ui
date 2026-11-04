@@ -80,8 +80,8 @@ export const Limiting: StoryObj = {
   play: async ({ canvasElement }) => {
     const input = await within(canvasElement).findByRole("combobox", { name: "100 000 options autocomplete" })
     await userEvent.type(input, "99")
-    await waitFor(() => expect(options()).toHaveLength(5), { timeout: 5000 })
-    await expect(options()[0]).toHaveAccessibleName("Option 99")
+    await waitFor(() => expect(options()[0]).toHaveAccessibleName("Option 99"), { timeout: 5000 })
+    await expect(options()).toHaveLength(5)
   }
 }
 

@@ -83,6 +83,8 @@ import type { ChipConfig } from "./components/Chip/Chip.ts"
 import { ChipGroup } from "./components/Chip/ChipGroup.ts"
 import { Pill, PillGroup } from "./components/Pill/Pill.ts"
 import type { PillConfig, PillGroupConfig } from "./components/Pill/Pill.ts"
+import { PillsInput } from "./components/PillsInput/PillsInput.ts"
+import type { PillsInputConfig } from "./components/PillsInput/PillsInput.ts"
 import { PinInput } from "./components/PinInput/PinInput.ts"
 import type { PinInputConfig } from "./components/PinInput/PinInput.ts"
 import { Radio } from "./components/Radio/Radio.ts"
@@ -186,6 +188,7 @@ export type Components = {
   readonly Select?: SelectConfig
   readonly Pill?: PillConfig
   readonly PillGroup?: PillGroupConfig
+  readonly PillsInput?: PillsInputConfig
   readonly PinInput?: PinInputConfig
   readonly Chip?: ChipConfig
   readonly Combobox?: ComboboxConfig
@@ -270,6 +273,7 @@ export const createUi = (config: UiConfig = {}) => {
     Select: Select(components),
     Pill: Pill(components),
     PillGroup: PillGroup(components),
+    PillsInput: PillsInput(components),
     PinInput: PinInput(components),
     Chip: Chip(components),
     Combobox: Combobox(components),

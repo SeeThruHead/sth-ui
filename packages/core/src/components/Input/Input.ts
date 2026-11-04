@@ -74,6 +74,7 @@ export type InputProps<M> = InputOptions &
     readonly onInput?: (value: string) => M
     readonly onChange?: (value: string) => M
     readonly onFocus?: M
+    readonly onClick?: M
     readonly onBlur?: M
     readonly onKeyDown?: (key: string) => Option.Option<M>
     readonly onBeforeInput?: (inputType: string, data: Option.Option<string>) => Option.Option<M>
@@ -318,6 +319,7 @@ export const Input = (config: { readonly Input?: InputConfig; readonly Loader?: 
       ...(props.onInput === undefined ? [] : [h.OnInput(props.onInput)]),
       ...(props.onChange === undefined ? [] : [h.OnChange(props.onChange)]),
       ...(props.onFocus === undefined ? [] : [h.OnFocus(props.onFocus)]),
+      ...(props.onClick === undefined ? [] : [h.OnClick(props.onClick)]),
       ...(props.onBlur === undefined ? [] : [h.OnBlur(props.onBlur)]),
       ...(props.onKeyDown === undefined ? [] : [h.OnKeyDownPreventDefault(props.onKeyDown)]),
       ...(props.onBeforeInput === undefined ? [] : [h.OnBeforeInputPreventDefault(props.onBeforeInput)]),
