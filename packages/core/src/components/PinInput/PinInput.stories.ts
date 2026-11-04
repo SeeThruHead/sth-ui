@@ -24,6 +24,11 @@ const valueOf = (group: HTMLElement) =>
     .map((input) => input.value)
     .join("")
 
+const rendered = async () => {
+  const start = performance.now()
+  await waitFor(() => expect(performance.now() - start).toBeGreaterThan(50))
+}
+
 export const Usage: StoryObj = {
   render: demoApp(UsageDemo, { centered: true }),
   play: async ({ canvasElement }) => {
@@ -142,6 +147,7 @@ export const Completing: StoryObj = {
     await userEvent.keyboard("5")
     await waitFor(() => expect(valueOf(wrong)).toBe("9875"))
     await expect(at(wrong, 3)).toHaveFocus()
+    await rendered()
     await userEvent.type(at(wrong, 0), "{Delete}", { initialSelectionStart: 0, initialSelectionEnd: 0 })
     await waitFor(() => expect(valueOf(wrong)).toBe("875"))
   }

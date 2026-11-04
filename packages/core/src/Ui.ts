@@ -80,6 +80,8 @@ import { ChipGroup } from "./components/Chip/ChipGroup.ts"
 import { PinInput } from "./components/PinInput/PinInput.ts"
 import type { PinInputConfig } from "./components/PinInput/PinInput.ts"
 import { Radio } from "./components/Radio/Radio.ts"
+import { Rating } from "./components/Rating/Rating.ts"
+import type { RatingConfig } from "./components/Rating/Rating.ts"
 import type { RadioConfig } from "./components/Radio/Radio.ts"
 import { RadioGroup } from "./components/Radio/RadioGroup.ts"
 import type { RadioGroupConfig } from "./components/Radio/RadioGroup.ts"
@@ -171,6 +173,7 @@ export type Components = {
   readonly Slider?: SliderConfig
   readonly SegmentedControl?: SegmentedControlConfig
   readonly Radio?: RadioConfig
+  readonly Rating?: RatingConfig
   readonly PinInput?: PinInputConfig
   readonly Chip?: ChipConfig
   readonly RadioGroup?: RadioGroupConfig
@@ -249,6 +252,7 @@ export const createUi = (config: UiConfig = {}) => {
     Slider: Slider(components),
     SegmentedControl: SegmentedControl(components),
     Radio: Radio(components),
+    Rating: Rating(components),
     PinInput: PinInput(components),
     Chip: Chip(components),
     ChipGroup: ChipGroup(components),
