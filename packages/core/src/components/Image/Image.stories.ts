@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, userEvent, waitFor, within } from "storybook/test"
-import { present } from "../../stories/dom.ts"
+import { pictureState, pictureTimeout, present } from "../../stories/dom.ts"
 import { demo, story } from "../../stories/harness.ts"
 import * as UsageDemo from "./demos/usage.ts"
 import * as HeightDemo from "./demos/height.ts"
@@ -15,8 +15,15 @@ const box = (element: Element | null) => present(element).getBoundingClientRect(
 
 const css = (element: Element | null) => getComputedStyle(present(element))
 
-const loaded = (image: HTMLElement) =>
-  waitFor(() => expect(image instanceof HTMLImageElement && image.complete && image.naturalWidth > 0).toBe(true))
+const loaded = async (image: HTMLElement) => {
+  await waitFor(
+    () =>
+      expect(image instanceof HTMLImageElement && image.complete && image.naturalWidth > 0, pictureState(image)).toBe(
+        true
+      ),
+    pictureTimeout
+  )
+}
 
 export const Usage: StoryObj = {
   render: demo(UsageDemo.view),
@@ -54,7 +61,7 @@ export const Fallback: StoryObj = {
   render: demo(FallbackDemo.view),
   play: async ({ canvasElement }) => {
     const image = await within(canvasElement).findByRole("img", { name: "A picture that failed to load" })
-    await waitFor(() => expect(image).toHaveAttribute("data-fallback"))
+    await waitFor(() => expect(image.hasAttribute("data-fallback"), pictureState(image)).toBe(true), pictureTimeout)
     await expect(image).toHaveAttribute("src", "images/placeholder.svg")
     await loaded(image)
   }
@@ -88,21 +95,25 @@ export const Switching: StoryObj = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const image = await canvas.findByRole("img", { name: "Picture" })
-    await waitFor(() => expect(image).toHaveAttribute("data-fallback"))
-    await waitFor(() => expect(canvas.getByRole("status", { name: "Events" })).toHaveTextContent("error"))
+    await waitFor(() => expect(image.hasAttribute("data-fallback"), pictureState(image)).toBe(true), pictureTimeout)
+    await waitFor(
+      () => expect(canvas.getByRole("status", { name: "Events" })).toHaveTextContent("error"),
+      pictureTimeout
+    )
     await userEvent.click(canvas.getByRole("button", { name: "Sailing" }))
     await waitFor(() => expect(image).toHaveAttribute("src", "images/sailing.svg"))
     await expect(image).not.toHaveAttribute("data-fallback")
     await userEvent.click(canvas.getByRole("button", { name: "Broken" }))
-    await waitFor(() => expect(image).toHaveAttribute("src", "images/placeholder.svg"))
+    await waitFor(() => expect(image).toHaveAttribute("src", "images/placeholder.svg"), pictureTimeout)
     await expect(image).toHaveAttribute("data-fallback")
     await expect(canvas.getByRole("img", { name: "No source" })).not.toHaveAttribute("src")
-    await waitFor(() =>
-      expect(canvas.getByRole("img", { name: "Empty source" })).toHaveAttribute("src", "images/placeholder.svg")
+    await waitFor(
+      () => expect(canvas.getByRole("img", { name: "Empty source" })).toHaveAttribute("src", "images/placeholder.svg"),
+      pictureTimeout
     )
     await expect(canvas.getByRole("img", { name: "Empty source" })).toHaveAttribute("data-fallback")
     const broken = canvas.getByRole("img", { name: "Broken fallback" })
-    await waitFor(() => expect(broken).toHaveAttribute("src", "images/also-missing.png"))
+    await waitFor(() => expect(broken).toHaveAttribute("src", "images/also-missing.png"), pictureTimeout)
     await expect(canvas.getByRole("img", { name: "Broken without fallback" })).toHaveAttribute("src", "images/nope.png")
     await expect(canvas.getByRole("img", { name: "Broken without fallback" })).not.toHaveAttribute("data-fallback")
     await expect(canvas.getByRole("img", { name: "Named by aria-label" })).not.toHaveAttribute("alt")

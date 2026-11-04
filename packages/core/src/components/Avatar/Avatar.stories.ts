@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, userEvent, waitFor, within } from "storybook/test"
-import { present } from "../../stories/dom.ts"
+import { pictureState, pictureTimeout, present } from "../../stories/dom.ts"
 import { demo, story } from "../../stories/harness.ts"
 import type { AvatarSize } from "./Avatar.ts"
 import * as UsageDemo from "./demos/usage.ts"
@@ -171,7 +171,7 @@ export const BrokenImage: StoryObj = {
     const canvas = within(canvasElement)
     const image = await canvas.findByRole("img", { hidden: true, name: "Ana Bell" })
     const placeholder = placeholderOf(canvas, "Ana Bell")
-    await waitFor(() => expect(image).toHaveAttribute("hidden"))
+    await waitFor(() => expect(image.hasAttribute("hidden"), pictureState(image)).toBe(true), pictureTimeout)
     await expect(placeholder).not.toHaveAttribute("hidden")
     await expect(placeholder).toHaveTextContent("AB")
     await userEvent.click(canvas.getByRole("button", { name: "Fix picture" }))
