@@ -83,6 +83,8 @@ import { PinInput } from "./components/PinInput/PinInput.ts"
 import type { PinInputConfig } from "./components/PinInput/PinInput.ts"
 import { Radio } from "./components/Radio/Radio.ts"
 import { Rating } from "./components/Rating/Rating.ts"
+import { Select } from "./components/Select/Select.ts"
+import type { SelectConfig } from "./components/Select/Select.ts"
 import type { RatingConfig } from "./components/Rating/Rating.ts"
 import type { RadioConfig } from "./components/Radio/Radio.ts"
 import { RadioGroup } from "./components/Radio/RadioGroup.ts"
@@ -176,6 +178,7 @@ export type Components = {
   readonly SegmentedControl?: SegmentedControlConfig
   readonly Radio?: RadioConfig
   readonly Rating?: RatingConfig
+  readonly Select?: SelectConfig
   readonly PinInput?: PinInputConfig
   readonly Chip?: ChipConfig
   readonly Combobox?: ComboboxConfig
@@ -256,6 +259,7 @@ export const createUi = (config: UiConfig = {}) => {
     SegmentedControl: SegmentedControl(components),
     Radio: Radio(components),
     Rating: Rating(components),
+    Select: Select(components),
     PinInput: PinInput(components),
     Chip: Chip(components),
     Combobox: Combobox(components),

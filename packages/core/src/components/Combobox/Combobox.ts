@@ -53,6 +53,8 @@ export type ComboboxOptions = InputWrapperOptions & {
   readonly radius?: StyleValue
   readonly variant?: InputVariant
   readonly withCheckIcon?: boolean
+  readonly checkIconPosition?: "left" | "right"
+  readonly searchable?: boolean
   readonly maxDropdownHeight?: number
   readonly withinPortal?: boolean
 }
@@ -76,6 +78,7 @@ export type ComboboxProps<M> = ComboboxOptions &
     readonly filter?: (query: string, item: ComboboxItem) => boolean
     readonly limit?: number
     readonly withChevron?: boolean
+    readonly clearMessage?: M
     readonly ariaLabel?: string
   }
 
@@ -93,6 +96,7 @@ const styles = stylex.create({
   root: { display: "block" },
   dropdown: { paddingBlock: "4px", paddingInline: "4px", [popoverVars.width]: "var(--button-width)" },
   scroll: { overflowY: "auto" },
+  reverse: { justifyContent: "space-between" },
   option: {
     display: "flex",
     alignItems: "center",
@@ -136,6 +140,7 @@ const styles = stylex.create({
     cursor: "pointer"
   },
   chevronIcon: { width: "15px", height: "15px" },
+  pointer: { cursor: "pointer" },
   withRight: { paddingInlineEnd: inputVars.rightSize }
 })
 
@@ -146,6 +151,9 @@ const nothing: ComboboxItem = { value: empty, label: "", disabled: true }
 const chevronPath =
   "M4.93179 5.43179C4.75605 5.60753 4.75605 5.89245 4.93179 6.06819C5.10753 6.24392 5.39245 6.24392 5.56819 6.06819L7.49999 4.13638L9.43179 6.06819C9.60753 6.24392 9.89245 6.24392 10.0682 6.06819C10.2439 5.89245 10.2439 5.60753 10.0682 5.43179L7.81819 3.18179C7.73379 3.0974 7.61933 3.04999 7.49999 3.04999C7.38064 3.04999 7.26618 3.0974 7.18179 3.18179L4.93179 5.43179ZM10.0682 9.56819C10.2439 9.39245 10.2439 9.10753 10.0682 8.93179C9.89245 8.75606 9.60753 8.75606 9.43179 8.93179L7.49999 10.8636L5.56819 8.93179C5.39245 8.75606 5.10753 8.75606 4.93179 8.93179C4.75605 9.10753 4.75605 9.39245 4.93179 9.56819L7.18179 11.8182C7.26618 11.9026 7.38064 11.95 7.49999 11.95C7.61933 11.95 7.73379 11.9026 7.81819 11.8182L10.0682 9.56819Z"
 
+const crossPath =
+  "M11.7816 4.03157C12.0062 3.80702 12.0062 3.44295 11.7816 3.2184C11.5571 2.99385 11.193 2.99385 10.9685 3.2184L7.50005 6.68682L4.03164 3.2184C3.80708 2.99385 3.44301 2.99385 3.21846 3.2184C2.99391 3.44295 2.99391 3.80702 3.21846 4.03157L6.68688 7.49999L3.21846 10.9684C2.99391 11.193 2.99391 11.557 3.21846 11.7816C3.44301 12.0061 3.80708 12.0061 4.03164 11.7816L7.50005 8.31316L10.9685 11.7816C11.193 12.0061 11.5571 12.0061 11.7816 11.7816C12.0062 11.557 12.0062 11.193 11.7816 10.9684L8.31322 7.49999L11.7816 4.03157Z"
+
 const checkPath =
   "M4 4.586L1.707 2.293A1 1 0 1 0 .293 3.707l3 3a.997.997 0 0 0 1.414 0l5-5A1 1 0 1 0 8.293.293L4 4.586z"
 
@@ -154,15 +162,15 @@ export const toItem = (item: string | ComboboxItem): ComboboxItem =>
 
 const contains = (query: string, item: ComboboxItem) => item.label.toLowerCase().includes(query.trim().toLowerCase())
 
-export const Combobox = (config: {
-  readonly Combobox?: ComboboxConfig
-  readonly InputWrapper?: InputWrapperConfig
-}) => {
+export const comboboxWith = (
+  own: ComboboxConfig | undefined,
+  config: { readonly InputWrapper?: InputWrapperConfig }
+) => {
   const wrapper = InputWrapper(config)
 
   return <M>(h: HtmlBuilder<M>, input: ComboboxProps<M>): Html => {
-    const props = withDefaults(config.Combobox, input)
-    const getStyles = stylesApi<M, ComboboxPart>(h, props, config.Combobox, "wrapper")
+    const props = withDefaults(own, input)
+    const getStyles = stylesApi<M, ComboboxPart>(h, props, own, "wrapper")
     const size = props.size ?? "sm"
     const variant = props.variant ?? "default"
     const items = props.data.map(toItem)
@@ -177,6 +185,10 @@ export const Combobox = (config: {
     const itemOf = (value: string) => Option.getOrThrow(Arr.findFirst(listed, (item) => item.value === value))
     const error = isShown(props.error)
     const withChevron = props.withChevron !== false
+    const withButton = withChevron || props.clearMessage !== undefined
+    const searchable = props.searchable !== false
+    const interactive = props.disabled !== true && props.readOnly !== true
+    const reverse = props.checkIconPosition === "right"
     const check = (active: boolean) =>
       h.svg(
         [
@@ -199,17 +211,42 @@ export const Combobox = (config: {
             styles.option,
             optionPadding[size],
             context.isActive && styles.active,
-            item.disabled === true && styles.disabled
+            item.disabled === true && styles.disabled,
+            reverse && styles.reverse
           ),
           ...(context.isActive ? [h.DataAttribute("combobox-selected", "")] : []),
-          ...(item.value === props.value ? [h.DataAttribute("checked", "")] : [])
+          ...(item.value === props.value ? [h.DataAttribute("checked", "")] : []),
+          ...(reverse ? [h.DataAttribute("reverse", "")] : [])
         ],
-        [
-          ...(props.withCheckIcon !== false && item.value === props.value ? [check(context.isActive)] : []),
-          h.span([], [item.label])
-        ]
+        reverse
+          ? [h.span([], [item.label]), ...checkOf(item, context.isActive)]
+          : [...checkOf(item, context.isActive), h.span([], [item.label])]
       )
+    const checkOf = (item: ComboboxItem, active: boolean) =>
+      props.withCheckIcon !== false && item.value === props.value ? [check(active)] : []
     const grouped = shown.some((item) => item.group !== undefined)
+    const toggle = props.toParentMessage(
+      Message.PressedToggleButton({ restingInputValue: resting, isClearable: false })
+    )
+    const icon = (path: string) =>
+      h.svg(
+        [...sx(h, styles.chevronIcon), h.Attribute("viewBox", "0 0 15 15"), h.Attribute("fill", "none")],
+        [h.path([h.Attribute("d", path), h.Attribute("fill", "currentColor")], [])]
+      )
+    const button = (clear: M | undefined) =>
+      clear === undefined
+        ? {
+            buttonContent: icon(chevronPath),
+            buttonAttributes: childAttributes([...getStyles("section", styles.chevron), h.AriaLabel("Toggle options")])
+          }
+        : {
+            buttonContent: icon(crossPath),
+            buttonAttributes: childAttributes([
+              ...getStyles("section", styles.chevron),
+              h.AriaLabel("Clear"),
+              h.OnClick(clear)
+            ])
+          }
 
     return wrapper(h, {
       ...Struct.pick(props, stylePropNames),
@@ -253,25 +290,17 @@ export const Combobox = (config: {
               ...getStyles(
                 "input",
                 inputLook.styles.input,
-                withChevron && styles.withRight,
+                withButton && styles.withRight,
+                !searchable && styles.pointer,
                 props.disabled === true && inputLook.styles.disabled
               ),
+              ...(searchable ? [] : [h.Readonly(true)]),
+              ...(!searchable && interactive ? [h.OnClick(toggle)] : []),
               ...(wiring.describedBy === undefined ? [] : [h.AriaDescribedBy(wiring.describedBy)]),
               ...(props.disabled === true ? [h.Disabled(true)] : []),
               h.DataAttribute("variant", variant)
             ]),
-            ...(withChevron
-              ? {
-                  buttonContent: h.svg(
-                    [...sx(h, styles.chevronIcon), h.Attribute("viewBox", "0 0 15 15"), h.Attribute("fill", "none")],
-                    [h.path([h.Attribute("d", chevronPath), h.Attribute("fill", "currentColor")], [])]
-                  ),
-                  buttonAttributes: childAttributes([
-                    ...getStyles("section", styles.chevron),
-                    h.AriaLabel("Toggle options")
-                  ])
-                }
-              : {}),
+            ...(withButton ? button(props.clearMessage) : {}),
             itemsAttributes: childAttributes(
               getStyles("dropdown", dropdownStyles.dropdown, styles.dropdown, setVars([popoverVars.zIndex, "300"]))
             ),
@@ -303,3 +332,6 @@ export const Combobox = (config: {
     })
   }
 }
+
+export const Combobox = (config: { readonly Combobox?: ComboboxConfig; readonly InputWrapper?: InputWrapperConfig }) =>
+  comboboxWith(config.Combobox, config)
