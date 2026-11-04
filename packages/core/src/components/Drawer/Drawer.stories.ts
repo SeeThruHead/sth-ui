@@ -3,7 +3,9 @@ import { Schema } from "effect"
 import * as Command from "foldkit/command"
 import { defineMessageUnion } from "foldkit/message"
 import { expect, userEvent, waitFor, within } from "storybook/test"
-import { app, eventsView } from "../../stories/harness.ts"
+import { app, demoApp, eventsView } from "../../stories/harness.ts"
+import * as TopDemo from "./demos/top.ts"
+import * as UsageDemo from "./demos/usage.ts"
 import * as Drawer from "./Drawer.ts"
 import type { DrawerProps } from "./Drawer.ts"
 
@@ -55,7 +57,7 @@ const panel = (name: string) => within(document.body).findByRole("dialog", { nam
 const box = (element: Element) => element.getBoundingClientRect()
 
 export const Usage: StoryObj = {
-  render: drawerStory({ title: "Authentication" }, false, true),
+  render: demoApp(UsageDemo, { centered: true }),
   play: async ({ canvasElement }) => {
     const opener = await within(canvasElement).findByRole("button", { name: "Open Drawer" })
     await expect(getComputedStyle(opener).backgroundColor).toBe("rgb(255, 255, 255)")
@@ -85,7 +87,7 @@ export const Right: StoryObj = {
 }
 
 export const Top: StoryObj = {
-  render: drawerStory({ title: "Top", position: "top", size: 200, offset: 8, radius: "md" }, true),
+  render: demoApp(TopDemo),
   play: async () => {
     const content = await panel("Top")
     await expect(box(content).top).toBe(8)
@@ -114,5 +116,27 @@ export const Clicking: StoryObj = {
     await userEvent.keyboard("{Escape}")
     await waitFor(() => expect(within(document.body).queryByRole("dialog")).toBeNull())
     await expect(document.activeElement).toBe(opener)
+  }
+}
+
+export const ClosingUsageDemo: StoryObj = {
+  render: demoApp(UsageDemo),
+  play: async ({ canvasElement }) => {
+    await userEvent.click(await within(canvasElement).findByRole("button", { name: "Open Drawer" }))
+    const dialog = await within(document.body).findByRole("dialog", { name: "Authentication" })
+    await userEvent.click(within(dialog).getByRole("button", { name: "Close" }))
+    await waitFor(() => expect(within(document.body).queryByRole("dialog")).toBeNull())
+    await expect(canvasElement).toBeInTheDocument()
+  }
+}
+
+export const ClosingTopDemo: StoryObj = {
+  render: demoApp(TopDemo),
+  play: async ({ canvasElement }) => {
+    const dialog = await within(document.body).findByRole("dialog", { name: "Top" })
+    await userEvent.click(within(dialog).getByRole("button", { name: "Close" }))
+    await waitFor(() => expect(within(document.body).queryByRole("dialog")).toBeNull())
+    await userEvent.click(within(canvasElement).getByRole("button", { name: "Open Drawer" }))
+    await waitFor(() => expect(within(document.body).getByRole("dialog", { name: "Top" })).toBeVisible())
   }
 }

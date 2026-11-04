@@ -2,12 +2,19 @@ import type { Meta, StoryObj } from "@storybook/html-vite"
 import type { Html } from "foldkit/html"
 import { expect, userEvent, waitFor, within } from "storybook/test"
 import { ChatCircleIcon } from "@sth-ui/icons/icons/ChatCircleIcon.ts"
-import { DotsThreeIcon } from "@sth-ui/icons/icons/DotsThreeIcon.ts"
 import { GearSixIcon } from "@sth-ui/icons/icons/GearSixIcon.ts"
 import { ImageIcon } from "@sth-ui/icons/icons/ImageIcon.ts"
 import { present } from "../../stories/dom.ts"
 import type { Kit } from "../../stories/harness.ts"
-import { story } from "../../stories/harness.ts"
+import { demoApp, story } from "../../stories/harness.ts"
+import * as UsageDemo from "./demos/usage.ts"
+import * as VariantsDemo from "./demos/variants.ts"
+import * as ColorsDemo from "./demos/colors.ts"
+import * as DisabledDemo from "./demos/disabled.ts"
+import * as PositionDemo from "./demos/position.ts"
+import * as InvertedDemo from "./demos/inverted.ts"
+import * as VerticalDemo from "./demos/vertical.ts"
+import * as IconsAndContrastDemo from "./demos/icons-and-contrast.ts"
 import { tabsList, tabsPanel, tabsTab } from "./Tabs.ts"
 import type { TabsChild, TabsOptions } from "./Tabs.ts"
 
@@ -52,7 +59,7 @@ const frame = (kit: Kit, children: ReadonlyArray<Html>) =>
   kit.ui.Stack(kit.h, { w: "100%", maw: 540, gap: "xl", children })
 
 export const Usage: StoryObj = {
-  render: story((kit) => kit.ui.Box(kit.h, { w: "100%", maw: 540, children: [gallery(kit, "usage")] })),
+  render: demoApp(UsageDemo),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const tab = await canvas.findByRole("tab", { name: "Gallery" })
@@ -81,9 +88,7 @@ export const Usage: StoryObj = {
 }
 
 export const Variants: StoryObj = {
-  render: story((kit) =>
-    frame(kit, [gallery(kit, "outline", { variant: "outline" }), gallery(kit, "pills", { variant: "pills" })])
-  ),
+  render: demoApp(VariantsDemo),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const [outline, pills] = await canvas.findAllByRole("tab", { name: "Gallery" })
@@ -102,7 +107,7 @@ export const Variants: StoryObj = {
 }
 
 export const Clicking: StoryObj = {
-  render: story((kit) => gallery(kit, "clicking")),
+  render: demoApp(UsageDemo),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const messages = await canvas.findByRole("tab", { name: "Messages" })
@@ -202,29 +207,7 @@ export const DisabledAndActivation: StoryObj = {
 }
 
 export const Position: StoryObj = {
-  render: story((kit) =>
-    frame(kit, [
-      tabs(kit, "center", "first", {}, [
-        tabsList({
-          justify: "center",
-          children: [
-            tabsTab({ value: "first", children: ["First tab"] }),
-            tabsTab({ value: "second", children: ["Second tab"] })
-          ]
-        })
-      ]),
-      tabs(kit, "grow", "first", {}, [
-        tabsList({
-          grow: true,
-          children: [
-            tabsTab({ value: "first", children: ["First tab"] }),
-            tabsTab({ value: "second", children: ["Second tab"] })
-          ]
-        })
-      ]),
-      chat(kit, "pull", {}, { pull: true })
-    ])
-  ),
+  render: demoApp(PositionDemo),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const [center, grow, pull] = (await canvas.findAllByRole("tablist")).map(present)
@@ -238,20 +221,8 @@ export const Position: StoryObj = {
   }
 }
 
-const colored = (kit: Kit, id: string, initial: string) =>
-  tabs(kit, id, initial, { color: "teal" }, [
-    tabsList({
-      children: [
-        tabsTab({ value: "first", children: ["Teal tab"] }),
-        tabsTab({ value: "second", color: "blue", children: ["Blue tab"] })
-      ]
-    }),
-    tabsPanel({ value: "first", pt: "xs", children: ["First tab color is teal, it gets this value from Tabs"] }),
-    tabsPanel({ value: "second", pt: "xs", children: ["Second tab color is blue, its own color wins over Tabs'"] })
-  ])
-
 export const Colors: StoryObj = {
-  render: story((kit) => frame(kit, [colored(kit, "teal", "first"), colored(kit, "blue", "second")])),
+  render: demoApp(ColorsDemo),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const [teal] = await canvas.findAllByRole("tab", { name: "Teal tab" })
@@ -262,7 +233,7 @@ export const Colors: StoryObj = {
 }
 
 export const Disabled: StoryObj = {
-  render: story((kit) => chat(kit, "disabled-only", {}, { disabled: true })),
+  render: demoApp(DisabledDemo),
   play: async ({ canvasElement }) => {
     const settings = await within(canvasElement).findByRole("tab", { name: "Settings" })
     await expect(settings).toBeDisabled()
@@ -271,15 +242,7 @@ export const Disabled: StoryObj = {
 }
 
 export const Inverted: StoryObj = {
-  render: story((kit) =>
-    tabs(kit, "inverted", "chat", { inverted: true }, [
-      tabsPanel({ value: "chat", pb: "xs", children: ["Chat"] }),
-      tabsPanel({ value: "gallery", pb: "xs", children: ["Gallery"] }),
-      tabsList({
-        children: [tabsTab({ value: "chat", children: ["Chat"] }), tabsTab({ value: "gallery", children: ["Gallery"] })]
-      })
-    ])
-  ),
+  render: demoApp(InvertedDemo),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const tab = await canvas.findByRole("tab", { name: "Chat" })
@@ -293,14 +256,7 @@ export const Inverted: StoryObj = {
 }
 
 export const Vertical: StoryObj = {
-  render: story((kit) =>
-    frame(kit, [
-      vertical(kit, "left", {}),
-      vertical(kit, "right", { placement: "right" }),
-      vertical(kit, "outlined", { variant: "outline" }),
-      vertical(kit, "outlined-right", { variant: "outline", placement: "right" })
-    ])
-  ),
+  render: demoApp(VerticalDemo),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const [left, right, outlined, outlinedRight] = (await canvas.findAllByRole("tablist")).map(present)
@@ -352,20 +308,7 @@ export const Deactivation: StoryObj = {
 }
 
 export const IconsAndContrast: StoryObj = {
-  render: story((kit) =>
-    tabs(kit, "icons", "lime", { variant: "pills", color: "lime", autoContrast: true }, [
-      tabsList({
-        children: [
-          tabsTab({ value: "lime", children: ["Lime"] }),
-          tabsTab({ value: "settings", rightSection: GearSixIcon(kit.h, { size: 12 }), children: ["Settings"] }),
-          tabsTab({ value: "chat", leftSection: ChatCircleIcon(kit.h, { size: 16, label: "Chat" }) }),
-          tabsTab({ value: "more", rightSection: DotsThreeIcon(kit.h, { size: 16, label: "More" }) }),
-          tabsTab({ value: "archived", disabled: true, children: ["Archived"] })
-        ]
-      }),
-      kit.h.p([], ["Plain content between the parts stays as it is"])
-    ])
-  ),
+  render: demoApp(IconsAndContrastDemo),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(css(await canvas.findByRole("tab", { name: "Lime" })).color).toBe("rgb(0, 0, 0)")
@@ -392,3 +335,25 @@ export const Dark: StoryObj = {
     await expect(css(outline ?? null).borderBottomColor).toBe("rgb(36, 36, 36)")
   }
 }
+
+const switchesTo =
+  (name: string) =>
+  async ({ canvasElement }: { readonly canvasElement: HTMLElement }) => {
+    const [tab] = await within(canvasElement).findAllByRole("tab", { name })
+    await userEvent.click(present(tab))
+    await waitFor(() => expect(tab).toHaveAttribute("aria-selected", "true"))
+  }
+
+export const SwitchingVariants: StoryObj = { render: demoApp(VariantsDemo), play: switchesTo("Messages") }
+
+export const SwitchingColors: StoryObj = { render: demoApp(ColorsDemo), play: switchesTo("Blue tab") }
+
+export const SwitchingPastDisabled: StoryObj = { render: demoApp(DisabledDemo), play: switchesTo("Gallery") }
+
+export const SwitchingPositions: StoryObj = { render: demoApp(PositionDemo), play: switchesTo("Second tab") }
+
+export const SwitchingInverted: StoryObj = { render: demoApp(InvertedDemo), play: switchesTo("Gallery") }
+
+export const SwitchingVertical: StoryObj = { render: demoApp(VerticalDemo), play: switchesTo("Messages") }
+
+export const SwitchingPills: StoryObj = { render: demoApp(IconsAndContrastDemo), play: switchesTo("Settings") }

@@ -1,7 +1,11 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, userEvent, waitFor, within } from "storybook/test"
 import { present } from "../../stories/dom.ts"
-import { story } from "../../stories/harness.ts"
+import { demo, story } from "../../stories/harness.ts"
+import * as UsageDemo from "./demos/usage.ts"
+import * as HeightDemo from "./demos/height.ts"
+import * as ContainDemo from "./demos/contain.ts"
+import * as FallbackDemo from "./demos/fallback.ts"
 
 const meta: Meta = { title: "Data display/Image" }
 
@@ -15,9 +19,7 @@ const loaded = (image: HTMLElement) =>
   waitFor(() => expect(image instanceof HTMLImageElement && image.complete && image.naturalWidth > 0).toBe(true))
 
 export const Usage: StoryObj = {
-  render: story(({ h, ui }) =>
-    ui.Box(h, { maw: 600, children: [ui.Image(h, { radius: "md", src: "images/sailing.svg", alt: "A sailing boat" })] })
-  ),
+  render: demo(UsageDemo.view),
   play: async ({ canvasElement }) => {
     const image = await within(canvasElement).findByRole("img", { name: "A sailing boat" })
     await loaded(image)
@@ -28,12 +30,7 @@ export const Usage: StoryObj = {
 }
 
 export const Height: StoryObj = {
-  render: story(({ h, ui }) =>
-    ui.Box(h, {
-      maw: 600,
-      children: [ui.Image(h, { radius: "md", h: 200, src: "images/mountains.svg", alt: "Mountains at dusk" })]
-    })
-  ),
+  render: demo(HeightDemo.view),
   play: async ({ canvasElement }) => {
     const image = await within(canvasElement).findByRole("img", { name: "Mountains at dusk" })
     await loaded(image)
@@ -43,16 +40,7 @@ export const Height: StoryObj = {
 }
 
 export const Contain: StoryObj = {
-  render: story(({ h, ui }) =>
-    ui.Image(h, {
-      radius: "md",
-      h: 200,
-      w: "auto",
-      fit: "contain",
-      src: "images/forest.svg",
-      alt: "A forest at sunset"
-    })
-  ),
+  render: demo(ContainDemo.view),
   play: async ({ canvasElement }) => {
     const image = await within(canvasElement).findByRole("img", { name: "A forest at sunset" })
     await loaded(image)
@@ -63,19 +51,7 @@ export const Contain: StoryObj = {
 }
 
 export const Fallback: StoryObj = {
-  render: story(({ h, ui }) =>
-    ui.Box(h, {
-      maw: 300,
-      children: [
-        ui.Image(h, {
-          radius: "md",
-          src: "images/does-not-exist.png",
-          fallbackSrc: "images/placeholder.svg",
-          alt: "A picture that failed to load"
-        })
-      ]
-    })
-  ),
+  render: demo(FallbackDemo.view),
   play: async ({ canvasElement }) => {
     const image = await within(canvasElement).findByRole("img", { name: "A picture that failed to load" })
     await waitFor(() => expect(image).toHaveAttribute("data-fallback"))

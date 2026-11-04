@@ -1,41 +1,32 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
-import * as stylex from "@stylexjs/stylex"
 import { expect, within } from "storybook/test"
-import { AtIcon } from "@sth-ui/icons/icons/AtIcon.ts"
 import { present } from "../../stories/dom.ts"
-import { story } from "../../stories/harness.ts"
-import type { BadgeSize, BadgeVariant } from "./Badge.ts"
-import { badgeVars } from "./Badge.stylex.ts"
+import { demo, story } from "../../stories/harness.ts"
+import type { BadgeSize } from "./Badge.ts"
+import * as UsageDemo from "./demos/usage.ts"
+import * as VariantsDemo from "./demos/variants.ts"
+import * as SizesDemo from "./demos/sizes.ts"
+import * as GradientDemo from "./demos/gradient.ts"
+import * as RoundedDemo from "./demos/rounded.ts"
+import * as SectionsDemo from "./demos/sections.ts"
+import * as FullWidthDemo from "./demos/full-width.ts"
+import * as AutoContrastDemo from "./demos/auto-contrast.ts"
+import * as ColorsAndRadiusDemo from "./demos/colors-and-radius.ts"
+import * as StylesApiDemo from "./demos/styles-api.ts"
+import * as AsLinkDemo from "./demos/as-link.ts"
 
 const meta: Meta = { title: "Data display/Badge" }
 
 export default meta
 
-const variants: ReadonlyArray<BadgeVariant> = [
-  "filled",
-  "light",
-  "outline",
-  "dot",
-  "transparent",
-  "white",
-  "default",
-  "gradient"
-]
-
 const sizes: ReadonlyArray<BadgeSize> = ["xs", "sm", "md", "lg", "xl"]
-
-const custom = stylex.create({
-  root: { [badgeVars.height]: "28px", [badgeVars.paddingX]: "14px", textTransform: "none", letterSpacing: "0px" },
-  label: { fontStyle: "italic" },
-  section: { color: "rgb(250, 82, 82)" }
-})
 
 const box = (element: Element | null) => present(element).getBoundingClientRect()
 
 const css = (element: Element | null) => getComputedStyle(present(element))
 
 export const Usage: StoryObj = {
-  render: story(({ h, ui }) => ui.Badge(h, { children: ["Badge"] }), { centered: true }),
+  render: demo(UsageDemo.view, { centered: true }),
   play: async ({ canvasElement }) => {
     const badge = await within(canvasElement).findByText("Badge")
     const root = present(badge.parentElement)
@@ -48,11 +39,7 @@ export const Usage: StoryObj = {
 }
 
 export const Variants: StoryObj = {
-  render: story(
-    ({ h, ui }) =>
-      ui.Group(h, { maw: 640, children: variants.map((variant) => ui.Badge(h, { variant, children: [variant] })) }),
-    { centered: true }
-  ),
+  render: demo(VariantsDemo.view, { centered: true }),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const rootOf = (name: string) => present(canvas.getByText(name).parentElement)
@@ -68,11 +55,7 @@ export const Variants: StoryObj = {
 }
 
 export const Sizes: StoryObj = {
-  render: story(
-    ({ h, ui }) =>
-      ui.Group(h, { maw: 640, children: sizes.map((size) => ui.Badge(h, { size, children: [`Size ${size}`] })) }),
-    { centered: true }
-  ),
+  render: demo(SizesDemo.view, { centered: true }),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const heightOf = (size: string) => box(canvas.getByText(`Size ${size}`).parentElement).height
@@ -83,16 +66,7 @@ export const Sizes: StoryObj = {
 }
 
 export const Gradient: StoryObj = {
-  render: story(
-    ({ h, ui }) =>
-      ui.Badge(h, {
-        size: "xl",
-        variant: "gradient",
-        gradient: { from: "blue", to: "cyan", deg: 90 },
-        children: ["Gradient badge"]
-      }),
-    { centered: true }
-  ),
+  render: demo(GradientDemo.view, { centered: true }),
   play: async ({ canvasElement }) => {
     const label = await within(canvasElement).findByText("Gradient badge")
     await expect(css(label.parentElement).backgroundImage).toBe(
@@ -102,15 +76,7 @@ export const Gradient: StoryObj = {
 }
 
 export const Rounded: StoryObj = {
-  render: story(
-    ({ h, ui }) =>
-      ui.Group(h, {
-        children: (["1", "7", "9", "3", "8"] as const).map((digit, index) =>
-          ui.Badge(h, { size: sizes[index] ?? "md", circle: true, children: [digit] })
-        )
-      }),
-    { centered: true }
-  ),
+  render: demo(RoundedDemo.view, { centered: true }),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const xl = present((await canvas.findByText("8")).parentElement)
@@ -121,16 +87,7 @@ export const Rounded: StoryObj = {
 }
 
 export const Sections: StoryObj = {
-  render: story(
-    ({ h, ui }) =>
-      ui.Group(h, {
-        children: [
-          ui.Badge(h, { leftSection: AtIcon(h, { size: 12 }), children: ["With left section"] }),
-          ui.Badge(h, { rightSection: AtIcon(h, { size: 12 }), children: ["With right section"] })
-        ]
-      }),
-    { centered: true }
-  ),
+  render: demo(SectionsDemo.view, { centered: true }),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const left = present((await canvas.findByText("With left section")).parentElement)
@@ -145,9 +102,7 @@ export const Sections: StoryObj = {
 }
 
 export const FullWidth: StoryObj = {
-  render: story(({ h, ui }) =>
-    ui.Box(h, { maw: 400, children: [ui.Badge(h, { fullWidth: true, children: ["Full width badge"] })] })
-  ),
+  render: demo(FullWidthDemo.view),
   play: async ({ canvasElement }) => {
     const label = await within(canvasElement).findByText("Full width badge")
     const root = present(label.parentElement)
@@ -157,16 +112,7 @@ export const FullWidth: StoryObj = {
 }
 
 export const AutoContrast: StoryObj = {
-  render: story(
-    ({ h, ui }) =>
-      ui.Group(h, {
-        children: [
-          ui.Badge(h, { size: "lg", color: "lime", children: ["Default"] }),
-          ui.Badge(h, { size: "lg", color: "lime", autoContrast: true, children: ["Auto contrast"] })
-        ]
-      }),
-    { centered: true }
-  ),
+  render: demo(AutoContrastDemo.view, { centered: true }),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(css((await canvas.findByText("Default")).parentElement).color).toBe("rgb(255, 255, 255)")
@@ -175,18 +121,7 @@ export const AutoContrast: StoryObj = {
 }
 
 export const ColorsAndRadius: StoryObj = {
-  render: story(
-    ({ h, ui }) =>
-      ui.Group(h, {
-        children: [
-          ui.Badge(h, { color: "teal", variant: "light", children: ["Teal"] }),
-          ui.Badge(h, { color: "red.7", children: ["Red 7"] }),
-          ui.Badge(h, { color: "#7048e8", variant: "outline", children: ["Custom"] }),
-          ui.Badge(h, { radius: "sm", children: ["Square-ish"] })
-        ]
-      }),
-    { centered: true }
-  ),
+  render: demo(ColorsAndRadiusDemo.view, { centered: true }),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const rootOf = (name: string) => present(canvas.getByText(name).parentElement)
@@ -199,17 +134,7 @@ export const ColorsAndRadius: StoryObj = {
 }
 
 export const StylesApi: StoryObj = {
-  render: story(
-    ({ h, ui }) =>
-      ui.Badge(h, {
-        leftSection: AtIcon(h, { size: 12 }),
-        rightSection: AtIcon(h, { size: 12 }),
-        styles: { root: custom.root, label: custom.label, section: custom.section },
-        attributes: { root: { "aria-label": "Styled badge" } },
-        children: ["Badge component"]
-      }),
-    { centered: true }
-  ),
+  render: demo(StylesApiDemo.view, { centered: true }),
   play: async ({ canvasElement }) => {
     const root = await within(canvasElement).findByLabelText("Styled badge")
     await expect(box(root).height).toBe(28)
@@ -220,10 +145,7 @@ export const StylesApi: StoryObj = {
 }
 
 export const AsLink: StoryObj = {
-  render: story(
-    ({ h, ui }) => ui.Badge(h, { component: "a", attributes: { root: { href: "#releases" } }, children: ["v2.0"] }),
-    { centered: true }
-  ),
+  render: demo(AsLinkDemo.view, { centered: true }),
   play: async ({ canvasElement }) => {
     await expect(await within(canvasElement).findByRole("link", { name: "v2.0" })).toHaveAttribute("href", "#releases")
   }

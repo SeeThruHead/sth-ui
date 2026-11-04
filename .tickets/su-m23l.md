@@ -18,3 +18,9 @@ In a full core:check on the Mac (3 Nov, while the docs dev server ran), Image.st
 
 The cause is known and fixed or shown to be load time; the story can't time out for a reason the component controls.
 
+
+## Notes
+
+**2026-11-04T01:01:50Z**
+
+Seen again 3 Nov during su-2s68: a full core:check failed Image Contain and Fallback at about 1.5s each (loaded() never saw the picture complete); the Image file alone passed and the next full run passed. Both stories now render demo modules (components/Image/demos), content unchanged.

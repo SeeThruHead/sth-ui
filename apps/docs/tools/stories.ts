@@ -24,25 +24,13 @@ const renderOf = (story: string): string | undefined => {
     .map((line, index) => (index === 0 ? line.replace("  render: ", "") : line.replace(/^ {2}/, "")))
     .join("\n")
     .replace(/,$/, "")
-    .replace(/,\s*\{\s*centered: true\s*\}(\s*)\)$/, "$1)")
 }
 
-const withoutStrings = (text: string): string =>
-  text
-    .replace(/"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'/g, '""')
-    .replace(/`[^`]*`/g, (template) => [...template.matchAll(/\$\{([^}]*)\}/g)].map((found) => found[1]).join(" "))
+const demoOf = (render: string, source: string): string | undefined => {
+  const name = /^demo(?:App)?\((\w+)/.exec(render.trim())?.[1]
+  if (name === undefined) return undefined
 
-const mentions = (text: string, name: string): boolean => new RegExp(`\\b${name}\\b`).test(withoutStrings(text))
-
-const helpersFor = (code: string, helpers: ReadonlyArray<Declaration>): ReadonlyArray<Declaration> => {
-  const grow = (found: ReadonlyArray<Declaration>): ReadonlyArray<Declaration> => {
-    const text = [code, ...found.map((helper) => helper.text)].join("\n")
-    const next = helpers.filter((helper) => found.includes(helper) || mentions(text, helper.name))
-
-    return next.length === found.length ? found : grow(next)
-  }
-
-  return grow([])
+  return new RegExp(`import \\* as ${name} from "([^"]+)"`).exec(source)?.[1]
 }
 
 const sanitize = (text: string): string =>
@@ -59,23 +47,27 @@ const startCase = (name: string): string =>
 
 export const storyId = (title: string, name: string): string => `${sanitize(title)}--${sanitize(startCase(name))}`
 
-export const examplesOf = (source: string): ReadonlyArray<readonly [string, string]> => {
+export type DemoRef = { readonly id: string; readonly specifier: string }
+
+export const demosOf = (source: string): ReadonlyArray<DemoRef> => {
   const title = /title: "([^"]+)"/.exec(source)?.[1]
   if (title === undefined) return []
-  const lines = source.split("\n")
-  const declarations = declarationsOf(lines)
-  const helpers = declarations.filter((declaration) => !declaration.story && declaration.name !== "meta")
+
+  const declarations = declarationsOf(source.split("\n"))
+  const shared = (render: string): string =>
+    declarations.find((declaration) => declaration.name === render.trim())?.text.replace(/^const \w+ = /, "") ?? render
 
   return declarations
     .filter((declaration) => declaration.story)
     .flatMap((story) => {
-      const render = renderOf(story.text)
-      if (render === undefined) return []
-      const code = [...helpersFor(render, helpers).map((helper) => helper.text), render].join("\n\n")
+      const specifier = demoOf(shared(renderOf(story.text) ?? ""), source)
 
-      return [[storyId(title, story.name), code] as const]
+      return specifier === undefined ? [] : [{ id: storyId(title, story.name), specifier }]
     })
 }
+
+export const withPackagePaths = (code: string, packagePath: (specifier: string) => string): string =>
+  code.replace(/from "(\.[^"]+)"/g, (_found, specifier: string) => `from "${packagePath(specifier)}"`)
 
 export const embeddedIn = (mdx: string): ReadonlyArray<string> =>
   [...mdx.matchAll(/story="([a-z0-9-]+--[a-z0-9-]+)"/g)].map((found) => found[1] ?? "")

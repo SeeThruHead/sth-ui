@@ -1,20 +1,14 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, within } from "storybook/test"
-import { HeartIcon } from "@sth-ui/icons/icons/HeartIcon.ts"
-import { story } from "../../stories/harness.ts"
+import { demo } from "../../stories/harness.ts"
+import * as UsageDemo from "./demos/usage.ts"
 
 const meta: Meta = { title: "Miscellaneous/VisuallyHidden" }
 
 export default meta
 
 export const Usage: StoryObj = {
-  render: story(
-    ({ h, ui }) =>
-      ui.ActionIcon(h, {
-        children: [HeartIcon(h, { size: "70%" }), ui.VisuallyHidden(h, { children: ["Like post"] })]
-      }),
-    { centered: true }
-  ),
+  render: demo(UsageDemo.view, { centered: true }),
   play: async ({ canvasElement }) => {
     const button = await within(canvasElement).findByRole("button", { name: "Like post" })
     const hidden = within(button).getByText("Like post")

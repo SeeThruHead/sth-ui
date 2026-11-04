@@ -2,7 +2,10 @@ import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, userEvent, waitFor, within } from "storybook/test"
 import { present } from "../../stories/dom.ts"
 import type { Kit } from "../../stories/harness.ts"
-import { story } from "../../stories/harness.ts"
+import { demo, story } from "../../stories/harness.ts"
+import * as UsageDemo from "./demos/usage.ts"
+import * as WithContentDemo from "./demos/with-content.ts"
+import * as StillAndSizedDemo from "./demos/still-and-sized.ts"
 
 const meta: Meta = { title: "Feedback/Skeleton" }
 
@@ -20,17 +23,7 @@ const lorem = [
 ]
 
 export const Usage: StoryObj = {
-  render: story(({ h, ui }) =>
-    ui.Box(h, {
-      maw: 480,
-      children: [
-        ui.Skeleton(h, { height: 50, circle: true, mb: "xl", ...named("Avatar loading") }),
-        ui.Skeleton(h, { height: 8, radius: "xl", ...named("First line") }),
-        ui.Skeleton(h, { height: 8, mt: 6, radius: "xl", ...named("Second line") }),
-        ui.Skeleton(h, { height: 8, mt: 6, width: "70%", radius: "xl", ...named("Short line") })
-      ]
-    })
-  ),
+  render: demo(UsageDemo.view),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const avatar = await canvas.findByLabelText("Avatar loading")
@@ -55,7 +48,7 @@ const content = ({ h, ui }: Kit, visible: boolean) =>
   })
 
 export const WithContent: StoryObj = {
-  render: story((kit) => kit.ui.Box(kit.h, { maw: 480, children: [content(kit, true)] })),
+  render: demo(WithContentDemo.view),
   play: async ({ canvasElement }) => {
     const article = await within(canvasElement).findByLabelText("Article")
     await expect(article).toHaveAttribute("aria-busy", "true")
@@ -90,14 +83,7 @@ export const Toggling: StoryObj = {
 }
 
 export const StillAndSized: StoryObj = {
-  render: story(({ h, ui }) =>
-    ui.Group(h, {
-      children: [
-        ui.Skeleton(h, { height: 40, width: 120, animate: false, ...named("Still") }),
-        ui.Skeleton(h, { height: "3rem", width: "5rem", radius: 0, ...named("Square") })
-      ]
-    })
-  ),
+  render: demo(StillAndSizedDemo.view),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const still = await canvas.findByLabelText("Still")

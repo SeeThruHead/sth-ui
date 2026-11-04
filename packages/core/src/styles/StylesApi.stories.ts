@@ -1,20 +1,15 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
 import * as stylex from "@stylexjs/stylex"
 import { expect, within } from "storybook/test"
-import { story } from "../stories/harness.ts"
-import { accent, fontWeight } from "../theme/tokens.stylex.ts"
+import { demo } from "../stories/harness.ts"
 import { present } from "../stories/dom.ts"
+import * as EveryPartDemo from "./demos/every-part.ts"
+import * as ThemeThenPropsDemo from "./demos/theme-then-props.ts"
+import * as UnstyledDemo from "./demos/unstyled.ts"
 
 const meta: Meta = { title: "Theming/Styles API" }
 
 export default meta
-
-const parts = stylex.create({
-  root: { borderStyle: "dashed", borderColor: accent.filled, borderWidth: "2px" },
-  label: { fontWeight: fontWeight.regular, letterSpacing: "0.08em" },
-  section: { color: "rgb(250, 82, 82)" },
-  inner: { gap: "4px" }
-})
 
 const brand = stylex.create({
   root: { textTransform: "uppercase" },
@@ -22,19 +17,7 @@ const brand = stylex.create({
 })
 
 export const EveryPart: StoryObj = {
-  render: story(({ h, ui }) =>
-    ui.Button(h, {
-      variant: "default",
-      leftSection: "★",
-      styles: { root: parts.root, inner: parts.inner, label: parts.label, section: parts.section },
-      attributes: {
-        root: { "data-part": "root" },
-        label: { "data-part": "label" },
-        section: { "data-part": "section" }
-      },
-      children: ["Every part"]
-    })
-  ),
+  render: demo(EveryPartDemo.view),
   play: async ({ canvasElement }) => {
     const button = await within(canvasElement).findByRole("button", { name: "★ Every part" })
     await expect(getComputedStyle(button).borderTopStyle).toBe("dashed")
@@ -49,26 +32,16 @@ export const EveryPart: StoryObj = {
 }
 
 export const ThemeThenProps: StoryObj = {
-  render: story(
-    ({ h, ui }) =>
-      h.div(
-        [],
-        [
-          ui.Button(h, { children: ["From the theme"] }),
-          ui.Button(h, { styles: { label: parts.label }, variant: "light", children: ["Props win"] })
-        ]
-      ),
-    {
-      config: {
-        components: {
-          Button: {
-            defaultProps: { variant: "outline", order: ["rightSection", "label", "leftSection"] },
-            styles: brand
-          }
+  render: demo(ThemeThenPropsDemo.view, {
+    config: {
+      components: {
+        Button: {
+          defaultProps: { variant: "outline", order: ["rightSection", "label", "leftSection"] },
+          styles: brand
         }
       }
     }
-  ),
+  }),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const themed = await canvas.findByRole("button", { name: "From the theme" })
@@ -82,9 +55,7 @@ export const ThemeThenProps: StoryObj = {
 }
 
 export const Unstyled: StoryObj = {
-  render: story(({ h, ui }) =>
-    ui.Button(h, { unstyled: true, styles: { root: parts.root }, children: ["Only my styles"] })
-  ),
+  render: demo(UnstyledDemo.view),
   play: async ({ canvasElement }) => {
     const button = await within(canvasElement).findByRole("button", { name: "Only my styles" })
     await expect(getComputedStyle(button).borderTopStyle).toBe("dashed")

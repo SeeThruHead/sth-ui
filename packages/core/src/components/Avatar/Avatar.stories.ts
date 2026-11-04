@@ -1,9 +1,15 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, userEvent, waitFor, within } from "storybook/test"
-import { StarIcon } from "@sth-ui/icons/icons/StarIcon.ts"
 import { present } from "../../stories/dom.ts"
-import { story } from "../../stories/harness.ts"
-import type { AvatarSize, AvatarVariant } from "./Avatar.ts"
+import { demo, story } from "../../stories/harness.ts"
+import type { AvatarSize } from "./Avatar.ts"
+import * as UsageDemo from "./demos/usage.ts"
+import * as InitialsDemo from "./demos/initials.ts"
+import * as AllowedColorsDemo from "./demos/allowed-colors.ts"
+import * as PlaceholdersDemo from "./demos/placeholders.ts"
+import * as VariantsDemo from "./demos/variants.ts"
+import * as SizesDemo from "./demos/sizes.ts"
+import * as GroupDemo from "./demos/group.ts"
 
 const meta: Meta = { title: "Data display/Avatar" }
 
@@ -15,33 +21,12 @@ const css = (element: Element | null) => getComputedStyle(present(element))
 
 const names = ["John Doe", "Jane Mol", "Alex Lump", "Sarah Condor", "Mike Johnson", "Kate Kok", "Tom Smith"]
 
-const variants: ReadonlyArray<AvatarVariant> = [
-  "filled",
-  "light",
-  "outline",
-  "transparent",
-  "white",
-  "default",
-  "gradient"
-]
-
 const sizes: ReadonlyArray<AvatarSize> = ["xs", "sm", "md", "lg", "xl"]
 
 const placeholderOf = (canvas: ReturnType<typeof within>, title: string) => present(canvas.getByTitle(title))
 
 export const Usage: StoryObj = {
-  render: story(
-    ({ h, ui }) =>
-      ui.Group(h, {
-        children: [
-          ui.Avatar(h, { src: "images/avatar-1.svg", alt: "it's me" }),
-          ui.Avatar(h, { radius: "xl", alt: "Default placeholder" }),
-          ui.Avatar(h, { color: "cyan", radius: "xl", alt: "Letters", children: ["MK"] }),
-          ui.Avatar(h, { color: "blue", radius: "sm", alt: "Custom icon", children: [StarIcon(h, { size: 20 })] })
-        ]
-      }),
-    { centered: true }
-  ),
+  render: demo(UsageDemo.view, { centered: true }),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const me = await canvas.findByRole("img", { name: "it's me" })
@@ -61,10 +46,7 @@ export const Usage: StoryObj = {
 }
 
 export const Initials: StoryObj = {
-  render: story(
-    ({ h, ui }) => ui.Group(h, { children: names.map((name) => ui.Avatar(h, { name, color: "initials", alt: name })) }),
-    { centered: true }
-  ),
+  render: demo(InitialsDemo.view, { centered: true }),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(await canvas.findByTitle("John Doe")).toHaveTextContent("JD")
@@ -75,15 +57,7 @@ export const Initials: StoryObj = {
 }
 
 export const AllowedColors: StoryObj = {
-  render: story(
-    ({ h, ui }) =>
-      ui.Group(h, {
-        children: names.map((name) =>
-          ui.Avatar(h, { name, color: "initials", allowedInitialsColors: ["blue", "red"], alt: name })
-        )
-      }),
-    { centered: true }
-  ),
+  render: demo(AllowedColorsDemo.view, { centered: true }),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await canvas.findByTitle("John Doe")
@@ -94,18 +68,7 @@ export const AllowedColors: StoryObj = {
 }
 
 export const Placeholders: StoryObj = {
-  render: story(
-    ({ h, ui }) =>
-      ui.Group(h, {
-        children: [
-          ui.Avatar(h, { alt: "no image here" }),
-          ui.Avatar(h, { color: "indigo", alt: "no image here, indigo" }),
-          ui.Avatar(h, { color: "red", alt: "Vitaly Rtishchev", children: ["VR"] }),
-          ui.Avatar(h, { color: "blue", radius: "xl", alt: "A star", children: [StarIcon(h, { size: 20 })] })
-        ]
-      }),
-    { centered: true }
-  ),
+  render: demo(PlaceholdersDemo.view, { centered: true }),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(css(await canvas.findByTitle("no image here, indigo")).color).toBe("rgb(54, 79, 199)")
@@ -115,22 +78,7 @@ export const Placeholders: StoryObj = {
 }
 
 export const Variants: StoryObj = {
-  render: story(
-    ({ h, ui }) =>
-      ui.Group(h, {
-        children: variants.map((variant) =>
-          ui.Avatar(h, {
-            variant,
-            color: "blue",
-            radius: "sm",
-            alt: variant,
-            gradient: { from: "blue", to: "cyan", deg: 45 },
-            children: ["AB"]
-          })
-        )
-      }),
-    { centered: true }
-  ),
+  render: demo(VariantsDemo.view, { centered: true }),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(css(await canvas.findByTitle("filled")).backgroundColor).toBe("rgb(34, 139, 230)")
@@ -142,17 +90,7 @@ export const Variants: StoryObj = {
 }
 
 export const Sizes: StoryObj = {
-  render: story(
-    ({ h, ui }) =>
-      ui.Group(h, {
-        children: [
-          ...sizes.map((size) => ui.Avatar(h, { size, name: "Ana Bell", alt: `Size ${size}` })),
-          ui.Avatar(h, { size: 100, name: "Ana Bell", alt: "100 pixels" }),
-          ui.Avatar(h, { size: "3rem", radius: "md", name: "Ana Bell", alt: "3rem" })
-        ]
-      }),
-    { centered: true }
-  ),
+  render: demo(SizesDemo.view, { centered: true }),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await canvas.findByTitle("Size xs")
@@ -164,19 +102,7 @@ export const Sizes: StoryObj = {
 }
 
 export const Group: StoryObj = {
-  render: story(
-    ({ h, ui }) =>
-      ui.AvatarGroup(h, {
-        attributes: { group: { "aria-label": "Team" } },
-        children: [
-          { src: "images/avatar-1.svg", alt: "Ana" },
-          { src: "images/avatar-2.svg", alt: "Ben" },
-          { src: "images/avatar-3.svg", alt: "Cleo" },
-          { alt: "Five more", children: ["+5"] }
-        ]
-      }),
-    { centered: true }
-  ),
+  render: demo(GroupDemo.view, { centered: true }),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const group = await canvas.findByLabelText("Team")

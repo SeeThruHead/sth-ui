@@ -1,14 +1,16 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, userEvent, waitFor, within } from "storybook/test"
-import { story } from "../../stories/harness.ts"
+import { demo, story } from "../../stories/harness.ts"
 import { present } from "../../stories/dom.ts"
+import * as UsageDemo from "./demos/usage.ts"
+import * as StylePropsDemo from "./demos/style-props.ts"
 
 const meta: Meta = { title: "Buttons/UnstyledButton" }
 
 export default meta
 
 export const Usage: StoryObj = {
-  render: story(({ h, ui }) => ui.UnstyledButton(h, { children: ["Button without styles"] }), { centered: true }),
+  render: demo(UsageDemo.view, { centered: true }),
   play: async ({ canvasElement }) => {
     const button = await within(canvasElement).findByRole("button", { name: "Button without styles" })
     await expect(getComputedStyle(button).borderTopWidth).toBe("0px")
@@ -18,15 +20,7 @@ export const Usage: StoryObj = {
 }
 
 export const StyleProps: StoryObj = {
-  render: story(({ h, ui }) =>
-    ui.UnstyledButton(h, {
-      mod: { kind: "card" },
-      p: "md",
-      bd: "1px solid gray",
-      bdrs: "md",
-      children: ["Button without styles"]
-    })
-  ),
+  render: demo(StylePropsDemo.view),
   play: async ({ canvasElement }) => {
     const button = await within(canvasElement).findByRole("button", { name: "Button without styles" })
     await expect(button).toHaveAttribute("data-kind", "card")

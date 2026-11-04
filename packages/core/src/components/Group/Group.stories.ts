@@ -1,22 +1,20 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, within } from "storybook/test"
-import type { Kit } from "../../stories/harness.ts"
-import { story } from "../../stories/harness.ts"
+import { demo } from "../../stories/harness.ts"
 import { present } from "../../stories/dom.ts"
+import * as UsageDemo from "./demos/usage.ts"
+import * as PositionsDemo from "./demos/positions.ts"
+import * as NoWrapDemo from "./demos/no-wrap.ts"
+import * as GrowDemo from "./demos/grow.ts"
 
 const meta: Meta = { title: "Layout/Group" }
 
 export default meta
 
-const buttons = ({ h, ui }: Kit, labels: ReadonlyArray<string>) =>
-  labels.map((label) => ui.Button(h, { variant: "default", children: [label] }))
-
 const style = (element: Element) => getComputedStyle(element)
 
 export const Usage: StoryObj = {
-  render: story((kit) =>
-    kit.ui.Group(kit.h, { mod: { demo: "usage" }, children: buttons(kit, ["First", "Second", "Third"]) })
-  ),
+  render: demo(UsageDemo.view),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const first = await canvas.findByRole("button", { name: "First" })
@@ -29,20 +27,7 @@ export const Usage: StoryObj = {
 }
 
 export const Positions: StoryObj = {
-  render: story((kit) =>
-    kit.ui.Box(kit.h, {
-      children: [
-        kit.ui.Group(kit.h, { justify: "space-between", gap: "xs", children: buttons(kit, ["Left", "Right"]) }),
-        kit.ui.Group(kit.h, {
-          justify: "flex-end",
-          align: "flex-start",
-          mt: "md",
-          gap: 4,
-          children: buttons(kit, ["End"])
-        })
-      ]
-    })
-  ),
+  render: demo(PositionsDemo.view),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const left = await canvas.findByRole("button", { name: "Left" })
@@ -55,12 +40,7 @@ export const Positions: StoryObj = {
 }
 
 export const NoWrap: StoryObj = {
-  render: story((kit) =>
-    kit.ui.Box(kit.h, {
-      w: 260,
-      children: [kit.ui.Group(kit.h, { wrap: "nowrap", children: buttons(kit, ["One", "Two", "Three", "Four"]) })]
-    })
-  ),
+  render: demo(NoWrapDemo.view),
   play: async ({ canvasElement }) => {
     const one = await within(canvasElement).findByRole("button", { name: "One" })
     await expect(style(present(one.parentElement)).flexWrap).toBe("nowrap")
@@ -68,20 +48,7 @@ export const NoWrap: StoryObj = {
 }
 
 export const Grow: StoryObj = {
-  render: story((kit) =>
-    kit.ui.Box(kit.h, {
-      maw: 600,
-      children: [
-        kit.ui.Group(kit.h, { grow: true, children: buttons(kit, ["Short", "A much longer label", "Mid"]) }),
-        kit.ui.Group(kit.h, {
-          grow: true,
-          preventGrowOverflow: false,
-          mt: "md",
-          children: buttons(kit, ["Free", "Grows with its content too"])
-        })
-      ]
-    })
-  ),
+  render: demo(GrowDemo.view),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const short = await canvas.findByRole("button", { name: "Short" })

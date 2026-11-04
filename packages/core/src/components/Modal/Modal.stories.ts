@@ -4,7 +4,10 @@ import type { HtmlBuilder } from "foldkit/html"
 import * as Command from "foldkit/command"
 import { defineMessageUnion } from "foldkit/message"
 import { expect, userEvent, waitFor, within } from "storybook/test"
-import { app, eventsView } from "../../stories/harness.ts"
+import { app, demoApp, eventsView } from "../../stories/harness.ts"
+import * as CenteredDemo from "./demos/centered.ts"
+import * as OpenedDemo from "./demos/opened.ts"
+import * as UsageDemo from "./demos/usage.ts"
 import type { Ui } from "../../Ui.ts"
 import * as Modal from "./Modal.ts"
 import type { ModalProps } from "./Modal.ts"
@@ -69,7 +72,7 @@ const dialog = (name = "Authentication") => within(document.body).findByRole("di
 const box = (element: Element | null | undefined) => present(element?.getBoundingClientRect())
 
 export const Usage: StoryObj = {
-  render: modalStory({ title: "Authentication" }, false, true),
+  render: demoApp(UsageDemo, { centered: true }),
   play: async ({ canvasElement }) => {
     const opener = await within(canvasElement).findByRole("button", { name: "Open modal" })
     await expect(getComputedStyle(opener).backgroundColor).toBe("rgb(255, 255, 255)")
@@ -78,7 +81,7 @@ export const Usage: StoryObj = {
 }
 
 export const Opened: StoryObj = {
-  render: modalStory({ title: "Authentication" }, true),
+  render: demoApp(OpenedDemo),
   play: async () => {
     const content = await dialog()
     await expect(content).toHaveAttribute("aria-modal", "true")
@@ -117,10 +120,7 @@ export const Clicking: StoryObj = {
 }
 
 export const Centered: StoryObj = {
-  render: modalStory(
-    { title: "Centered", centered: true, size: "lg", radius: "xl", padding: "xl", shadow: "xs" },
-    true
-  ),
+  render: demoApp(CenteredDemo),
   play: async () => {
     const content = await dialog("Centered")
     const middle = box(content).top + box(content).height / 2
@@ -337,5 +337,38 @@ export const ChangingWhileOpen: StoryObj = {
     await waitFor(() => expect(getComputedStyle(document.body).overflow).not.toBe("hidden"))
     await userEvent.keyboard("{Escape}")
     await expect(within(document.body).getByRole("dialog", { name: "Changing" })).toBeVisible()
+  }
+}
+
+export const ClosingUsageDemo: StoryObj = {
+  render: demoApp(UsageDemo),
+  play: async ({ canvasElement }) => {
+    await userEvent.click(await within(canvasElement).findByRole("button", { name: "Open modal" }))
+    const shown = await within(document.body).findByRole("dialog", { name: "Authentication" })
+    await userEvent.click(within(shown).getByRole("button", { name: "Close" }))
+    await waitFor(() => expect(within(document.body).queryByRole("dialog")).toBeNull())
+    await expect(canvasElement).toBeInTheDocument()
+  }
+}
+
+export const ClosingOpenedDemo: StoryObj = {
+  render: demoApp(OpenedDemo),
+  play: async ({ canvasElement }) => {
+    const shown = await within(document.body).findByRole("dialog", { name: "Authentication" })
+    await userEvent.click(within(shown).getByRole("button", { name: "Close" }))
+    await waitFor(() => expect(within(document.body).queryByRole("dialog")).toBeNull())
+    await userEvent.click(within(canvasElement).getByRole("button", { name: "Open modal" }))
+    await waitFor(() => expect(within(document.body).getByRole("dialog", { name: "Authentication" })).toBeVisible())
+  }
+}
+
+export const ClosingCenteredDemo: StoryObj = {
+  render: demoApp(CenteredDemo),
+  play: async ({ canvasElement }) => {
+    const shown = await within(document.body).findByRole("dialog", { name: "Centered" })
+    await userEvent.click(within(shown).getByRole("button", { name: "Close" }))
+    await waitFor(() => expect(within(document.body).queryByRole("dialog")).toBeNull())
+    await userEvent.click(within(canvasElement).getByRole("button", { name: "Open modal" }))
+    await waitFor(() => expect(within(document.body).getByRole("dialog", { name: "Centered" })).toBeVisible())
   }
 }

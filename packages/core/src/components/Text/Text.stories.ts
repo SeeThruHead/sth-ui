@@ -1,13 +1,16 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, within } from "storybook/test"
-import { story } from "../../stories/harness.ts"
-import type { TextSize } from "./Text.ts"
+import { demo } from "../../stories/harness.ts"
+import * as UsageDemo from "./demos/usage.ts"
+import * as SizesDemo from "./demos/sizes.ts"
+import * as WeightsDemo from "./demos/weights.ts"
+import * as GradientDemo from "./demos/gradient.ts"
+import * as TruncateAndClampDemo from "./demos/truncate-and-clamp.ts"
+import * as InheritAndInlineDemo from "./demos/inherit-and-inline.ts"
 
 const meta: Meta = { title: "Typography/Text" }
 
 export default meta
-
-const sizes: ReadonlyArray<TextSize> = ["xs", "sm", "md", "lg", "xl"]
 
 const long =
   "Foldkit keeps the whole state in one model and updates it with messages, so every screen is a function of data."
@@ -15,30 +18,7 @@ const long =
 const style = (element: HTMLElement) => getComputedStyle(element)
 
 export const Usage: StoryObj = {
-  render: story(({ h, ui }) =>
-    ui.Box(h, {
-      w: "100%",
-      children: [
-        ui.Text(h, { size: "xs", children: ["Extra small text"] }),
-        ui.Text(h, { size: "sm", children: ["Small text"] }),
-        ui.Text(h, { size: "md", children: ["Default text"] }),
-        ui.Text(h, { size: "lg", children: ["Large text"] }),
-        ui.Text(h, { size: "xl", children: ["Extra large text"] }),
-        ui.Text(h, { fw: 500, children: ["Semibold"] }),
-        ui.Text(h, { fw: 700, children: ["Bold"] }),
-        ui.Text(h, { fs: "italic", children: ["Italic"] }),
-        ui.Text(h, { td: "underline", children: ["Underlined"] }),
-        ui.Text(h, { td: "line-through", children: ["Strikethrough"] }),
-        ui.Text(h, { c: "dimmed", children: ["Dimmed text"] }),
-        ui.Text(h, { c: "blue", children: ["Blue text"] }),
-        ui.Text(h, { c: "teal.4", children: ["Teal 4 text"] }),
-        ui.Text(h, { tt: "uppercase", children: ["Uppercase"] }),
-        ui.Text(h, { tt: "capitalize", children: ["capitalized text"] }),
-        ui.Text(h, { ta: "center", children: ["Aligned to center"] }),
-        ui.Text(h, { ta: "right", children: ["Aligned to right"] })
-      ]
-    })
-  ),
+  render: demo(UsageDemo.view),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(style(await canvas.findByText("Extra small text")).fontSize).toBe("12px")
@@ -53,9 +33,7 @@ export const Usage: StoryObj = {
 }
 
 export const Sizes: StoryObj = {
-  render: story(({ h, ui }) =>
-    ui.Box(h, { children: sizes.map((size) => ui.Text(h, { size, children: [`Text size ${size}`] })) })
-  ),
+  render: demo(SizesDemo.view),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(style(await canvas.findByText("Text size xs")).fontSize).toBe("12px")
@@ -66,19 +44,7 @@ export const Sizes: StoryObj = {
 }
 
 export const Weights: StoryObj = {
-  render: story(({ h, ui }) =>
-    ui.Box(h, {
-      children: [
-        ui.Text(h, { fw: 500, children: ["Semibold"] }),
-        ui.Text(h, { fs: "italic", children: ["Italic"] }),
-        ui.Text(h, { td: "underline", children: ["Underlined"] }),
-        ui.Text(h, { c: "dimmed", children: ["Dimmed"] }),
-        ui.Text(h, { tt: "uppercase", children: ["Uppercase"] }),
-        ui.Text(h, { ta: "center", children: ["Centred"] }),
-        ui.Text(h, { size: 26, children: ["Twenty-six pixels"] })
-      ]
-    })
-  ),
+  render: demo(WeightsDemo.view),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(style(await canvas.findByText("Semibold")).fontWeight).toBe("500")
@@ -89,20 +55,7 @@ export const Weights: StoryObj = {
 }
 
 export const Gradient: StoryObj = {
-  render: story(({ h, ui }) =>
-    ui.Box(h, {
-      children: [
-        ui.Text(h, { variant: "gradient", size: "xl", fw: 900, children: ["Default gradient"] }),
-        ui.Text(h, {
-          variant: "gradient",
-          gradient: { from: "grape", to: "orange", deg: 90 },
-          size: "xl",
-          fw: 900,
-          children: ["Grape to orange"]
-        })
-      ]
-    })
-  ),
+  render: demo(GradientDemo.view),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(style(await canvas.findByText("Default gradient")).backgroundImage).toBe(
@@ -116,16 +69,7 @@ export const Gradient: StoryObj = {
 }
 
 export const TruncateAndClamp: StoryObj = {
-  render: story(({ h, ui }) =>
-    ui.Box(h, {
-      w: 280,
-      children: [
-        ui.Text(h, { truncate: true, children: [long] }),
-        ui.Text(h, { truncate: "start", mt: "sm", children: [`Start: ${long}`] }),
-        ui.Text(h, { lineClamp: 2, mt: "sm", children: [`Clamped: ${long}`] })
-      ]
-    })
-  ),
+  render: demo(TruncateAndClampDemo.view),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const end = await canvas.findByText(long)
@@ -139,17 +83,7 @@ export const TruncateAndClamp: StoryObj = {
 }
 
 export const InheritAndInline: StoryObj = {
-  render: story(({ h, ui }) =>
-    ui.Box(h, {
-      fz: 24,
-      fw: 700,
-      children: [
-        ui.Text(h, { inherit: true, children: ["Inherits 24px bold"] }),
-        ui.Text(h, { span: true, inline: true, children: ["Inline span"] }),
-        ui.Text(h, { component: "label", textWrap: "balance", children: ["A label, balanced"] })
-      ]
-    })
-  ),
+  render: demo(InheritAndInlineDemo.view),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const inherited = await canvas.findByText("Inherits 24px bold")

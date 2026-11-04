@@ -155,3 +155,23 @@ export const story = (view: (kit: Kit) => Html, options: StoryOptions = {}) =>
     options.scope,
     options.centered
   )
+
+export type DemoView = <M>(h: HtmlBuilder<M>, ui: Ui) => Html
+
+export type DemoApp<AppModel, AppMessage extends { readonly _tag: string }> = Omit<
+  StoryApp<AppModel, AppMessage>,
+  "view"
+> & { readonly view: (model: AppModel, h: HtmlBuilder<AppMessage>, ui: Ui) => Html }
+
+export const demo = (view: DemoView, options: StoryOptions = {}) => story(({ h, ui }) => view(h, ui), options)
+
+export const demoApp = <AppModel, AppMessage extends { readonly _tag: string }>(
+  module: DemoApp<AppModel, AppMessage>,
+  options: Pick<StoryOptions, "centered" | "config"> = {}
+) =>
+  app<AppModel, AppMessage>(
+    { ...module, view: (model, h, ui) => [module.view(model, h, ui)] },
+    options.config,
+    "document",
+    options.centered
+  )

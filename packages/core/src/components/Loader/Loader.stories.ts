@@ -3,15 +3,19 @@ import * as stylex from "@stylexjs/stylex"
 import { expect, within } from "storybook/test"
 import type { LoaderView } from "./Loader.ts"
 import { loaderVars } from "./Loader.stylex.ts"
-import { story } from "../../stories/harness.ts"
+import { demo, story } from "../../stories/harness.ts"
 import { present } from "../../stories/dom.ts"
+import * as UsageDemo from "./demos/usage.ts"
+import * as TypesDemo from "./demos/types.ts"
+import * as SizesAndColorsDemo from "./demos/sizes-and-colors.ts"
+import * as CustomLoadersDemo from "./demos/custom-loaders.ts"
 
 const meta: Meta = { title: "Feedback/Loader" }
 
 export default meta
 
 export const Usage: StoryObj = {
-  render: story(({ h, ui }) => ui.Loader(h, {}), { centered: true }),
+  render: demo(UsageDemo.view, { centered: true }),
   play: async ({ canvasElement }) => {
     const loader = await within(canvasElement).findByRole("status", { name: "Loading" })
     await expect(loader.getBoundingClientRect().width).toBe(36)
@@ -19,16 +23,7 @@ export const Usage: StoryObj = {
 }
 
 export const Types: StoryObj = {
-  render: story(({ h, ui }) =>
-    h.div(
-      [h.Style({ display: "flex", gap: "24px", alignItems: "center" })],
-      [
-        ui.Loader(h, { label: "Oval" }),
-        ui.Loader(h, { type: "bars", label: "Bars" }),
-        ui.Loader(h, { type: "dots", label: "Dots" })
-      ]
-    )
-  ),
+  render: demo(TypesDemo.view),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(await canvas.findByRole("status", { name: "Oval" })).toBeVisible()
@@ -38,16 +33,7 @@ export const Types: StoryObj = {
 }
 
 export const SizesAndColors: StoryObj = {
-  render: story(({ h, ui }) =>
-    h.div(
-      [h.Style({ display: "flex", gap: "24px", alignItems: "center" })],
-      [
-        ui.Loader(h, { size: "xs", label: "Extra small" }),
-        ui.Loader(h, { size: "xl", color: "red", label: "Extra large red" }),
-        ui.Loader(h, { size: 50, color: "#12b886", type: "dots", label: "Fifty pixels" })
-      ]
-    )
-  ),
+  render: demo(SizesAndColorsDemo.view),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect((await canvas.findByRole("status", { name: "Extra small" })).getBoundingClientRect().width).toBe(18)
@@ -99,18 +85,9 @@ const custom = stylex.create({
 const lineLoader: LoaderView = (h, root) => h.span(root(custom.ring), [])
 
 export const CustomLoaders: StoryObj = {
-  render: story(
-    ({ h, ui }) =>
-      h.div(
-        [h.Style({ display: "flex", gap: "24px", alignItems: "center" })],
-        [
-          ui.Loader(h, { type: "line", label: "Custom line" }),
-          ui.Loader(h, { type: "oval", label: "Replaced oval", loaders: { oval: lineLoader } }),
-          ui.Loader(h, { type: "unknown", label: "Unknown type" })
-        ]
-      ),
-    { config: { components: { Loader: { defaultProps: { loaders: { line: lineLoader } } } } } }
-  ),
+  render: demo(CustomLoadersDemo.view, {
+    config: { components: { Loader: { defaultProps: { loaders: { line: lineLoader } } } } }
+  }),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const line = await canvas.findByRole("status", { name: "Custom line" })

@@ -4,7 +4,9 @@ import { Schema } from "effect"
 import type { Html, HtmlBuilder } from "foldkit/html"
 import { defineMessageUnion } from "foldkit/message"
 import { expect, userEvent, waitFor, within } from "storybook/test"
-import { app } from "../../stories/harness.ts"
+import { app, demoApp } from "../../stories/harness.ts"
+import * as TargetDemo from "./demos/target.ts"
+import * as UsageDemo from "./demos/usage.ts"
 import type { Ui } from "../../Ui.ts"
 import type { PortalOptions } from "./Portal.ts"
 
@@ -71,7 +73,7 @@ const portalled = async (canvasElement: HTMLElement): Promise<HTMLElement> => {
 }
 
 export const Usage: StoryObj = {
-  render: portalStory({}, clipped),
+  render: demoApp(UsageDemo),
   play: async ({ canvasElement }) => {
     const content = await portalled(canvasElement)
     await expect(canvasElement.contains(content)).toBe(false)
@@ -81,10 +83,7 @@ export const Usage: StoryObj = {
 }
 
 export const Target: StoryObj = {
-  render: portalStory({ target: "#portal-target" }, (h, ui, portal) => [
-    portal,
-    ui.Paper(h, { withBorder: true, p: "sm", id: "portal-target", children: ["Target box: "] })
-  ]),
+  render: demoApp(TargetDemo),
   play: async ({ canvasElement }) => {
     const target = await within(canvasElement).findByText(/Target box/)
     await waitFor(() => expect(target).toHaveTextContent("Target box: Rendered in a portal"))
@@ -135,3 +134,13 @@ export const ThemedInDark: StoryObj = {
     await expect(getComputedStyle(content).fontFamily).toContain("Segoe UI")
   }
 }
+
+const togglesPortal = async ({ canvasElement }: { readonly canvasElement: HTMLElement }) => {
+  await within(document.body).findByText("Rendered in a portal")
+  await userEvent.click(within(canvasElement).getByRole("button", { name: "Toggle portal" }))
+  await waitFor(() => expect(within(document.body).queryByText("Rendered in a portal")).toBeNull())
+}
+
+export const TogglingUsageDemo: StoryObj = { render: demoApp(UsageDemo), play: togglesPortal }
+
+export const TogglingTargetDemo: StoryObj = { render: demoApp(TargetDemo), play: togglesPortal }

@@ -1,11 +1,14 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, userEvent, waitFor, within } from "storybook/test"
-import { SlidersHorizontalIcon } from "@sth-ui/icons/icons/SlidersHorizontalIcon.ts"
 import { StarIcon } from "@sth-ui/icons/icons/StarIcon.ts"
 import type { Kit } from "../../stories/harness.ts"
-import { story } from "../../stories/harness.ts"
-import { groupActionIcon, groupActionIconSection } from "./ActionIconGroup.ts"
+import { demo, story } from "../../stories/harness.ts"
 import { present } from "../../stories/dom.ts"
+import * as UsageDemo from "./demos/usage.ts"
+import * as VariantsDemo from "./demos/variants.ts"
+import * as SizesDemo from "./demos/sizes.ts"
+import * as StatesDemo from "./demos/states.ts"
+import * as GroupDemo from "./demos/group.ts"
 
 const meta: Meta = { title: "Buttons/ActionIcon" }
 
@@ -18,10 +21,7 @@ const css = (element: Element | null | undefined) => getComputedStyle(present(el
 const width = (element: Element | null | undefined) => element?.getBoundingClientRect().width ?? 0
 
 export const Usage: StoryObj = {
-  render: story(
-    ({ h, ui }) => ui.ActionIcon(h, { label: "Settings", children: [SlidersHorizontalIcon(h, { size: "70%" })] }),
-    { centered: true }
-  ),
+  render: demo(UsageDemo.view, { centered: true }),
   play: async ({ canvasElement }) => {
     const settings = await within(canvasElement).findByRole("button", { name: "Settings" })
     await expect(width(settings)).toBe(28)
@@ -31,13 +31,7 @@ export const Usage: StoryObj = {
 }
 
 export const Variants: StoryObj = {
-  render: story((kit) =>
-    kit.ui.Group(kit.h, {
-      children: (["filled", "light", "outline", "subtle", "transparent", "default", "white"] as const).map((variant) =>
-        kit.ui.ActionIcon(kit.h, { variant, label: `Star ${variant}`, children: [star(kit)] })
-      )
-    })
-  ),
+  render: demo(VariantsDemo.view),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const filled = await canvas.findByRole("button", { name: "Star filled" })
@@ -48,13 +42,7 @@ export const Variants: StoryObj = {
 }
 
 export const Sizes: StoryObj = {
-  render: story((kit) =>
-    kit.ui.Group(kit.h, {
-      children: (["xs", "xl", "input-md", 40, "3rem"] as const).map((size) =>
-        kit.ui.ActionIcon(kit.h, { size, label: `Size ${size}`, children: [star(kit)] })
-      )
-    })
-  ),
+  render: demo(SizesDemo.view),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(width(await canvas.findByRole("button", { name: "Size xs" }))).toBe(18)
@@ -66,34 +54,7 @@ export const Sizes: StoryObj = {
 }
 
 export const States: StoryObj = {
-  render: story((kit) =>
-    kit.ui.Group(kit.h, {
-      children: [
-        kit.ui.ActionIcon(kit.h, {
-          loading: true,
-          label: "Saving",
-          loaderProps: { type: "dots" },
-          children: [star(kit)]
-        }),
-        kit.ui.ActionIcon(kit.h, { disabled: true, label: "Unavailable", children: [star(kit)] }),
-        kit.ui.ActionIcon(kit.h, {
-          variant: "gradient",
-          gradient: { from: "pink", to: "orange", deg: 90 },
-          radius: "xl",
-          label: "Gradient",
-          children: [star(kit)]
-        }),
-        kit.ui.ActionIcon(kit.h, {
-          color: "yellow",
-          autoContrast: true,
-          radius: 0,
-          label: "Contrast",
-          children: [star(kit)]
-        }),
-        kit.ui.ActionIcon(kit.h, { color: "#7048e8", label: "Custom colour", children: [star(kit)] })
-      ]
-    })
-  ),
+  render: demo(StatesDemo.view),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const saving = await canvas.findByRole("button", { name: "Saving" })
@@ -122,31 +83,7 @@ export const Clicking: StoryObj = {
 }
 
 export const Group: StoryObj = {
-  render: story((kit) =>
-    kit.ui.Stack(kit.h, {
-      align: "flex-start",
-      children: [
-        kit.ui.ActionIconGroup(kit.h, {
-          attributes: { group: { "aria-label": "Counter" } },
-          children: [
-            groupActionIcon({ variant: "default", label: "Decrease", children: ["−"] }),
-            groupActionIconSection({ variant: "default", size: "md", children: ["12"] }),
-            groupActionIcon({ variant: "default", label: "Increase", children: ["+"] })
-          ]
-        }),
-        kit.ui.ActionIconGroup(kit.h, {
-          orientation: "vertical",
-          borderWidth: 2,
-          attributes: { group: { "aria-label": "Tools" } },
-          children: [
-            groupActionIcon({ variant: "outline", size: "lg", label: "Up", children: ["↑"] }),
-            groupActionIconSection({ variant: "outline", size: "lg", w: 34, children: ["3"] }),
-            groupActionIconSection({ variant: "outline", w: 34, children: ["sm"] })
-          ]
-        })
-      ]
-    })
-  ),
+  render: demo(GroupDemo.view),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const decrease = await canvas.findByRole("button", { name: "Decrease" })

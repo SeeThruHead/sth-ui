@@ -1,7 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, userEvent, waitFor, within } from "storybook/test"
 import type { Kit } from "../../stories/harness.ts"
-import { story } from "../../stories/harness.ts"
+import { demo, demoApp, story } from "../../stories/harness.ts"
+import * as UsageDemo from "./demos/usage.ts"
+import * as HeaderNavbarAsideFooterDemo from "./demos/header-navbar-aside-footer.ts"
+import * as AltLayoutDemo from "./demos/alt-layout.ts"
+import * as CollapsedAndNoOffsetDemo from "./demos/collapsed-and-no-offset.ts"
+import * as StaticModeDemo from "./demos/static-mode.ts"
 import {
   appShellAside,
   appShellFooter,
@@ -98,7 +103,7 @@ const basic = (kit: Kit, extra: Partial<AppShellProps> = {}) =>
   })
 
 export const Usage: StoryObj = {
-  render: story((kit) => basic(kit)),
+  render: demoApp(UsageDemo),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const nav = await canvas.findByRole("navigation")
@@ -118,7 +123,7 @@ export const Usage: StoryObj = {
 
 export const OnPhone: StoryObj = {
   globals: { viewport: { value: "phone", isRotated: false } },
-  render: story((kit) => basic(kit)),
+  render: demoApp(UsageDemo),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const nav = await canvas.findByRole("navigation")
@@ -130,7 +135,7 @@ export const OnPhone: StoryObj = {
 
 export const Clicking: StoryObj = {
   globals: { viewport: { value: "phone", isRotated: false } },
-  render: story((kit) => basic(kit, { transitionDuration: 0 })),
+  render: demoApp(UsageDemo),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await userEvent.click(await canvas.findByRole("button", { name: "Toggle navigation" }))
@@ -138,29 +143,13 @@ export const Clicking: StoryObj = {
     await waitFor(() => expect(box(nav).left).toBe(0))
     await expect(box(nav).width).toBe(390)
     await expect(canvas.getByRole("button", { name: "Toggle navigation" })).toHaveAttribute("aria-expanded", "true")
+    await userEvent.click(canvas.getByRole("button", { name: "Projects" }))
+    await waitFor(() => expect(canvas.getByRole("button", { name: "Projects" })).toHaveAttribute("data-active"))
   }
 }
 
-const everything = (kit: Kit, extra: Partial<AppShellProps> = {}) =>
-  kit.ui.AppShell(kit.h, {
-    header: { height: { base: 48, md: 60 } },
-    navbar: { width: { base: 200, lg: 300 }, breakpoint: "sm" },
-    aside: { width: 240, breakpoint: "md", collapsed: { mobile: true } },
-    footer: { height: { md: 50 } },
-    padding: { sm: "xs", md: "xl" },
-    transitionTimingFunction: "linear",
-    children: [
-      header(kit),
-      navbar(kit),
-      appShellAside({ children: [kit.ui.Text(kit.h, { p: "md", children: ["Aside"] })] }),
-      appShellFooter({ children: [kit.ui.Text(kit.h, { p: "sm", children: ["Footer"] })] }),
-      main(kit)
-    ],
-    ...extra
-  })
-
 export const HeaderNavbarAsideFooter: StoryObj = {
-  render: story((kit) => everything(kit)),
+  render: demo(HeaderNavbarAsideFooterDemo.view),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const aside = await canvas.findByRole("complementary")
@@ -171,6 +160,7 @@ export const HeaderNavbarAsideFooter: StoryObj = {
     await expect(box(aside).bottom).toBe(900 - 50)
     await expect(box(footer).bottom).toBe(900)
     await expect(box(canvas.getByRole("navigation")).width).toBe(300)
+    await expect(css(canvas.getByRole("navigation")).paddingTop).toBe("16px")
     await expect(css(page).paddingRight).toBe("272px")
     await expect(css(page).paddingBottom).toBe("82px")
     await expect(css(page).transitionTimingFunction).toBe("linear")
@@ -178,7 +168,7 @@ export const HeaderNavbarAsideFooter: StoryObj = {
 }
 
 export const AltLayout: StoryObj = {
-  render: story((kit) => everything(kit, { layout: "alt", footer: { height: 50, collapsed: true } })),
+  render: demo(AltLayoutDemo.view),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const nav = await canvas.findByRole("navigation")
@@ -191,23 +181,7 @@ export const AltLayout: StoryObj = {
 }
 
 export const CollapsedAndNoOffset: StoryObj = {
-  render: story(({ h, ui }) =>
-    ui.AppShell(h, {
-      header: { height: 60, collapsed: true },
-      navbar: { width: 300, breakpoint: "sm", collapsed: { desktop: true } },
-      aside: { width: 200, breakpoint: "sm", collapsed: { desktop: true, mobile: true } },
-      footer: { height: 40, offset: false },
-      withBorder: false,
-      zIndex: 300,
-      children: [
-        appShellHeader({ children: ["Hidden header"] }),
-        appShellNavbar({ zIndex: 50, children: ["Hidden navbar"] }),
-        appShellAside({ children: ["Hidden aside"] }),
-        appShellFooter({ withBorder: true, children: ["Footer over the page"] }),
-        appShellMain({ children: ["Main"] })
-      ]
-    })
-  ),
+  render: demo(CollapsedAndNoOffsetDemo.view),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const nav = await canvas.findByRole("navigation")
@@ -254,7 +228,7 @@ const inBox = (kit: Kit, extra: Partial<AppShellProps>) =>
   })
 
 export const StaticMode: StoryObj = {
-  render: story((kit) => inBox(kit, {})),
+  render: demo(StaticModeDemo.view),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const nav = await canvas.findByRole("navigation")

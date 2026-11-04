@@ -1,10 +1,10 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, userEvent, waitFor, within } from "storybook/test"
-import type { Kit } from "../../stories/harness.ts"
-import { story } from "../../stories/harness.ts"
-import type { OverlayProps } from "./Overlay.ts"
-import type { Message } from "../../stories/harness.ts"
+import { demo, demoApp, story } from "../../stories/harness.ts"
+import * as UsageDemo from "./demos/usage.ts"
 import { present } from "../../stories/dom.ts"
+import * as VariantsDemo from "./demos/variants.ts"
+import * as CenteredContentDemo from "./demos/centered-content.ts"
 
 const meta: Meta = { title: "Overlays/Overlay" }
 
@@ -12,67 +12,12 @@ export default meta
 
 const css = (element: Element | null | undefined) => getComputedStyle(present(element))
 
-const card = ({ h, ui }: Kit, label: string, overlay: OverlayProps<Message>) =>
-  ui.Box(h, {
-    pos: "relative",
-    h: 120,
-    maw: 260,
-    children: [
-      ui.Paper(h, {
-        withBorder: true,
-        h: "100%",
-        p: "md",
-        children: [ui.Text(h, { children: [`${label}: text under the overlay`] })]
-      }),
-      ui.Overlay(h, { attributes: { root: { "aria-label": label, role: "presentation" } }, ...overlay })
-    ]
-  })
-
 const middle = (box: DOMRect) => box.top + box.height / 2
 
 const overlayOf = (canvasElement: HTMLElement, label: string) => canvasElement.querySelector(`[aria-label="${label}"]`)
 
 export const Usage: StoryObj = {
-  render: story((kit) => {
-    const visible = kit.value("overlay", "shown") === "shown"
-
-    return kit.ui.Box(kit.h, {
-      w: "100%",
-      children: [
-        kit.ui.AspectRatio(kit.h, {
-          ratio: 16 / 9,
-          maw: 400,
-          mx: "auto",
-          children: [
-            kit.ui.Box(kit.h, {
-              pos: "relative",
-              h: "100%",
-              children: [
-                kit.ui.Image(kit.h, { src: "images/sailing.svg", alt: "A boat sailing past the mountains", h: "100%" }),
-                ...(visible
-                  ? [
-                      kit.ui.Overlay(kit.h, {
-                        color: "#000",
-                        backgroundOpacity: 0.85,
-                        attributes: { root: { "aria-label": "Dark overlay", role: "presentation" } }
-                      })
-                    ]
-                  : [])
-              ]
-            })
-          ]
-        }),
-        kit.ui.Button(kit.h, {
-          onClick: kit.set("overlay", visible ? "hidden" : "shown"),
-          fullWidth: true,
-          maw: 200,
-          mx: "auto",
-          mt: "xl",
-          children: ["Toggle overlay"]
-        })
-      ]
-    })
-  }),
+  render: demoApp(UsageDemo),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const image = await canvas.findByRole("img", { name: "A boat sailing past the mountains" })
@@ -84,17 +29,7 @@ export const Usage: StoryObj = {
 }
 
 export const Variants: StoryObj = {
-  render: story((kit) =>
-    kit.ui.SimpleGrid(kit.h, {
-      cols: 2,
-      children: [
-        card(kit, "Default", {}),
-        card(kit, "Color", { color: "#fff", backgroundOpacity: 0.85 }),
-        card(kit, "Gradient", { gradient: "linear-gradient(145deg, rgba(0, 0, 0, 0.95) 0%, rgba(0, 0, 0, 0) 100%)" }),
-        card(kit, "Blur", { blur: 3, backgroundOpacity: 0.2, radius: "md", zIndex: 5 })
-      ]
-    })
-  ),
+  render: demo(VariantsDemo.view),
   play: async ({ canvasElement }) => {
     await within(canvasElement).findAllByText(/text under the overlay/)
     const plain = overlayOf(canvasElement, "Default")
@@ -112,13 +47,7 @@ export const Variants: StoryObj = {
 }
 
 export const CenteredContent: StoryObj = {
-  render: story((kit) =>
-    card(kit, "Centered", {
-      center: true,
-      color: "blue.9",
-      children: [kit.ui.Button(kit.h, { variant: "white", children: ["Upgrade"] })]
-    })
-  ),
+  render: demo(CenteredContentDemo.view),
   play: async ({ canvasElement }) => {
     const button = await within(canvasElement).findByRole("button", { name: "Upgrade" })
     const overlay = overlayOf(canvasElement, "Centered")
@@ -157,5 +86,14 @@ export const Clicking: StoryObj = {
     await expect(overlay.getBoundingClientRect().width).toBe(window.innerWidth)
     await userEvent.click(overlay)
     await waitFor(() => expect(canvas.getByText("Overlay hidden")).toBeVisible())
+  }
+}
+
+export const TogglingUsageDemo: StoryObj = {
+  render: demoApp(UsageDemo),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(await canvas.findByRole("button", { name: "Toggle overlay" }))
+    await waitFor(() => expect(overlayOf(canvasElement, "Dark overlay")).toBeNull())
   }
 }

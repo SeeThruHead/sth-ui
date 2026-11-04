@@ -1,22 +1,16 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, within } from "storybook/test"
-import { story } from "../../stories/harness.ts"
+import { demo } from "../../stories/harness.ts"
 import { present } from "../../stories/dom.ts"
 
-import { blueLight, grayLight } from "../../stories/demo.ts"
+import * as UsageDemo from "./demos/usage.ts"
+import * as InlineDemo from "./demos/inline.ts"
 const meta: Meta = { title: "Layout/Center" }
 
 export default meta
 
 export const Usage: StoryObj = {
-  render: story(({ h, ui }) =>
-    ui.Center(h, {
-      maw: 400,
-      h: 100,
-      bg: grayLight,
-      children: [ui.Box(h, { bg: blueLight, children: ["All elements inside Center are centered"] })]
-    })
-  ),
+  render: demo(UsageDemo.view),
   play: async ({ canvasElement }) => {
     const text = await within(canvasElement).findByText("All elements inside Center are centered")
     const box = present(text.parentElement).getBoundingClientRect()
@@ -27,22 +21,7 @@ export const Usage: StoryObj = {
 }
 
 export const Inline: StoryObj = {
-  render: story(({ h, ui }) =>
-    ui.UnstyledButton(h, {
-      component: "a",
-      href: "#back",
-      children: [
-        ui.Center(h, {
-          inline: true,
-          component: "span",
-          children: [
-            ui.Box(h, { component: "span", mr: 5, children: ["←"] }),
-            ui.Box(h, { component: "span", children: ["Back to Mantine website"] })
-          ]
-        })
-      ]
-    })
-  ),
+  render: demo(InlineDemo.view),
   play: async ({ canvasElement }) => {
     const link = await within(canvasElement).findByRole("link", { name: "← Back to Mantine website" })
     const center = present(link.firstElementChild)

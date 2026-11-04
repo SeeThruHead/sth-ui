@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, within } from "storybook/test"
-import { story } from "../../stories/harness.ts"
+import { demo } from "../../stories/harness.ts"
 import { present } from "../../stories/dom.ts"
+import * as UsageDemo from "./demos/usage.ts"
+import * as RadiusShadowBorderDemo from "./demos/radius-shadow-border.ts"
 
 const meta: Meta = { title: "Miscellaneous/Paper" }
 
@@ -10,21 +12,7 @@ export default meta
 const style = (element: HTMLElement) => getComputedStyle(element)
 
 export const Usage: StoryObj = {
-  render: story(({ h, ui }) =>
-    ui.Paper(h, {
-      shadow: "xs",
-      p: "xl",
-      maw: 340,
-      children: [
-        ui.Text(h, { children: ["Paper is the most basic ui component"] }),
-        ui.Text(h, {
-          children: [
-            "Use it to create cards, dropdowns, modals and other components that require background with shadow"
-          ]
-        })
-      ]
-    })
-  ),
+  render: demo(UsageDemo.view),
   play: async ({ canvasElement }) => {
     const paper = (await within(canvasElement).findByText("Paper is the most basic ui component")).parentElement
     await expect(paper).not.toBeNull()
@@ -35,17 +23,7 @@ export const Usage: StoryObj = {
 }
 
 export const RadiusShadowBorder: StoryObj = {
-  render: story(({ h, ui }) =>
-    ui.Group(h, {
-      align: "stretch",
-      children: [
-        ui.Paper(h, { withBorder: true, p: "md", children: ["With border"] }),
-        ui.Paper(h, { radius: "xl", shadow: "md", p: "md", children: ["Radius xl, shadow md"] }),
-        ui.Paper(h, { radius: 0, shadow: "0 0 0 3px rgb(255, 0, 0)", p: "md", children: ["Square, custom shadow"] }),
-        ui.Paper(h, { component: "section", radius: "4px", p: "md", children: ["A section"] })
-      ]
-    })
-  ),
+  render: demo(RadiusShadowBorderDemo.view),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const border = await canvas.findByText("With border")

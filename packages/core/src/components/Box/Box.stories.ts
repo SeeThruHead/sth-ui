@@ -1,7 +1,11 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, within } from "storybook/test"
-import { story } from "../../stories/harness.ts"
+import { demo, story } from "../../stories/harness.ts"
 import { present } from "../../stories/dom.ts"
+import * as UsageDemo from "./demos/usage.ts"
+import * as StylePropsDemo from "./demos/style-props.ts"
+import * as ResponsiveDemo from "./demos/responsive.ts"
+import * as VisibilityDemo from "./demos/visibility.ts"
 
 const meta: Meta = { title: "Layout/Box" }
 
@@ -10,15 +14,7 @@ export default meta
 const style = (element: HTMLElement) => getComputedStyle(element)
 
 export const Usage: StoryObj = {
-  render: story(({ h, ui }) =>
-    ui.Box(h, {
-      bg: "red.5",
-      my: "xl",
-      component: "a",
-      attributes: { root: { href: "#box" } },
-      children: ["My component"]
-    })
-  ),
+  render: demo(UsageDemo.view),
   play: async ({ canvasElement }) => {
     const link = await within(canvasElement).findByRole("link", { name: "My component" })
     await expect(link).toHaveAttribute("href", "#box")
@@ -28,66 +24,7 @@ export const Usage: StoryObj = {
 }
 
 export const StyleProps: StoryObj = {
-  render: story(({ h, ui }) =>
-    h.div(
-      [],
-      [
-        ui.Box(h, {
-          component: "section",
-          id: "spacing",
-          m: "md",
-          p: 20,
-          mt: "-sm",
-          px: "xl",
-          w: 240,
-          maw: "90%",
-          mih: 60,
-          bdrs: "lg",
-          bd: "2px dashed blue",
-          bg: "grape.1",
-          c: "grape",
-          children: ["Spacing, size, border and colour"]
-        }),
-        ui.Box(h, {
-          id: "type",
-          ff: "mono",
-          fz: "lg",
-          fw: 700,
-          lh: "h1",
-          lts: 2,
-          ta: "center",
-          tt: "uppercase",
-          td: "underline",
-          fs: "italic",
-          opacity: 0.8,
-          c: "dimmed",
-          children: ["Type"]
-        }),
-        ui.Box(h, {
-          id: "layout",
-          pos: "relative",
-          top: 4,
-          left: "2px",
-          display: "flex",
-          flex: "1 1 auto",
-          bg: "#123456",
-          c: "#ffffff",
-          bd: 3,
-          bdrs: 6,
-          fz: "h3",
-          lh: 1.2,
-          ff: "Georgia, serif",
-          bgsz: "cover",
-          bgp: "center",
-          bgr: "no-repeat",
-          bga: "fixed",
-          children: ["Layout"]
-        }),
-        ui.Box(h, { id: "named", bd: "1px solid red", c: "red.4", bg: "white", fz: 13, children: ["Named colours"] }),
-        ui.Box(h, { id: "raw", bd: "4px", bdrs: "10px", fz: "1.5em", children: ["Raw values"] })
-      ]
-    )
-  ),
+  render: demo(StylePropsDemo.view),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await canvas.findByText("Type")
@@ -134,15 +71,7 @@ export const StyleProps: StoryObj = {
   }
 }
 
-const responsive = story(({ h, ui }) =>
-  ui.Box(h, {
-    id: "responsive",
-    p: { base: "xs", sm: "xl" },
-    fz: { md: 30 },
-    c: { base: "blue", lg: "red" },
-    children: ["Padding xs on phones, xl from sm up"]
-  })
-)
+const responsive = demo(ResponsiveDemo.view)
 
 export const ResponsiveOnPhone: StoryObj = {
   globals: { viewport: { value: "phone", isRotated: false } },
@@ -169,16 +98,7 @@ export const ResponsiveOnDesktop: StoryObj = {
   }
 }
 
-const visibility = story(({ h, ui }) =>
-  h.div(
-    [],
-    [
-      ui.Box(h, { hiddenFrom: "sm", mod: { phoneOnly: true, step: 2, off: false }, children: ["Phone only"] }),
-      ui.Box(h, { visibleFrom: "sm", children: ["Desktop only"] }),
-      ui.Box(h, { component: "nav", children: ["Navigation"] })
-    ]
-  )
-)
+const visibility = demo(VisibilityDemo.view)
 
 export const VisibilityOnPhone: StoryObj = {
   globals: { viewport: { value: "phone", isRotated: false } },

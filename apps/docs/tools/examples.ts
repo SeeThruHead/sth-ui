@@ -1,6 +1,6 @@
 import { BunRuntime, BunServices } from "@effect/platform-bun"
 import { Effect, FileSystem, Path, Schema } from "effect"
-import { embeddedIn, examplesOf } from "./stories.ts"
+import { demosOf, embeddedIn, withPackagePaths } from "./stories.ts"
 
 const prettyJson = Schema.fromJsonString(Schema.Unknown, { space: 2 })
 
@@ -9,7 +9,11 @@ class MissingExamples extends Schema.TaggedError<MissingExamples, { readonly bra
   {
     stories: Schema.Array(Schema.String)
   }
-) {}
+) {
+  override get message(): string {
+    return `These embedded examples render no demo module: ${this.stories.join(", ")}`
+  }
+}
 
 const filesUnder = Effect.fn("examples.filesUnder")(function* (folder: string, suffix: string) {
   const fs = yield* FileSystem.FileSystem
@@ -22,9 +26,22 @@ const program = Effect.gen(function* () {
   const fs = yield* FileSystem.FileSystem
   const path = yield* Path.Path
   const here = import.meta.dirname
-  const stories = yield* filesUnder(path.join(here, "../../../packages/core/src"), ".stories.ts")
-  const sources = yield* Effect.forEach(stories, (file) => fs.readFileString(file))
-  const examples = Object.fromEntries(sources.flatMap(examplesOf))
+  const core = path.join(here, "../../../packages/core/src")
+  const stories = yield* filesUnder(core, ".stories.ts")
+  const demos = yield* Effect.forEach(stories, (file) =>
+    Effect.map(fs.readFileString(file), (source) =>
+      demosOf(source).map((demo) => ({ id: demo.id, file: path.resolve(path.dirname(file), demo.specifier) }))
+    )
+  )
+  const entries = yield* Effect.forEach(demos.flat(), (demo) =>
+    Effect.map(fs.readFileString(demo.file), (code) => {
+      const packagePath = (specifier: string) =>
+        `@sth-ui/core/${path.relative(core, path.resolve(path.dirname(demo.file), specifier))}`
+
+      return [demo.id, withPackagePaths(code, packagePath).trimEnd()] as const
+    })
+  )
+  const examples = Object.fromEntries(entries)
   const pages = yield* filesUnder(path.join(here, "../docs"), ".mdx")
   const mdx = yield* Effect.forEach(pages, (file) => fs.readFileString(file))
   const missing = mdx.flatMap(embeddedIn).filter((id) => !Object.hasOwn(examples, id))

@@ -4,13 +4,15 @@ import { CaretRightIcon } from "@sth-ui/icons/icons/CaretRightIcon.ts"
 import { FingerprintIcon } from "@sth-ui/icons/icons/FingerprintIcon.ts"
 import { GaugeIcon } from "@sth-ui/icons/icons/GaugeIcon.ts"
 import { HeartbeatIcon } from "@sth-ui/icons/icons/HeartbeatIcon.ts"
-import { HouseIcon } from "@sth-ui/icons/icons/HouseIcon.ts"
-import { ProhibitIcon } from "@sth-ui/icons/icons/ProhibitIcon.ts"
 import type { Icon } from "@sth-ui/icons/Icon.ts"
 import { present } from "../../stories/dom.ts"
 import type { Kit } from "../../stories/harness.ts"
-import { story } from "../../stories/harness.ts"
+import { demo, demoApp, story } from "../../stories/harness.ts"
+import * as ActiveDemo from "./demos/active.ts"
+import * as NestedDemo from "./demos/nested.ts"
 import type { NavLinkVariant } from "./NavLink.ts"
+import * as UsageDemo from "./demos/usage.ts"
+import * as OptionsDemo from "./demos/options.ts"
 
 const meta: Meta = { title: "Navigation/NavLink" }
 
@@ -20,54 +22,8 @@ const box = (element: Element | null) => present(element).getBoundingClientRect(
 
 const css = (element: Element | null) => getComputedStyle(present(element))
 
-const caret = ({ h }: Kit) => CaretRightIcon(h, { size: 12 })
-
-const actives: ReadonlyArray<readonly [string, NavLinkVariant]> = [
-  ["Active subtle", "subtle"],
-  ["Active light", "light"],
-  ["Active filled", "filled"]
-]
-
 export const Usage: StoryObj = {
-  render: story(
-    (kit) =>
-      kit.ui.Box(kit.h, {
-        w: "100%",
-        maw: 300,
-        children: [
-          kit.ui.NavLink(kit.h, { href: "#home", label: "With icon", leftSection: HouseIcon(kit.h, { size: 16 }) }),
-          kit.ui.NavLink(kit.h, {
-            href: "#gauge",
-            label: "With right section",
-            leftSection: GaugeIcon(kit.h, { size: 16 }),
-            rightSection: caret(kit)
-          }),
-          kit.ui.NavLink(kit.h, {
-            href: "#disabled",
-            label: "Disabled",
-            leftSection: ProhibitIcon(kit.h, { size: 16 }),
-            disabled: true
-          }),
-          kit.ui.NavLink(kit.h, {
-            href: "#described",
-            label: "With description",
-            description: "Additional information",
-            leftSection: kit.ui.Badge(kit.h, { size: "xs", color: "red", circle: true, children: ["3"] })
-          }),
-          ...actives.map(([label, variant]) =>
-            kit.ui.NavLink(kit.h, {
-              href: "#active",
-              label,
-              variant,
-              active: true,
-              leftSection: HeartbeatIcon(kit.h, { size: 16 }),
-              rightSection: caret(kit)
-            })
-          )
-        ]
-      }),
-    { centered: true }
-  ),
+  render: demo(UsageDemo.view, { centered: true }),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const home = await canvas.findByRole("link", { name: "With icon" })
@@ -123,12 +79,10 @@ const menu = (kit: Kit, options: { readonly variant?: NavLinkVariant; readonly a
   })
 
 export const Active: StoryObj = {
-  render: story((kit) => kit.ui.Group(kit.h, { children: [menu(kit), menu(kit, { variant: "filled" })] }), {
-    centered: true
-  }),
+  render: demoApp(ActiveDemo, { centered: true }),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    const [first, second] = await canvas.findAllByRole("link", { name: /Dashboard/ })
+    const [first, second] = await canvas.findAllByRole("button", { name: /Dashboard/ })
     const light = present(first)
     const filled = present(second)
     await expect(light).toHaveAttribute("data-active")
@@ -153,51 +107,8 @@ export const Clicking: StoryObj = {
   }
 }
 
-const nested = (kit: Kit) =>
-  kit.ui.Box(kit.h, {
-    w: "100%",
-    maw: 300,
-    children: [
-      kit.ui.NavLink(kit.h, {
-        id: "first-parent",
-        label: "First parent link",
-        leftSection: GaugeIcon(kit.h, { size: 16 }),
-        childrenOffset: 28,
-        opened: kit.value("first", "no") === "yes",
-        onChange: (opened) => kit.set("first", opened ? "yes" : "no"),
-        children: [
-          kit.ui.NavLink(kit.h, { href: "#first", label: "First child link" }),
-          kit.ui.NavLink(kit.h, { href: "#second", label: "Second child link" }),
-          kit.ui.NavLink(kit.h, {
-            label: "Nested parent link",
-            childrenOffset: 28,
-            opened: kit.value("inner", "no") === "yes",
-            onChange: (opened) => kit.set("inner", opened ? "yes" : "no"),
-            children: [
-              kit.ui.NavLink(kit.h, { href: "#inner-first", label: "First child link" }),
-              kit.ui.NavLink(kit.h, { href: "#inner-second", label: "Second child link" }),
-              kit.ui.NavLink(kit.h, { href: "#inner-third", label: "Third child link" })
-            ]
-          })
-        ]
-      }),
-      kit.ui.NavLink(kit.h, {
-        label: "Second parent link",
-        leftSection: FingerprintIcon(kit.h, { size: 16 }),
-        childrenOffset: 28,
-        opened: kit.value("second", "yes") === "yes",
-        onChange: (opened) => kit.set("second", opened ? "yes" : "no"),
-        children: [
-          kit.ui.NavLink(kit.h, { href: "#a", label: "First child link" }),
-          kit.ui.NavLink(kit.h, { href: "#b", label: "Second child link" }),
-          kit.ui.NavLink(kit.h, { href: "#c", label: "Third child link" })
-        ]
-      })
-    ]
-  })
-
 export const Nested: StoryObj = {
-  render: story(nested, { centered: true }),
+  render: demoApp(NestedDemo, { centered: true }),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const first = await canvas.findByRole("button", { name: "First parent link" })
@@ -218,7 +129,7 @@ export const Nested: StoryObj = {
 }
 
 export const Toggling: StoryObj = {
-  render: story(nested),
+  render: demoApp(NestedDemo),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const first = await canvas.findByRole("button", { name: "First parent link" })
@@ -233,47 +144,7 @@ export const Toggling: StoryObj = {
 }
 
 export const Options: StoryObj = {
-  render: story(({ h, ui }) =>
-    ui.Box(h, {
-      w: 200,
-      children: [
-        ui.NavLink(h, {
-          href: "#long",
-          noWrap: true,
-          label: "A label far too long for the sidebar",
-          description: "And a description that is longer still"
-        }),
-        ui.NavLink(h, { component: "button", label: "Sign out" }),
-        ui.NavLink(h, {
-          href: "#lime",
-          label: "Lime",
-          color: "lime",
-          variant: "filled",
-          autoContrast: true,
-          active: true
-        }),
-        ui.NavLink(h, {
-          label: "Unmounted when closed",
-          keepMounted: false,
-          disableRightSectionRotation: true,
-          rightSection: CaretRightIcon(h, { size: 12 }),
-          children: [ui.NavLink(h, { href: "#hidden", label: "Not in the page" })]
-        }),
-        ui.NavLink(h, {
-          label: "Opened, still",
-          opened: true,
-          disableRightSectionRotation: true,
-          children: [ui.NavLink(h, { href: "#shown", label: "Shown" })]
-        }),
-        ui.NavLink(h, { component: "button", label: "Disabled button", disabled: true }),
-        ui.NavLink(h, {
-          href: "#home",
-          leftSection: HouseIcon(h, { size: 16 }),
-          attributes: { root: { "aria-label": "Home" } }
-        })
-      ]
-    })
-  ),
+  render: demo(OptionsDemo.view),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const long = await canvas.findByText("A label far too long for the sidebar")
@@ -304,5 +175,14 @@ export const Dark: StoryObj = {
     await expect(css(first).color).toBe("rgb(231, 245, 255)")
     await expect(css(second).backgroundColor).toBe("rgb(25, 113, 194)")
     await expect(css(present(canvas.getAllByRole("link", { name: "Activity" }).at(0))).color).toBe("rgb(201, 201, 201)")
+  }
+}
+
+export const ChoosingActiveDemo: StoryObj = {
+  render: demoApp(ActiveDemo),
+  play: async ({ canvasElement }) => {
+    const [security] = await within(canvasElement).findAllByRole("button", { name: "Security" })
+    await userEvent.click(present(security))
+    await waitFor(() => expect(security).toHaveAttribute("data-active"))
   }
 }

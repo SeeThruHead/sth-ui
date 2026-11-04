@@ -4,7 +4,8 @@ import type { Attribute, Html, HtmlBuilder } from "foldkit/html"
 import type { Child } from "../../content.ts"
 import { setStyle, setVars, stylesApi, withDefaults } from "../../styles/StylesApi.ts"
 import type { ComponentConfig, StylesApiProps, Sx } from "../../styles/StylesApi.ts"
-import type { Responsive, StyleValue } from "../../styles/styleProps.ts"
+import { styleProps } from "../../styles/styleProps.ts"
+import type { Responsive, StyleProps, StyleValue } from "../../styles/styleProps.ts"
 import { palette } from "../../theme/palette.stylex.ts"
 import { colors, zIndex } from "../../theme/tokens.stylex.ts"
 import type { BoxElement } from "../Box/Box.ts"
@@ -19,14 +20,14 @@ export type AppShellPart = "root" | "navbar" | "header" | "main" | "aside" | "fo
 
 export type AppShellSlotName = "header" | "navbar" | "aside" | "footer" | "main"
 
-export type AppShellSection = {
+export type AppShellSection = StyleProps & {
   readonly _tag: "AppShellSection"
   readonly grow?: boolean
   readonly component?: BoxElement
   readonly children: ReadonlyArray<Child>
 }
 
-export type AppShellSlot = {
+export type AppShellSlot = StyleProps & {
   readonly _tag: "AppShellSlot"
   readonly part: AppShellSlotName
   readonly withBorder?: boolean
@@ -241,7 +242,7 @@ export const AppShell =
         isSection(item)
           ? h[item.component ?? "div"](
               [
-                ...getStyles("section", styles.section, item.grow === true && styles.sectionGrow),
+                ...getStyles("section", styles.section, item.grow === true && styles.sectionGrow, ...styleProps(item)),
                 ...(item.grow === true ? [h.DataAttribute("grow", "")] : [])
               ],
               item.children
@@ -255,7 +256,8 @@ export const AppShell =
         ...getStyles(
           shellSlot.part,
           ...partStyles(shellSlot.part, frame, props, bordered),
-          layer(shellSlot.part, String(shellSlot.zIndex ?? props.zIndex ?? zIndex.app))
+          layer(shellSlot.part, String(shellSlot.zIndex ?? props.zIndex ?? zIndex.app)),
+          ...styleProps(shellSlot)
         ),
         ...(bordered ? [h.DataAttribute("with-border", "")] : [])
       ]

@@ -1,11 +1,14 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
-import * as stylex from "@stylexjs/stylex"
 import { expect, within } from "storybook/test"
-import { DotsThreeIcon } from "@sth-ui/icons/icons/DotsThreeIcon.ts"
 import { present } from "../../stories/dom.ts"
 import type { Kit } from "../../stories/harness.ts"
-import { story } from "../../stories/harness.ts"
+import { demo, story } from "../../stories/harness.ts"
 import { cardSection } from "./Card.ts"
+import * as UsageDemo from "./demos/usage.ts"
+import * as SectionsDemo from "./demos/sections.ts"
+import * as AsLinkDemo from "./demos/as-link.ts"
+import * as PaddingAndShadowDemo from "./demos/padding-and-shadow.ts"
+import * as HorizontalDemo from "./demos/horizontal.ts"
 
 const meta: Meta = { title: "Data display/Card" }
 
@@ -14,8 +17,6 @@ export default meta
 const box = (element: Element | null) => present(element).getBoundingClientRect()
 
 const css = (element: Element | null) => getComputedStyle(present(element))
-
-const custom = stylex.create({ section: { backgroundColor: "rgb(231, 245, 255)" } })
 
 const fjords = ({ h, ui }: Kit) =>
   ui.Card(h, {
@@ -48,7 +49,7 @@ const fjords = ({ h, ui }: Kit) =>
   })
 
 export const Usage: StoryObj = {
-  render: story((kit) => fjords(kit), { centered: true }),
+  render: demo(UsageDemo.view, { centered: true }),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const card = await canvas.findByLabelText("Norway Fjord Adventures")
@@ -67,52 +68,8 @@ export const Usage: StoryObj = {
   }
 }
 
-const stats = [
-  ["1,887", "Completed tasks"],
-  ["447", "Remaining"],
-  ["76%", "Completion"]
-] as const
-
 export const Horizontal: StoryObj = {
-  render: story(
-    ({ h, ui }) =>
-      ui.Card(h, {
-        padding: "sm",
-        withBorder: true,
-        orientation: "horizontal",
-        w: "100%",
-        maw: 520,
-        attributes: { root: { "aria-label": "Project progress" } },
-        children: [
-          cardSection({
-            inheritPadding: true,
-            px: "xs",
-            withBorder: true,
-            children: [ui.Image(h, { src: "images/forest.svg", w: 150, h: 120, radius: "sm", alt: "Project cover" })]
-          }),
-          cardSection({
-            inheritPadding: true,
-            px: "md",
-            children: [
-              ui.Text(h, { fz: "xs", tt: "uppercase", fw: 700, c: "dimmed", children: ["Project tasks"] }),
-              ui.Group(h, {
-                mt: "xs",
-                gap: "xl",
-                children: stats.map(([value, label]) =>
-                  ui.Box(h, {
-                    children: [
-                      ui.Text(h, { fw: 600, children: [value] }),
-                      ui.Text(h, { size: "xs", c: "dimmed", children: [label] })
-                    ]
-                  })
-                )
-              })
-            ]
-          })
-        ]
-      }),
-    { centered: true }
-  ),
+  render: demo(HorizontalDemo.view, { centered: true }),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const card = await canvas.findByLabelText("Project progress")
@@ -128,56 +85,7 @@ export const Horizontal: StoryObj = {
 }
 
 export const Sections: StoryObj = {
-  render: story(
-    ({ h, ui }) =>
-      ui.Card(h, {
-        withBorder: true,
-        shadow: "sm",
-        radius: "md",
-        w: "100%",
-        maw: 400,
-        attributes: { root: { "aria-label": "Review pictures" } },
-        children: [
-          cardSection({
-            withBorder: true,
-            inheritPadding: true,
-            py: "xs",
-            children: [
-              ui.Group(h, {
-                justify: "space-between",
-                children: [
-                  ui.Text(h, { fw: 500, children: ["Review pictures"] }),
-                  ui.ActionIcon(h, {
-                    variant: "subtle",
-                    color: "gray",
-                    label: "More actions",
-                    children: [DotsThreeIcon(h, { size: 16 })]
-                  })
-                ]
-              })
-            ]
-          }),
-          ui.Text(h, {
-            mt: "sm",
-            c: "dimmed",
-            size: "sm",
-            children: ["200+ images uploaded since last visit, review them to select which one should be added."]
-          }),
-          cardSection({
-            mt: "sm",
-            styles: custom.section,
-            children: [ui.Image(h, { src: "images/sailing.svg", alt: "Uploaded picture" })]
-          }),
-          cardSection({
-            withBorder: true,
-            inheritPadding: true,
-            py: "xs",
-            children: [ui.Text(h, { size: "xs", c: "dimmed", children: ["Uploaded by Ana"] })]
-          })
-        ]
-      }),
-    { centered: true }
-  ),
+  render: demo(SectionsDemo.view, { centered: true }),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const card = await canvas.findByLabelText("Review pictures")
@@ -199,18 +107,7 @@ export const Sections: StoryObj = {
 }
 
 export const AsLink: StoryObj = {
-  render: story(
-    ({ h, ui }) =>
-      ui.Card(h, {
-        component: "a",
-        withBorder: true,
-        w: "100%",
-        maw: 320,
-        attributes: { root: { href: "#article" } },
-        children: [ui.Text(h, { fw: 500, children: ["You've won a million dollars in cash!"] })]
-      }),
-    { centered: true }
-  ),
+  render: demo(AsLinkDemo.view, { centered: true }),
   play: async ({ canvasElement }) => {
     const link = await within(canvasElement).findByRole("link", { name: "You've won a million dollars in cash!" })
     await expect(link).toHaveAttribute("href", "#article")
@@ -229,22 +126,7 @@ export const Dark: StoryObj = {
 }
 
 export const PaddingAndShadow: StoryObj = {
-  render: story(
-    ({ h, ui }) =>
-      ui.Card(h, {
-        padding: "xl",
-        radius: 0,
-        shadow: "md",
-        w: "100%",
-        maw: 320,
-        attributes: { root: { "aria-label": "Plain card" } },
-        children: [
-          cardSection({ children: [ui.Image(h, { src: "images/sailing.svg", h: 120, alt: "Edge to edge" })] }),
-          ui.Text(h, { mt: "md", children: ["Content keeps the xl padding"] })
-        ]
-      }),
-    { centered: true }
-  ),
+  render: demo(PaddingAndShadowDemo.view, { centered: true }),
   play: async ({ canvasElement }) => {
     const card = await within(canvasElement).findByLabelText("Plain card")
     await expect(css(card).paddingLeft).toBe("32px")

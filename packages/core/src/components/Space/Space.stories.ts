@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, within } from "storybook/test"
-import { story } from "../../stories/harness.ts"
+import { demo } from "../../stories/harness.ts"
+import * as UsageDemo from "./demos/usage.ts"
+import * as InACrampedRowDemo from "./demos/in-acramped-row.ts"
 
 const meta: Meta = { title: "Layout/Space" }
 
@@ -10,17 +12,7 @@ const gapBetween = (before: HTMLElement, after: HTMLElement): number =>
   after.getBoundingClientRect().left - before.getBoundingClientRect().right
 
 export const Usage: StoryObj = {
-  render: story(({ h, ui }) =>
-    ui.Box(h, {
-      children: [
-        ui.Text(h, { children: ["First line"] }),
-        ui.Space(h, { h: "md" }),
-        ui.Text(h, { children: ["Second line, 16px further down"] }),
-        ui.Space(h, { h: 40, mih: 12 }),
-        ui.Text(h, { children: ["Third line, 40px further down"] })
-      ]
-    })
-  ),
+  render: demo(UsageDemo.view),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const first = await canvas.findByText("First line")
@@ -32,20 +24,7 @@ export const Usage: StoryObj = {
 }
 
 export const InACrampedRow: StoryObj = {
-  render: story(({ h, ui }) =>
-    ui.Group(h, {
-      gap: 0,
-      wrap: "nowrap",
-      w: 220,
-      children: [
-        ui.Text(h, { span: true, children: ["A long left label"] }),
-        ui.Space(h, { w: "xl" }),
-        ui.Text(h, { span: true, children: ["A long right label"] }),
-        ui.Space(h, { w: 24, miw: 8 }),
-        ui.Text(h, { span: true, children: ["End"] })
-      ]
-    })
-  ),
+  render: demo(InACrampedRowDemo.view),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const left = await canvas.findByText("A long left label")

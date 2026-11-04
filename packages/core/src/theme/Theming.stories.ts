@@ -1,24 +1,19 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
 import * as stylex from "@stylexjs/stylex"
-import type { Html, HtmlBuilder } from "foldkit/html"
 import { expect, userEvent, waitFor, within } from "storybook/test"
-import type { Message } from "../stories/harness.ts"
-import { story } from "../stories/harness.ts"
+import { demo, story } from "../stories/harness.ts"
 import { present } from "../stories/dom.ts"
 import { sx } from "../styles/StylesApi.ts"
-import { isAccentName } from "./accent.ts"
-import { accents } from "./accents.ts"
 import { colors, font, radius } from "./tokens.stylex.ts"
+import * as ColorSchemesDemo from "./demos/color-schemes.ts"
+import * as CustomThemeDemo from "./demos/custom-theme.ts"
+import * as EveryAccentDemo from "./demos/every-accent.ts"
 
 const meta: Meta = { title: "Theming/Theme" }
 
 export default meta
 
-const roundTheme = stylex.createTheme(radius, { default: "2rem" })
-
 const serifTheme = stylex.createTheme(font, { body: "Georgia, serif" })
-
-const brandText = stylex.createTheme(colors, { text: "rgb(10, 20, 30)" })
 
 const surface = stylex.create({
   panel: { padding: "16px", color: colors.text, backgroundColor: colors.body, borderRadius: radius.default },
@@ -26,24 +21,8 @@ const surface = stylex.create({
   padded: { padding: "24px" }
 })
 
-const accentNames = Object.keys(accents).filter(isAccentName)
-
-const panel = (h: HtmlBuilder<Message>, label: string, children: ReadonlyArray<Html | string>): Html =>
-  h.section([h.AriaLabel(label), ...sx(h, surface.panel)], children)
-
 export const ColorSchemes: StoryObj = {
-  render: story(({ h, ui }) =>
-    h.div(
-      [...sx(h, surface.row)],
-      (["light", "dark", "auto"] as const).map((scheme) =>
-        ui.ThemeProvider(h, {
-          scope: "element",
-          colorScheme: scheme,
-          children: [panel(h, scheme, [`${scheme} scheme`])]
-        })
-      )
-    )
-  ),
+  render: demo(ColorSchemesDemo.view),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(getComputedStyle(await canvas.findByRole("region", { name: "light" })).backgroundColor).toBe(
@@ -88,13 +67,7 @@ export const PrimaryColor: StoryObj = {
 }
 
 export const CustomTheme: StoryObj = {
-  render: story(({ h, ui }) =>
-    ui.ThemeProvider(h, {
-      scope: "element",
-      themes: [roundTheme, serifTheme, brandText],
-      children: [panel(h, "Custom", [ui.Button(h, { children: ["Round"] })])]
-    })
-  ),
+  render: demo(CustomThemeDemo.view),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const button = await canvas.findByRole("button", { name: "Round" })
@@ -105,12 +78,7 @@ export const CustomTheme: StoryObj = {
 }
 
 export const EveryAccent: StoryObj = {
-  render: story(({ h, ui }) =>
-    h.div(
-      [...sx(h, surface.row)],
-      accentNames.map((color) => ui.Button(h, { color, children: [color] }))
-    )
-  ),
+  render: demo(EveryAccentDemo.view),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(await canvas.findAllByRole("button")).toHaveLength(14)

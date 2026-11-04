@@ -2,14 +2,14 @@ import type { Meta, StoryObj } from "@storybook/html-vite"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import * as Command from "foldkit/command"
-import type { Html } from "foldkit/html"
+import type { Html, HtmlBuilder } from "foldkit/html"
 import { defineMessageUnion } from "foldkit/message"
 import { expect, userEvent, waitFor, within } from "storybook/test"
-import type { Kit } from "../../stories/harness.ts"
-import { app, story } from "../../stories/harness.ts"
+import { demo, app, story } from "../../stories/harness.ts"
 import type { Ui } from "../../Ui.ts"
 import * as Transition from "../Transition/Transition.ts"
 import { present } from "../../stories/dom.ts"
+import * as UsageDemo from "./demos/usage.ts"
 
 const meta: Meta = { title: "Overlays/LoadingOverlay" }
 
@@ -17,7 +17,7 @@ export default meta
 
 const custom = stylex.create({ dashed: { outlineWidth: "2px", outlineStyle: "dashed", outlineColor: "red" } })
 
-const form = (h: Kit["h"], ui: Ui, overlay: Html) =>
+const form = <M>(h: HtmlBuilder<M>, ui: Ui, overlay: Html) =>
   ui.Box(h, {
     pos: "relative",
     maw: 340,
@@ -32,7 +32,7 @@ const form = (h: Kit["h"], ui: Ui, overlay: Html) =>
   })
 
 export const Usage: StoryObj = {
-  render: story(({ h, ui }) => form(h, ui, ui.LoadingOverlay(h, { visible: true }))),
+  render: demo(UsageDemo.view),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const loader = await canvas.findByRole("status", { name: "Loading" })
@@ -47,7 +47,7 @@ export const Usage: StoryObj = {
 
 export const Dark: StoryObj = {
   globals: { scheme: "dark" },
-  render: story(({ h, ui }) => form(h, ui, ui.LoadingOverlay(h, { visible: true }))),
+  render: demo(UsageDemo.view),
   play: async ({ canvasElement }) => {
     const loader = await within(canvasElement).findByRole("status", { name: "Loading" })
     const overlay = present(loader.parentElement?.parentElement?.lastElementChild)

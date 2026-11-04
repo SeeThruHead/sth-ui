@@ -1,14 +1,18 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
 import * as stylex from "@stylexjs/stylex"
 import { expect, userEvent, within } from "storybook/test"
-import { story } from "../../stories/harness.ts"
-import type { ButtonSize, ButtonVariant } from "./Button.ts"
+import { demo, story } from "../../stories/harness.ts"
+import * as StatesDemo from "./demos/states.ts"
+import * as UsageDemo from "./demos/usage.ts"
+import * as VariantsDemo from "./demos/variants.ts"
+import * as ColorsDemo from "./demos/colors.ts"
+import * as SizesDemo from "./demos/sizes.ts"
+import * as SectionsAndOrderDemo from "./demos/sections-and-order.ts"
+import * as StylesApiDemo from "./demos/styles-api.ts"
 
 const meta: Meta = { title: "Buttons/Button" }
 
 export default meta
-
-const sizes: ReadonlyArray<ButtonSize> = ["xs", "sm", "md", "lg", "xl", "compact-xs", "compact-md", "compact-xl"]
 
 const custom = stylex.create({
   spaced: { letterSpacing: "2px" },
@@ -18,19 +22,8 @@ const custom = stylex.create({
 
 const row = { display: "flex", gap: "12px", flexWrap: "wrap", alignItems: "center" }
 
-const variants: ReadonlyArray<ButtonVariant> = [
-  "filled",
-  "light",
-  "outline",
-  "subtle",
-  "transparent",
-  "white",
-  "default",
-  "gradient"
-]
-
 export const Usage: StoryObj = {
-  render: story(({ h, ui }) => ui.Button(h, { children: ["Button"] }), { centered: true }),
+  render: demo(UsageDemo.view, { centered: true }),
   play: async ({ canvasElement }) => {
     const button = await within(canvasElement).findByRole("button", { name: "Button" })
     await expect(button).toBeEnabled()
@@ -50,12 +43,7 @@ export const Clicking: StoryObj = {
 }
 
 export const Variants: StoryObj = {
-  render: story(({ h, ui }) =>
-    h.div(
-      [h.Style({ ...row, padding: "12px", background: "var(--sth-color-gray-light, transparent)" })],
-      variants.map((variant) => ui.Button(h, { variant, children: [variant] }))
-    )
-  ),
+  render: demo(VariantsDemo.view),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const filled = await canvas.findByRole("button", { name: "filled" })
@@ -68,17 +56,7 @@ export const Variants: StoryObj = {
 }
 
 export const Colors: StoryObj = {
-  render: story(({ h, ui }) =>
-    h.div(
-      [h.Style(row)],
-      [
-        ui.Button(h, { color: "red", children: ["Red"] }),
-        ui.Button(h, { color: "teal.3", children: ["Teal 3"] }),
-        ui.Button(h, { color: "#7048e8", variant: "light", children: ["Hex light"] }),
-        ui.Button(h, { color: "yellow", autoContrast: true, children: ["Auto contrast"] })
-      ]
-    )
-  ),
+  render: demo(ColorsDemo.view),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(getComputedStyle(await canvas.findByRole("button", { name: "Red" })).backgroundColor).toBe(
@@ -92,12 +70,7 @@ export const Colors: StoryObj = {
 }
 
 export const Sizes: StoryObj = {
-  render: story(({ h, ui }) =>
-    h.div(
-      [h.Style(row)],
-      sizes.map((size) => ui.Button(h, { size, children: [size] }))
-    )
-  ),
+  render: demo(SizesDemo.view),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect((await canvas.findByRole("button", { name: "xs" })).getBoundingClientRect().height).toBe(30)
@@ -107,21 +80,7 @@ export const Sizes: StoryObj = {
 }
 
 export const SectionsAndOrder: StoryObj = {
-  render: story(({ h, ui }) =>
-    h.div(
-      [h.Style(row)],
-      [
-        ui.Button(h, { leftSection: "←", rightSection: "→", children: ["Both"] }),
-        ui.Button(h, {
-          leftSection: "←",
-          rightSection: "→",
-          order: ["rightSection", "label", "leftSection"],
-          children: ["Swapped"]
-        }),
-        ui.Button(h, { rightSection: "▾", justify: "space-between", fullWidth: true, children: ["Spread"] })
-      ]
-    )
-  ),
+  render: demo(SectionsAndOrderDemo.view),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const swapped = await canvas.findByRole("button", { name: "→ Swapped ←" })
@@ -132,16 +91,7 @@ export const SectionsAndOrder: StoryObj = {
 }
 
 export const States: StoryObj = {
-  render: story(({ h, ui, log }) =>
-    h.div(
-      [h.Style(row)],
-      [
-        ui.Button(h, { disabled: true, onClick: log("disabled clicked"), children: ["Disabled"] }),
-        ui.Button(h, { loading: true, onClick: log("loading clicked"), children: ["Loading"] }),
-        ui.Button(h, { loading: true, variant: "outline", loaderProps: { type: "dots" }, children: ["Dots"] })
-      ]
-    )
-  ),
+  render: demo(StatesDemo.view),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const disabled = await canvas.findByRole("button", { name: "Disabled" })
@@ -168,17 +118,7 @@ export const AsLink: StoryObj = {
 }
 
 export const StylesApi: StoryObj = {
-  render: story(({ h, ui }) =>
-    ui.Button(h, {
-      radius: "xl",
-      size: "lg",
-      id: "styled-button",
-      styles: { root: custom.spaced, label: custom.label, section: custom.section },
-      attributes: { root: { "data-promo": "" }, label: { "data-testing": "label" } },
-      rightSection: "★",
-      children: ["Styled"]
-    })
-  ),
+  render: demo(StylesApiDemo.view),
   play: async ({ canvasElement }) => {
     const button = await within(canvasElement).findByRole("button", { name: "Styled ★" })
     await expect(button).toHaveAttribute("data-promo")

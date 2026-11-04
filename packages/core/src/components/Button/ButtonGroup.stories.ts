@@ -1,8 +1,11 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, userEvent, waitFor, within } from "storybook/test"
-import { story } from "../../stories/harness.ts"
+import { demo, demoApp, story } from "../../stories/harness.ts"
+import * as WithSectionDemo from "./demos/with-section.ts"
+import * as ClickingDemo from "./demos/with-section.ts"
 import { groupButton, groupSection } from "./ButtonGroup.ts"
 import { present } from "../../stories/dom.ts"
+import * as VerticalDemo from "./demos/vertical.ts"
 
 const meta: Meta = { title: "Buttons/ButtonGroup" }
 
@@ -34,14 +37,7 @@ export const Usage: StoryObj = {
 }
 
 export const Vertical: StoryObj = {
-  render: story(({ h, ui }) =>
-    ui.ButtonGroup(h, {
-      orientation: "vertical",
-      borderWidth: 2,
-      maw: 160,
-      children: ["Top", "Middle", "Bottom"].map((label) => groupButton({ variant: "outline", children: [label] }))
-    })
-  ),
+  render: demo(VerticalDemo.view),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const top = await canvas.findByRole("button", { name: "Top" })
@@ -54,20 +50,8 @@ export const Vertical: StoryObj = {
   }
 }
 
-const counter = story(({ h, ui, value, set }) => {
-  const count = Number(value("count", "135"))
-
-  return ui.ButtonGroup(h, {
-    children: [
-      groupButton({ variant: "default", onClick: set("count", String(count - 1)), children: ["Decrease"] }),
-      groupSection({ variant: "default", miw: 80, children: [String(count)] }),
-      groupButton({ variant: "default", onClick: set("count", String(count + 1)), children: ["Increase"] })
-    ]
-  })
-})
-
 export const WithSection: StoryObj = {
-  render: counter,
+  render: demoApp(WithSectionDemo),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const section = await canvas.findByText("135")
@@ -78,7 +62,7 @@ export const WithSection: StoryObj = {
 }
 
 export const Clicking: StoryObj = {
-  render: counter,
+  render: demoApp(ClickingDemo),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await userEvent.click(await canvas.findByRole("button", { name: "Increase" }))

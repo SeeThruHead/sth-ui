@@ -5,7 +5,11 @@ import { defineMessageUnion } from "foldkit/message"
 import * as Subscription from "foldkit/subscription"
 import { Option } from "effect"
 import { expect, userEvent, waitFor, within } from "storybook/test"
-import { app, eventsView } from "../../stories/harness.ts"
+import { app, demoApp, eventsView } from "../../stories/harness.ts"
+import * as UsageDemo from "./demos/usage.ts"
+import * as LimitsDemo from "./demos/limits.ts"
+import * as RowsDemo from "./demos/rows.ts"
+import * as FixedSidebarDemo from "./demos/fixed-sidebar.ts"
 import type { Ui } from "../../Ui.ts"
 import * as Splitter from "./Splitter.ts"
 import type { InitConfig, OutMessage, SplitterProps } from "./Splitter.ts"
@@ -106,30 +110,8 @@ const usage = (config: InitConfig, props: Partial<SplitterProps<Message>> = {}) 
     })
   ])
 
-const colored = (ui: Ui, h: HtmlBuilder<Message>, label: string, color: string) =>
-  ui.Center(h, { h: "100%", bg: color, c: "white", children: [label] })
-
 export const Usage: StoryObj = {
-  render: splitterStory(
-    {
-      id: "usage",
-      panels: [
-        { defaultSize: 50, min: 20 },
-        { defaultSize: 50, min: 20 }
-      ]
-    },
-    (h, ui, bound) => [
-      ui.Splitter(h, {
-        ...bound,
-        h: 200,
-        w: "100%",
-        maw: 600,
-        children: [colored(ui, h, "First pane", "blue"), colored(ui, h, "Second pane", "teal")]
-      })
-    ],
-    Splitter.update,
-    false
-  ),
+  render: demoApp(UsageDemo),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const handle = await canvas.findByRole("separator")
@@ -141,7 +123,7 @@ export const Usage: StoryObj = {
 }
 
 export const Limits: StoryObj = {
-  render: usage(two()),
+  render: demoApp(LimitsDemo),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const handle = await canvas.findByRole("separator")
@@ -207,30 +189,9 @@ export const Keyboard: StoryObj = {
   }
 }
 
-const rows = splitterStory(
-  {
-    id: "three-rows",
-    orientation: "vertical",
-    redistribute: "equal",
-    panels: [
-      { defaultSize: 40, min: 10 },
-      { defaultSize: 30, min: 10 },
-      { defaultSize: 30, min: 10 }
-    ]
-  },
-  (h, ui, bound) => [
-    ui.Splitter(h, {
-      ...bound,
-      h: 360,
-      bd: "1px solid gray.3",
-      children: [pane(ui, h, "Top"), pane(ui, h, "Middle"), pane(ui, h, "Bottom")]
-    })
-  ]
-)
-
 export const Vertical: StoryObj = {
   globals: { viewport: { value: "phone", isRotated: false } },
-  render: rows,
+  render: demoApp(RowsDemo),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const [first] = await canvas.findAllByRole("separator")
@@ -397,7 +358,7 @@ export const ProgrammaticControl: StoryObj = {
 
 export const Rows: StoryObj = {
   globals: { viewport: { value: "phone", isRotated: false } },
-  render: rows,
+  render: demoApp(RowsDemo),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const separators = await canvas.findAllByRole("separator")
@@ -412,10 +373,28 @@ export const Rows: StoryObj = {
 }
 
 export const FixedSidebar: StoryObj = {
-  render: sidebarStory,
+  render: demoApp(FixedSidebarDemo),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await waitFor(() => expect(canvas.getByRole("separator")).toHaveAttribute("aria-valuenow", "200"))
     await expect(box(canvas.getByText("Sidebar").parentElement).width).toBe(200)
   }
 }
+
+const dragsTheHandle = async ({ canvasElement }: { readonly canvasElement: HTMLElement }) => {
+  const canvas = within(canvasElement)
+  const handle = await canvas.findByRole("separator")
+  const before = handle.getAttribute("aria-valuenow")
+  const start = box(handle)
+  const user = userEvent.setup()
+  await user.pointer({ keys: "[MouseLeft>]", target: handle, coords: { clientX: start.x, clientY: start.y } })
+  await user.pointer({ target: handle, coords: { clientX: start.x + 40, clientY: start.y } })
+  await waitFor(() => expect(canvas.getByRole("separator").getAttribute("aria-valuenow")).not.toBe(before))
+  await user.pointer({ keys: "[/MouseLeft]", target: handle, coords: { clientX: start.x + 40, clientY: start.y } })
+}
+
+export const DraggingUsageDemo: StoryObj = { render: demoApp(UsageDemo), play: dragsTheHandle }
+
+export const DraggingLimitsDemo: StoryObj = { render: demoApp(LimitsDemo), play: dragsTheHandle }
+
+export const DraggingFixedSidebarDemo: StoryObj = { render: demoApp(FixedSidebarDemo), play: dragsTheHandle }

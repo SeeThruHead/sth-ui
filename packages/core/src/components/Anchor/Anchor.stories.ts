@@ -1,6 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, userEvent, waitFor, within } from "storybook/test"
-import { story } from "../../stories/harness.ts"
+import { demo, story } from "../../stories/harness.ts"
+import * as UsageDemo from "./demos/usage.ts"
+import * as TextPropsDemo from "./demos/text-props.ts"
+import * as UnderlineStoryDemo from "./demos/underline-story.ts"
 
 const meta: Meta = { title: "Navigation/Anchor" }
 
@@ -9,9 +12,7 @@ export default meta
 const decoration = (element: Element) => getComputedStyle(element).textDecorationLine
 
 export const Usage: StoryObj = {
-  render: story(({ h, ui }) =>
-    ui.Anchor(h, { href: "https://mantine.dev/", target: "_blank", rel: "noreferrer", children: ["Anchor component"] })
-  ),
+  render: demo(UsageDemo.view),
   play: async ({ canvasElement }) => {
     const link = await within(canvasElement).findByRole("link", { name: "Anchor component" })
     await expect(link).toHaveAttribute("href", "https://mantine.dev/")
@@ -23,14 +24,7 @@ export const Usage: StoryObj = {
   }
 }
 
-const underlineStory = story(({ h, ui }) =>
-  ui.Stack(h, {
-    align: "flex-start",
-    children: (["hover", "not-hover", "always", "never"] as const).map((underline) =>
-      ui.Anchor(h, { href: `#${underline}`, underline, children: [`Underline ${underline}`] })
-    )
-  })
-)
+const underlineStory = demo(UnderlineStoryDemo.view)
 
 export const Underline: StoryObj = {
   render: underlineStory,
@@ -44,29 +38,7 @@ export const Underline: StoryObj = {
 }
 
 export const TextProps: StoryObj = {
-  render: story(({ h, ui }) =>
-    ui.Stack(h, {
-      align: "flex-start",
-      maw: 260,
-      children: [
-        ui.Anchor(h, {
-          href: "#gradient",
-          variant: "gradient",
-          gradient: { from: "pink", to: "yellow" },
-          size: "xl",
-          fw: 700,
-          children: ["Gradient anchor"]
-        }),
-        ui.Anchor(h, { href: "#small", size: "xs", c: "red", underline: "always", children: ["Small red anchor"] }),
-        ui.Anchor(h, {
-          href: "#clamped",
-          lineClamp: 1,
-          download: "notes.txt",
-          children: ["A long anchor that is clamped to a single line of text"]
-        })
-      ]
-    })
-  ),
+  render: demo(TextPropsDemo.view),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const gradient = await canvas.findByRole("link", { name: "Gradient anchor" })

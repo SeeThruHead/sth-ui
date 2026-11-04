@@ -3,7 +3,8 @@ import { Schema } from "effect"
 import type { Html, HtmlBuilder } from "foldkit/html"
 import { defineMessageUnion } from "foldkit/message"
 import { expect, userEvent, waitFor, within } from "storybook/test"
-import { app, eventsView } from "../../stories/harness.ts"
+import { app, demo, eventsView } from "../../stories/harness.ts"
+import * as PresetsDemo from "./demos/presets.ts"
 import type { Ui } from "../../Ui.ts"
 import * as Transition from "./Transition.ts"
 import type { TransitionProps } from "./Transition.ts"
@@ -120,23 +121,7 @@ const names = Object.keys(Transition.transitions).filter(
 )
 
 export const Presets: StoryObj = {
-  render: app<{ readonly shown: boolean }, { readonly _tag: "Nothing" }>({
-    Model: Schema.Struct({ shown: Schema.Boolean }),
-    init: () => ({ shown: true }),
-    update: (model) => ({ model }),
-    view: (_model, h, ui) => [
-      ui.SimpleGrid(h, {
-        cols: { base: 2, sm: 4 },
-        children: names.map((name) =>
-          ui.Transition(h, {
-            model: Transition.init({ id: `preset-${name}`, mounted: true }),
-            transition: name,
-            children: [ui.Paper(h, { withBorder: true, p: "xs", children: [name] })]
-          })
-        )
-      })
-    ]
-  }),
+  render: demo(PresetsDemo.view),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(await canvas.findByText("pop-bottom-right")).toBeVisible()

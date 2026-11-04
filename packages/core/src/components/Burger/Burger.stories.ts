@@ -1,8 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, userEvent, waitFor, within } from "storybook/test"
 import { present } from "../../stories/dom.ts"
-import { story } from "../../stories/harness.ts"
+import { demo, story } from "../../stories/harness.ts"
 import type { BurgerSize } from "./Burger.ts"
+import * as UsageDemo from "./demos/usage.ts"
+import * as OpenedDemo from "./demos/opened.ts"
+import * as SizesDemo from "./demos/sizes.ts"
+import * as LineSizeDemo from "./demos/line-size.ts"
 
 const meta: Meta = { title: "Navigation/Burger" }
 
@@ -21,7 +25,7 @@ const lines = (button: HTMLElement) => {
 }
 
 export const Usage: StoryObj = {
-  render: story(({ h, ui }) => ui.Burger(h, { label: "Toggle navigation" }), { centered: true }),
+  render: demo(UsageDemo.view, { centered: true }),
   play: async ({ canvasElement }) => {
     const burger = await within(canvasElement).findByRole("button", { name: "Toggle navigation" })
     const { middle, top, bottom } = lines(burger)
@@ -36,7 +40,7 @@ export const Usage: StoryObj = {
 }
 
 export const Opened: StoryObj = {
-  render: story(({ h, ui }) => ui.Burger(h, { opened: true, label: "Close navigation" }), { centered: true }),
+  render: demo(OpenedDemo.view, { centered: true }),
   play: async ({ canvasElement }) => {
     const burger = await within(canvasElement).findByRole("button", { name: "Close navigation" })
     const { middle, top, bottom } = lines(burger)
@@ -64,17 +68,7 @@ export const Clicking: StoryObj = {
 }
 
 export const Sizes: StoryObj = {
-  render: story(
-    ({ h, ui }) =>
-      ui.Group(h, {
-        children: [
-          ...sizes.map((size) => ui.Burger(h, { size, label: `Size ${size}` })),
-          ui.Burger(h, { size: 30, label: "30 pixels" }),
-          ui.Burger(h, { size: "2rem", label: "2rem" })
-        ]
-      }),
-    { centered: true }
-  ),
+  render: demo(SizesDemo.view, { centered: true }),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await canvas.findByRole("button", { name: "Size xs" })
@@ -86,17 +80,7 @@ export const Sizes: StoryObj = {
 }
 
 export const LineSize: StoryObj = {
-  render: story(
-    ({ h, ui }) =>
-      ui.Group(h, {
-        children: [
-          ui.Burger(h, { size: "xl", lineSize: 2, label: "Thin lines" }),
-          ui.Burger(h, { size: "xl", lineSize: 6, color: "blue", label: "Thick blue lines" }),
-          ui.Burger(h, { color: "red.7", transitionDuration: 0, transitionTimingFunction: "linear", label: "Red" })
-        ]
-      }),
-    { centered: true }
-  ),
+  render: demo(LineSizeDemo.view, { centered: true }),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const thin = lines(await canvas.findByRole("button", { name: "Thin lines" }))

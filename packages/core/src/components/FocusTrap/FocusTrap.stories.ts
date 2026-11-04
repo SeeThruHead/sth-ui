@@ -2,7 +2,9 @@ import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, userEvent, waitFor, within } from "storybook/test"
 import type { Attribute } from "foldkit/html"
 import type { Kit, Message } from "../../stories/harness.ts"
-import { story } from "../../stories/harness.ts"
+import { demo, demoApp, story } from "../../stories/harness.ts"
+import * as UsageDemo from "./demos/usage.ts"
+import * as TrapsFocusDemo from "./demos/traps-focus.ts"
 
 const meta: Meta = { title: "Miscellaneous/FocusTrap" }
 
@@ -22,35 +24,8 @@ const tab = async (shift = false) => {
   await userEvent.keyboard(shift ? "{Shift>}{Tab}{/Shift}" : "{Tab}")
 }
 
-const input = ({ h, ui }: Kit, label: string) =>
-  ui.Box(h, {
-    mt: "sm",
-    children: [
-      h.label([h.Style({ display: "block", fontSize: "14px", fontWeight: "500" })], [label]),
-      h.input([h.AriaLabel(label), h.Placeholder(label), h.Style({ width: "100%", boxSizing: "border-box" })])
-    ]
-  })
-
 export const Usage: StoryObj = {
-  render: story((kit) => {
-    const active = kit.value("trap", "off") === "on"
-
-    return kit.ui.Box(kit.h, {
-      maw: 400,
-      mx: "auto",
-      w: "100%",
-      children: [
-        kit.ui.Button(kit.h, {
-          onClick: kit.set("trap", active ? "off" : "on"),
-          children: [`${active ? "Deactivate" : "Activate"} focus trap`]
-        }),
-        kit.ui.FocusTrap(kit.h, {
-          active,
-          children: [kit.h.div([], [input(kit, "First input"), input(kit, "Second input"), input(kit, "Third input")])]
-        })
-      ]
-    })
-  }),
+  render: demoApp(UsageDemo),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(await canvas.findByRole("button", { name: "Activate focus trap" })).toBeVisible()
@@ -60,18 +35,7 @@ export const Usage: StoryObj = {
 }
 
 export const TrapsFocus: StoryObj = {
-  render: story((kit) =>
-    kit.ui.FocusTrap(kit.h, {
-      children: [
-        kit.ui.Paper(kit.h, {
-          withBorder: true,
-          p: "md",
-          maw: 320,
-          children: [field(kit, "First name"), field(kit, "Last name")]
-        })
-      ]
-    })
-  ),
+  render: demo(TrapsFocusDemo.view),
   play: async ({ canvasElement }) => {
     const first = await within(canvasElement).findByRole("textbox", { name: "First name" })
     await waitFor(() => expect(focused()).toBe(first))
@@ -253,5 +217,15 @@ export const Nested: StoryObj = {
     await expect(nameOf(focused())).toBe("Inner one")
     await tab(true)
     await expect(nameOf(focused())).toBe("Inner two")
+  }
+}
+
+export const ActivatingUsageDemo: StoryObj = {
+  render: demoApp(UsageDemo),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(await canvas.findByRole("button", { name: "Activate focus trap" }))
+    await waitFor(() => expect(focused()).toBe(canvas.getByRole("textbox", { name: "First input" })))
+    await expect(canvas.getByRole("button", { name: "Deactivate focus trap" })).toBeVisible()
   }
 }
