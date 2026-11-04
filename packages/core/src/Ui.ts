@@ -116,6 +116,8 @@ import { Portal } from "./components/Portal/Portal.ts"
 import type { PortalConfig } from "./components/Portal/Portal.ts"
 import { SimpleGrid } from "./components/SimpleGrid/SimpleGrid.ts"
 import type { SimpleGridConfig } from "./components/SimpleGrid/SimpleGrid.ts"
+import { Spoiler } from "./components/Spoiler/Spoiler.ts"
+import type { SpoilerConfig } from "./components/Spoiler/Spoiler.ts"
 import { Splitter } from "./components/Splitter/Splitter.ts"
 import type { SplitterConfig } from "./components/Splitter/Splitter.ts"
 import { Skeleton } from "./components/Skeleton/Skeleton.ts"
@@ -210,6 +212,7 @@ export type Components = {
   readonly SimpleGrid?: SimpleGridConfig
   readonly Skeleton?: SkeletonConfig
   readonly Space?: SpaceConfig
+  readonly Spoiler?: SpoilerConfig
   readonly Splitter?: SplitterConfig
   readonly Stack?: StackConfig
   readonly Tabs?: TabsConfig
@@ -300,6 +303,7 @@ export const createUi = (config: UiConfig = {}) => {
     SimpleGrid: SimpleGrid(components),
     Skeleton: Skeleton(components),
     Space: Space(components),
+    Spoiler: Spoiler(components),
     Splitter: Splitter(components),
     Stack: Stack(components),
     Tabs: Tabs(components),
