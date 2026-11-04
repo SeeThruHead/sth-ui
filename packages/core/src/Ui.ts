@@ -106,6 +106,8 @@ import type { SwitchConfig } from "./components/Switch/Switch.ts"
 import { SwitchGroup } from "./components/Switch/SwitchGroup.ts"
 import type { SwitchGroupConfig } from "./components/Switch/SwitchGroup.ts"
 import type { MenuConfig } from "./components/Menu/Menu.ts"
+import { Timeline } from "./components/Timeline/Timeline.ts"
+import type { TimelineConfig } from "./components/Timeline/Timeline.ts"
 import { Tooltip } from "./components/Tooltip/Tooltip.ts"
 import type { TooltipConfig } from "./components/Tooltip/Tooltip.ts"
 import { Portal } from "./components/Portal/Portal.ts"
@@ -190,6 +192,7 @@ export type Components = {
   readonly Radio?: RadioConfig
   readonly Rating?: RatingConfig
   readonly TagsInput?: TagsInputConfig
+  readonly Timeline?: TimelineConfig
   readonly Select?: SelectConfig
   readonly MultiSelect?: MultiSelectConfig
   readonly Pill?: PillConfig
@@ -277,6 +280,7 @@ export const createUi = (config: UiConfig = {}) => {
     Radio: Radio(components),
     Rating: Rating(components),
     TagsInput: TagsInput(components),
+    Timeline: Timeline(components),
     Select: Select(components),
     MultiSelect: MultiSelect(components),
     Pill: Pill(components),
