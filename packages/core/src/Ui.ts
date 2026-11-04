@@ -44,6 +44,8 @@ import type { ImageConfig } from "./components/Image/Image.ts"
 import { Input, InputClearButton, InputPlaceholder } from "./components/Input/Input.ts"
 import type { InputConfig } from "./components/Input/Input.ts"
 import { InputBase, Textarea, TextInput } from "./components/Input/InputBase.ts"
+import { MultiSelect } from "./components/MultiSelect/MultiSelect.ts"
+import type { MultiSelectConfig } from "./components/MultiSelect/MultiSelect.ts"
 import { NumberInput } from "./components/Input/NumberInput.ts"
 import type { NumberInputConfig } from "./components/Input/NumberInput.ts"
 import { PasswordInput } from "./components/Input/PasswordInput.ts"
@@ -186,6 +188,7 @@ export type Components = {
   readonly Radio?: RadioConfig
   readonly Rating?: RatingConfig
   readonly Select?: SelectConfig
+  readonly MultiSelect?: MultiSelectConfig
   readonly Pill?: PillConfig
   readonly PillGroup?: PillGroupConfig
   readonly PillsInput?: PillsInputConfig
@@ -271,6 +274,7 @@ export const createUi = (config: UiConfig = {}) => {
     Radio: Radio(components),
     Rating: Rating(components),
     Select: Select(components),
+    MultiSelect: MultiSelect(components),
     Pill: Pill(components),
     PillGroup: PillGroup(components),
     PillsInput: PillsInput(components),

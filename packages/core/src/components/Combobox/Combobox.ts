@@ -163,6 +163,109 @@ export const toItem = (item: string | ComboboxItem): ComboboxItem =>
 
 const contains = (query: string, item: ComboboxItem) => item.label.toLowerCase().includes(query.trim().toLowerCase())
 
+type ComboboxStyles<M> = ReturnType<typeof stylesApi<M, ComboboxPart>>
+
+export type ComboboxListProps = Pick<
+  ComboboxProps<never>,
+  | "data"
+  | "filter"
+  | "limit"
+  | "nothingFoundMessage"
+  | "withCheckIcon"
+  | "checkIconPosition"
+  | "maxDropdownHeight"
+  | "size"
+>
+
+export const listInputs = <M>(
+  h: HtmlBuilder<M>,
+  props: ComboboxListProps,
+  getStyles: ComboboxStyles<M>,
+  list: { readonly query: string; readonly showAll: boolean; readonly isChosen: (value: string) => boolean }
+) => {
+  const size = props.size ?? "sm"
+  const items = props.data.map(toItem)
+  const filter = props.filter ?? contains
+  const matching = list.showAll ? items : items.filter((item) => filter(list.query, item))
+  const shown = props.limit === undefined ? matching : matching.slice(0, props.limit)
+  const nothingFound = Option.filter(Option.fromNullishOr(props.nothingFoundMessage), () => shown.length === 0)
+  const listed = Option.isSome(nothingFound) ? [nothing] : shown
+  const itemOf = (value: string) => Option.getOrThrow(Arr.findFirst(listed, (item) => item.value === value))
+  const reverse = props.checkIconPosition === "right"
+  const check = (active: boolean) =>
+    h.svg(
+      [
+        ...sx(h, styles.check, active && styles.checkActive),
+        h.Attribute("viewBox", "0 0 10 7"),
+        h.Attribute("fill", "none"),
+        h.AriaHidden(true)
+      ],
+      [h.path([h.Attribute("d", checkPath), h.Attribute("fill", "currentColor")], [])]
+    )
+  const checkOf = (item: ComboboxItem, active: boolean) =>
+    props.withCheckIcon !== false && list.isChosen(item.value) ? [check(active)] : []
+  const optionOf = (item: ComboboxItem, context: { readonly isActive: boolean }) =>
+    h.div(
+      [
+        ...getStyles(
+          "option",
+          styles.option,
+          optionPadding[size],
+          context.isActive && styles.active,
+          item.disabled === true && styles.disabled,
+          reverse && styles.reverse
+        ),
+        ...(context.isActive ? [h.DataAttribute("combobox-selected", "")] : []),
+        ...(list.isChosen(item.value) ? [h.DataAttribute("checked", "")] : []),
+        ...(reverse ? [h.DataAttribute("reverse", "")] : [])
+      ],
+      reverse
+        ? [h.span([], [item.label]), ...checkOf(item, context.isActive)]
+        : [...checkOf(item, context.isActive), h.span([], [item.label])]
+    )
+  const optionView = (value: string, context: { readonly isActive: boolean }) =>
+    value === empty
+      ? h.div(getStyles("empty", styles.empty, optionPadding[size]), [Option.getOrThrow(nothingFound)])
+      : optionOf(itemOf(value), context)
+  const grouped = shown.some((item) => item.group !== undefined)
+
+  return {
+    items: listed.map((item) => item.value),
+    itemToConfig: (value: string, context: { readonly isActive: boolean }) => ({ content: optionView(value, context) }),
+    itemToValue: (value: string) => value,
+    itemToDisplayText: (value: string) => itemOf(value).label,
+    isItemDisabled: (value: string) => itemOf(value).disabled === true,
+    itemsAttributes: childAttributes(
+      getStyles("dropdown", dropdownStyles.dropdown, styles.dropdown, setVars([popoverVars.zIndex, "300"]))
+    ),
+    ...(props.maxDropdownHeight === undefined
+      ? {}
+      : {
+          itemsScrollAttributes: childAttributes([
+            ...sx(h, styles.scroll),
+            h.Style({ maxHeight: `${props.maxDropdownHeight}px` })
+          ])
+        }),
+    ...(grouped
+      ? {
+          itemGroupKey: (value: string) => itemOf(value).group ?? "",
+          groupToHeading: (key: string) =>
+            key === ""
+              ? undefined
+              : { content: h.div(getStyles("groupLabel", styles.groupLabel, optionPadding[size]), [key]) }
+        }
+      : {})
+  }
+}
+
+export const chevronIcon = <M>(h: HtmlBuilder<M>, clear: boolean) =>
+  h.svg(
+    [...sx(h, styles.chevronIcon), h.Attribute("viewBox", "0 0 15 15"), h.Attribute("fill", "none")],
+    [h.path([h.Attribute("d", clear ? crossPath : chevronPath), h.Attribute("fill", "currentColor")], [])]
+  )
+
+export const sectionButtonStyles = styles.chevron
+
 export const comboboxWith = (
   own: ComboboxConfig | undefined,
   config: { readonly InputWrapper?: InputWrapperConfig }
@@ -180,71 +283,22 @@ export const comboboxWith = (
     const selected = Arr.findFirst(items, (item) => item.value === chosen)
     const query = props.model.inputValue
     const resting = freeText ? query : Option.match(selected, { onNone: () => "", onSome: (item) => item.label })
-    const filter = props.filter ?? contains
-    const matching = !freeText && query === resting ? items : items.filter((item) => filter(query, item))
-    const shown = props.limit === undefined ? matching : matching.slice(0, props.limit)
-    const nothingFound = Option.filter(Option.fromNullishOr(props.nothingFoundMessage), () => shown.length === 0)
-    const listed = Option.isSome(nothingFound) ? [nothing] : shown
-    const values = listed.map((item) => item.value)
-    const itemOf = (value: string) => Option.getOrThrow(Arr.findFirst(listed, (item) => item.value === value))
     const error = isShown(props.error)
     const withChevron = props.withChevron !== false
     const withButton = withChevron || props.clearMessage !== undefined
     const searchable = props.searchable !== false
     const interactive = props.disabled !== true && props.readOnly !== true
-    const reverse = props.checkIconPosition === "right"
-    const check = (active: boolean) =>
-      h.svg(
-        [
-          ...sx(h, styles.check, active && styles.checkActive),
-          h.Attribute("viewBox", "0 0 10 7"),
-          h.Attribute("fill", "none"),
-          h.AriaHidden(true)
-        ],
-        [h.path([h.Attribute("d", checkPath), h.Attribute("fill", "currentColor")], [])]
-      )
-    const optionView = (value: string, context: { readonly isActive: boolean; readonly isSelected: boolean }) =>
-      value === empty
-        ? h.div(getStyles("empty", styles.empty, optionPadding[size]), [Option.getOrThrow(nothingFound)])
-        : optionOf(itemOf(value), context)
-    const optionOf = (item: ComboboxItem, context: { readonly isActive: boolean }) =>
-      h.div(
-        [
-          ...getStyles(
-            "option",
-            styles.option,
-            optionPadding[size],
-            context.isActive && styles.active,
-            item.disabled === true && styles.disabled,
-            reverse && styles.reverse
-          ),
-          ...(context.isActive ? [h.DataAttribute("combobox-selected", "")] : []),
-          ...(item.value === chosen ? [h.DataAttribute("checked", "")] : []),
-          ...(reverse ? [h.DataAttribute("reverse", "")] : [])
-        ],
-        reverse
-          ? [h.span([], [item.label]), ...checkOf(item, context.isActive)]
-          : [...checkOf(item, context.isActive), h.span([], [item.label])]
-      )
-    const checkOf = (item: ComboboxItem, active: boolean) =>
-      props.withCheckIcon !== false && item.value === chosen ? [check(active)] : []
-    const grouped = shown.some((item) => item.group !== undefined)
     const toggle = props.toParentMessage(
       Message.PressedToggleButton({ restingInputValue: resting, isClearable: false })
     )
-    const icon = (path: string) =>
-      h.svg(
-        [...sx(h, styles.chevronIcon), h.Attribute("viewBox", "0 0 15 15"), h.Attribute("fill", "none")],
-        [h.path([h.Attribute("d", path), h.Attribute("fill", "currentColor")], [])]
-      )
     const button = (clear: M | undefined) =>
       clear === undefined
         ? {
-            buttonContent: icon(chevronPath),
+            buttonContent: chevronIcon(h, false),
             buttonAttributes: childAttributes([...getStyles("section", styles.chevron), h.AriaLabel("Toggle options")])
           }
         : {
-            buttonContent: icon(crossPath),
+            buttonContent: chevronIcon(h, true),
             buttonAttributes: childAttributes([
               ...getStyles("section", styles.chevron),
               h.AriaLabel("Clear"),
@@ -269,13 +323,13 @@ export const comboboxWith = (
           view: bundle.view,
           toParentMessage: props.toParentMessage,
           viewInputs: {
-            items: values,
+            ...listInputs(h, props, getStyles, {
+              query,
+              showAll: !freeText && query === resting,
+              isChosen: (value) => value === chosen
+            }),
             maybeSelectedValue: Option.map(selected, (item) => item.value),
             restingInputValue: resting,
-            itemToConfig: (value, context) => ({ content: optionView(value, context) }),
-            itemToValue: (value) => value,
-            itemToDisplayText: (value) => itemOf(value).label,
-            isItemDisabled: (value) => itemOf(value).disabled === true,
             ...(props.placeholder === undefined ? {} : { inputPlaceholder: props.placeholder }),
             inputWrapperAttributes: childAttributes(
               getStyles(
@@ -305,26 +359,6 @@ export const comboboxWith = (
               h.DataAttribute("variant", variant)
             ]),
             ...(withButton ? button(props.clearMessage) : {}),
-            itemsAttributes: childAttributes(
-              getStyles("dropdown", dropdownStyles.dropdown, styles.dropdown, setVars([popoverVars.zIndex, "300"]))
-            ),
-            ...(props.maxDropdownHeight === undefined
-              ? {}
-              : {
-                  itemsScrollAttributes: childAttributes([
-                    ...sx(h, styles.scroll),
-                    h.Style({ maxHeight: `${props.maxDropdownHeight}px` })
-                  ])
-                }),
-            ...(grouped
-              ? {
-                  itemGroupKey: (value: string) => itemOf(value).group ?? "",
-                  groupToHeading: (key: string) =>
-                    key === ""
-                      ? undefined
-                      : { content: h.div(getStyles("groupLabel", styles.groupLabel, optionPadding[size]), [key]) }
-                }
-              : {}),
             ...(props.name === undefined ? {} : { formName: props.name }),
             isDisabled: props.disabled === true,
             isReadOnly: props.readOnly === true,
