@@ -38,6 +38,8 @@ import { Dialog } from "./components/Dialog/Dialog.ts"
 import type { DialogConfig } from "./components/Dialog/Dialog.ts"
 import { Drawer } from "./components/Drawer/Drawer.ts"
 import type { DrawerConfig } from "./components/Drawer/Drawer.ts"
+import { FloatingIndicator } from "./components/FloatingIndicator/FloatingIndicator.ts"
+import type { FloatingIndicatorConfig } from "./components/FloatingIndicator/FloatingIndicator.ts"
 import { FloatingWindow, FloatingWindowResizeHandle } from "./components/FloatingWindow/FloatingWindow.ts"
 import type {
   FloatingWindowConfig,
@@ -183,6 +185,7 @@ export type Components = {
   readonly Container?: ContainerConfig
   readonly Dialog?: DialogConfig
   readonly Drawer?: DrawerConfig
+  readonly FloatingIndicator?: FloatingIndicatorConfig
   readonly FloatingWindow?: FloatingWindowConfig
   readonly FloatingWindowResizeHandle?: FloatingWindowResizeHandleConfig
   readonly Flex?: FlexConfig
@@ -280,6 +283,7 @@ export const createUi = (config: UiConfig = {}) => {
     Container: Container(components),
     Dialog: Dialog(components),
     Drawer: Drawer(components),
+    FloatingIndicator: FloatingIndicator(components),
     FloatingWindow: FloatingWindow(components),
     FloatingWindowResizeHandle: FloatingWindowResizeHandle(components),
     Flex: Flex(components),
