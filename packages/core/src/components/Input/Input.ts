@@ -15,7 +15,7 @@ import { Loader } from "../Loader/Loader.ts"
 import type { LoaderConfig, LoaderProps } from "../Loader/Loader.ts"
 import { inputVars } from "./Input.stylex.ts"
 
-export type InputPart = "wrapper" | "input" | "section"
+export type InputPart = "wrapper" | "input" | "section" | "bottomSection"
 
 export type InputSize = keyof typeof sizes
 
@@ -60,6 +60,11 @@ export type InputProps<M> = InputOptions &
     readonly success?: boolean | Child
     readonly pointer?: boolean
     readonly multiline?: boolean
+    readonly resize?: "none" | "both" | "horizontal" | "vertical"
+    readonly autosize?: boolean
+    readonly minRows?: number
+    readonly maxRows?: number
+    readonly bottomSection?: Child
     readonly leftSection?: Child
     readonly leftSectionWidth?: StyleValue
     readonly rightSection?: Child
@@ -132,7 +137,7 @@ const styles = stylex.create({
   input: {
     WebkitTapHighlightColor: "transparent",
     appearance: "none",
-    resize: "none",
+    resize: inputVars.resize,
     display: "block",
     width: "100%",
     transition: "border-color 100ms ease",
@@ -168,6 +173,31 @@ const styles = stylex.create({
     lineHeight: lineHeight.md,
     paddingTop: inputVars.paddingY,
     paddingBottom: inputVars.paddingY
+  },
+  autosize: {
+    fieldSizing: "content",
+    minHeight: `calc(${inputVars.minRows} * 1lh + 2 * ${inputVars.paddingY} + 2px + ${inputVars.bottomExtra})`,
+    maxHeight: `calc(${inputVars.maxRows} * 1lh + 2 * ${inputVars.paddingY} + 2px + ${inputVars.bottomExtra})`
+  },
+  withBottom: {
+    [inputVars.bottomExtra]: inputVars.bottomSize,
+    paddingBottom: `calc(${inputVars.paddingY} + ${inputVars.bottomSize})`
+  },
+  bottomSection: {
+    position: "absolute",
+    bottom: "1px",
+    left: "1px",
+    right: "1px",
+    height: inputVars.bottomSize,
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "flex-start",
+    paddingInline: `calc(${inputVars.height} / 3)`,
+    borderEndStartRadius: inputVars.radius,
+    borderEndEndRadius: inputVars.radius,
+    pointerEvents: "all",
+    color: colors.dimmed,
+    fontSize: inputVars.fz
   },
   pointer: { cursor: "pointer" },
   disabled: {
@@ -256,6 +286,8 @@ export const Input = (config: { readonly Input?: InputConfig; readonly Loader?: 
         Option.isSome(right) && styles.withRight,
         variant === "unstyled" && styles.unstyled,
         props.multiline === true && styles.multiline,
+        props.autosize === true && styles.autosize,
+        props.bottomSection !== undefined && styles.withBottom,
         props.pointer === true && styles.pointer,
         disabled && styles.disabled
       ),
@@ -313,7 +345,10 @@ export const Input = (config: { readonly Input?: InputConfig; readonly Loader?: 
             [inputVars.leftSize, mapDefined(props.leftSectionWidth, lengthOf)],
             [inputVars.rightSize, mapDefined(props.rightSectionWidth, lengthOf)],
             [inputVars.leftPointer, props.leftSectionPointerEvents],
-            [inputVars.rightPointer, props.rightSectionPointerEvents]
+            [inputVars.rightPointer, props.rightSectionPointerEvents],
+            [inputVars.resize, props.resize],
+            [inputVars.minRows, mapDefined(props.minRows, String)],
+            [inputVars.maxRows, mapDefined(props.maxRows, String)]
           ),
           ...styleProps(props)
         ),
@@ -325,12 +360,17 @@ export const Input = (config: { readonly Input?: InputConfig; readonly Loader?: 
         ...(disabled ? [h.DataAttribute("disabled", "")] : []),
         ...(props.multiline === true ? [h.DataAttribute("multiline", "")] : []),
         ...(Option.isSome(left) ? [h.DataAttribute("with-left-section", "")] : []),
-        ...(Option.isSome(right) ? [h.DataAttribute("with-right-section", "")] : [])
+        ...(Option.isSome(right) ? [h.DataAttribute("with-right-section", "")] : []),
+        ...(props.bottomSection === undefined ? [] : [h.DataAttribute("with-bottom-section", "")]),
+        ...(props.autosize === true && props.maxRows === undefined ? [h.DataAttribute("no-overflow", "")] : [])
       ],
       [
         ...sectionView(h, getStyles("section", styles.section, styles.left), "left", left),
         field,
-        ...sectionView(h, getStyles("section", styles.section, styles.right), "right", right)
+        ...sectionView(h, getStyles("section", styles.section, styles.right), "right", right),
+        ...(props.bottomSection === undefined
+          ? []
+          : [h.div(getStyles("bottomSection", styles.bottomSection), [props.bottomSection])])
       ]
     )
   }

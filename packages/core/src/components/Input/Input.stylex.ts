@@ -14,5 +14,10 @@ export const inputVars = stylex.defineVars({
   bdFocus: "transparent",
   color: "inherit",
   placeholder: "inherit",
-  section: "inherit"
+  section: "inherit",
+  resize: "none",
+  minRows: "1",
+  maxRows: "none",
+  bottomSize: "28px",
+  bottomExtra: "0px"
 })

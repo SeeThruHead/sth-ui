@@ -29,7 +29,7 @@ export type InputBaseProps<M> = InputBaseOptions &
 
 export type InputBaseConfig = ComponentConfig<InputBaseOptions, InputBasePart>
 
-const inputParts: ReadonlyArray<InputPart> = ["wrapper", "input", "section"]
+const inputParts: ReadonlyArray<InputPart> = ["wrapper", "input", "section", "bottomSection"]
 
 const wrapperParts: ReadonlyArray<InputWrapperPart> = ["root", "label", "required", "description", "error", "success"]
 
@@ -63,3 +63,12 @@ export const inputBase =
 export const InputBase = inputBase("InputBase")
 
 export const TextInput = inputBase("TextInput")
+
+export type TextareaProps<M> = Omit<InputBaseProps<M>, "component" | "multiline" | "type">
+
+export const Textarea = (config: Configs & { readonly Textarea?: InputBaseConfig }) => {
+  const base = inputBase("Textarea")(config)
+
+  return <M>(h: HtmlBuilder<M>, props: TextareaProps<M>): Html =>
+    base(h, { ...props, component: "textarea", multiline: true })
+}
