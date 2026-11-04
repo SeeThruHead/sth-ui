@@ -25,6 +25,7 @@ export default defineConfig({
       include: ["src/components/**", "src/styles/**", "src/theme/**", "src/Ui.ts"],
       exclude: [
         "**/*.stories.ts",
+        "**/demos/**",
         "**/*.test.ts",
         "**/*.stylex.ts",
         "**/model.ts",

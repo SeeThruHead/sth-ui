@@ -67,6 +67,10 @@ import { Paper } from "./components/Paper/Paper.ts"
 import type { PaperConfig } from "./components/Paper/Paper.ts"
 import { Popover } from "./components/Popover/Popover.ts"
 import type { PopoverConfig } from "./components/Popover/Popover.ts"
+import { Checkbox } from "./components/Checkbox/Checkbox.ts"
+import type { CheckboxConfig } from "./components/Checkbox/Checkbox.ts"
+import { CheckboxGroup } from "./components/Checkbox/CheckboxGroup.ts"
+import type { CheckboxGroupConfig } from "./components/Checkbox/CheckboxGroup.ts"
 import { Menu } from "./components/Menu/Menu.ts"
 import type { MenuConfig } from "./components/Menu/Menu.ts"
 import { Tooltip } from "./components/Tooltip/Tooltip.ts"
@@ -141,6 +145,8 @@ export type Components = {
   readonly Popover?: PopoverConfig
   readonly Tooltip?: TooltipConfig
   readonly Menu?: MenuConfig
+  readonly Checkbox?: CheckboxConfig
+  readonly CheckboxGroup?: CheckboxGroupConfig
   readonly Portal?: PortalConfig
   readonly SimpleGrid?: SimpleGridConfig
   readonly Skeleton?: SkeletonConfig
@@ -208,6 +214,8 @@ export const createUi = (config: UiConfig = {}) => {
     Popover: Popover(components),
     Tooltip: Tooltip(components),
     Menu: Menu(components),
+    Checkbox: Checkbox(components),
+    CheckboxGroup: CheckboxGroup(components),
     Portal: Portal(components),
     SimpleGrid: SimpleGrid(components),
     Skeleton: Skeleton(components),
