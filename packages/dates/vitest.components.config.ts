@@ -38,7 +38,9 @@ export default defineConfig({
         "src/picker/selection.ts",
         "src/picker/model.ts",
         "src/picker/inputModel.ts",
-        "src/picker/format.ts"
+        "src/picker/format.ts",
+        "src/date/parse.ts",
+        "src/DateInput/model.ts"
       ],
       reporter: ["text-summary", "text", "json"],
       reportsDirectory: "coverage/components",

@@ -11,7 +11,9 @@ const suite = await packageSuite({
     "src/picker/selection.ts",
     "src/picker/model.ts",
     "src/picker/inputModel.ts",
-    "src/picker/format.ts"
+    "src/picker/format.ts",
+    "src/date/parse.ts",
+    "src/DateInput/model.ts"
   ]
 })
 

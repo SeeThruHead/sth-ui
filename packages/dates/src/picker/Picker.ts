@@ -30,7 +30,7 @@ export type PickerProps<M, Root extends PickerRootPart> = Omit<
 
 export type PickerConfig<Root extends PickerRootPart> = ComponentConfig<CalendarOptions, PickerPart<Root>>
 
-const styles = stylex.create({
+export const presetStyles = stylex.create({
   root: { display: "flex" },
   presetsList: {
     display: "flex",
@@ -91,13 +91,13 @@ export const picker =
     })
     if (props.presets === undefined) return calendar
 
-    return h.div(getStyles(root, styles.root), [
+    return h.div(getStyles(root, presetStyles.root), [
       h.div(
-        getStyles("presetsList", styles.presetsList),
+        getStyles("presetsList", presetStyles.presetsList),
         props.presets.map((preset) =>
           h.button(
             [
-              ...getStyles("presetButton", unstyledButtonStyles.root, styles.presetButton),
+              ...getStyles("presetButton", unstyledButtonStyles.root, presetStyles.presetButton),
               h.Type("button"),
               h.OnClick(send(Message.ChosePreset({ value: preset.value })))
             ],
