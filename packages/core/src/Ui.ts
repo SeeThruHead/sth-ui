@@ -130,6 +130,8 @@ import type { ColorSwatchConfig } from "./components/ColorSwatch/ColorSwatch.ts"
 import { EmptyState } from "./components/EmptyState/EmptyState.ts"
 import type { EmptyStateConfig } from "./components/EmptyState/EmptyState.ts"
 import { Combobox } from "./components/Combobox/Combobox.ts"
+import { ActionBar, ActionBarCloseButton, ActionBarDivider } from "./components/ActionBar/ActionBar.ts"
+import type { ActionBarConfig, ActionBarDividerConfig } from "./components/ActionBar/ActionBar.ts"
 import { BackgroundImage } from "./components/BackgroundImage/BackgroundImage.ts"
 import type { BackgroundImageConfig } from "./components/BackgroundImage/BackgroundImage.ts"
 import { Mark } from "./components/Mark/Mark.ts"
@@ -304,6 +306,8 @@ export type Components = {
   readonly ColorPicker?: ColorPickerConfig
   readonly ColorSwatch?: ColorSwatchConfig
   readonly Combobox?: ComboboxConfig
+  readonly ActionBar?: ActionBarConfig
+  readonly ActionBarDivider?: ActionBarDividerConfig
   readonly BackgroundImage?: BackgroundImageConfig
   readonly Mark?: MarkConfig
   readonly EmptyState?: EmptyStateConfig
@@ -431,6 +435,9 @@ export const createUi = (config: UiConfig = {}) => {
     ColorPicker: ColorPicker(components),
     ColorSwatch: ColorSwatch(components),
     Combobox: Combobox(components),
+    ActionBar: ActionBar(components),
+    ActionBarDivider: ActionBarDivider(components),
+    ActionBarCloseButton: ActionBarCloseButton(components),
     BackgroundImage: BackgroundImage(components),
     Mark: Mark(components),
     EmptyState: EmptyState(components),
