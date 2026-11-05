@@ -23,6 +23,10 @@ export const Usage: StoryObj = {
     )
     await expect(canvas.getByText("10:30")).toBeVisible()
     await expect(canvas.getByRole("tab", { name: "Switch to day view" })).toHaveAttribute("aria-selected", "true")
+    const idle = new DragEvent("dragover", { bubbles: true, cancelable: true })
+    gridOf(canvasElement).dispatchEvent(idle)
+    gridOf(canvasElement).dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true }))
+    await expect(idle.defaultPrevented).toBe(false)
   }
 }
 
@@ -40,6 +44,13 @@ export const Navigating: StoryObj = {
     await expect(await canvas.findByText("January 14, 2025")).toBeVisible()
     await userEvent.click(canvas.getByRole("button", { name: "Today" }))
     await expect(await canvas.findByText("January 15, 2025")).toBeVisible()
+    canvas.getByRole("tab", { name: "Switch to day view" }).focus()
+    await userEvent.keyboard("{ArrowRight}")
+    await waitFor(() => expect(canvas.getByRole("tab", { name: "Switch to week view" })).toHaveFocus())
+    await userEvent.keyboard("{End}")
+    await waitFor(() => expect(canvas.getByRole("tab", { name: "Switch to year view" })).toHaveFocus())
+    await userEvent.keyboard("{Enter}")
+    await expect(await canvas.findByText("Switch to the year view")).toBeVisible()
     await userEvent.click(canvas.getByRole("tab", { name: "Switch to week view" }))
     await expect(await canvas.findByText("Switch to the week view")).toBeVisible()
     canvas.getByRole("button", { name: "Design review" }).focus()
@@ -80,6 +91,15 @@ export const Options: StoryObj = {
     await expect(canvas.getByText("★ Design conference")).toBeVisible()
     await expect(canvasElement.querySelectorAll("[data-current-time]")).toHaveLength(1)
     await expect(canvasElement.querySelector("[data-partial-business-hours]")).not.toBeNull()
+    await expect(canvasElement.querySelector('[data-custom="review"]')).not.toBeNull()
+    await expect(canvas.getByRole("button", { name: "Previous" })).toHaveAttribute("data-hint", "back")
+    await expect(canvas.getByRole("button", { name: "Next" })).toHaveAttribute("data-hint", "forward")
+    await expect(canvas.getByRole("button", { name: "Now" })).toHaveAttribute("data-hint", "now")
+    await expect(canvas.getByRole("tablist", { name: "Calendar view" })).toHaveAttribute("data-hint", "views")
+    await expect(canvas.getByRole("button", { name: "Now" })).toHaveStyle({ letterSpacing: "1px" })
+    await expect(canvasElement.querySelectorAll('[data-tone="soft"]').length).toBeGreaterThan(0)
+    await expect(canvas.getAllByRole("button", { name: "+2 more" })[0]).toHaveAttribute("data-tone", "quiet")
+    await expect(canvasElement.querySelectorAll('[data-slot-hour="09"]')).toHaveLength(4)
   }
 }
 
@@ -198,5 +218,30 @@ export const Selecting: StoryObj = {
     pointer(document, "pointerup", yAt(grid, 50))
     await expect(await canvas.findByText("Created 08:00 to 09:00")).toBeVisible()
     await expect(canvas.getByRole("button", { name: "New event" })).toBeVisible()
+  }
+}
+
+export const Dropping: StoryObj = {
+  render: demoApp(DraggingDemo),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await canvas.findByText("Call Sam")
+    const grid = gridOf(canvasElement)
+    const transfer = new DataTransfer()
+    transfer.setData("text/plain", "Call Sam")
+    const over = new DragEvent("dragover", {
+      bubbles: true,
+      cancelable: true,
+      clientY: yAt(grid, 330),
+      dataTransfer: transfer
+    })
+    grid.dispatchEvent(over)
+    await expect(over.defaultPrevented).toBe(true)
+    grid.dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, clientY: yAt(grid, 330) }))
+    grid.dispatchEvent(
+      new DragEvent("drop", { bubbles: true, cancelable: true, clientY: yAt(grid, 330), dataTransfer: transfer })
+    )
+    await expect(await canvas.findByText("Dropped at 13:30")).toBeVisible()
+    await expect(canvas.getByRole("button", { name: "Call Sam" })).toBeVisible()
   }
 }

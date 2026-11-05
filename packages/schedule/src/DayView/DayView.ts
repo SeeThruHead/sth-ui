@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Function, Option, Schema, Stream } from "effect"
-import type { Html, HtmlBuilder } from "foldkit/html"
+import type { Attribute, Html, HtmlBuilder } from "foldkit/html"
 import * as Mount from "foldkit/mount"
 import type { Child } from "@sth-ui/core/content.ts"
 import { radiusValue, sizeValue } from "@sth-ui/core/styles/styleProps.ts"
@@ -24,15 +24,21 @@ import { scheduleLabels } from "../labels.ts"
 import type { ScheduleLabels } from "../labels.ts"
 import { expandRecurringEvents } from "../recurrence.ts"
 import { ScheduleEvent } from "../ScheduleEvent/ScheduleEvent.ts"
+import type { RenderEvent, ScheduleEventPart } from "../ScheduleEvent/ScheduleEvent.ts"
 import { ScheduleHeader } from "../ScheduleHeader/ScheduleHeader.ts"
+import type { ScheduleHeaderPart } from "../ScheduleHeader/ScheduleHeader.ts"
 import { dayViewVars } from "./DayView.stylex.ts"
 import { gridOf, selectedSlots } from "./interaction.ts"
 import { gotInteraction, gotMoreEvents } from "./model.ts"
 import type { Message as DayViewMessage, Model as DayViewModel } from "./model.ts"
 import { MoreEvents } from "../MoreEvents/MoreEvents.ts"
+import type { MoreEventsPart } from "../MoreEvents/MoreEvents.ts"
 import { WatchDayGrid } from "./pointer.ts"
 
 export type DayViewPart =
+  | ScheduleHeaderPart
+  | ScheduleEventPart
+  | MoreEventsPart
   | "dayView"
   | "dayViewScrollArea"
   | "dayViewInner"
@@ -75,6 +81,7 @@ export type DayViewOptions = {
   readonly eventOverlapRaiseDelay?: number
   readonly startScrollTime?: string
   readonly withInteractiveBackgroundEvents?: boolean
+  readonly withExternalEventDrop?: boolean
 }
 
 export type DayViewProps<M> = DayViewOptions &
@@ -84,6 +91,15 @@ export type DayViewProps<M> = DayViewOptions &
     readonly now?: DateTimeString
     readonly labels?: Partial<ScheduleLabels>
     readonly renderEventBody?: (event: EventData) => Child
+    readonly renderEvent?: RenderEvent<M>
+    readonly previousControlProps?: ReadonlyArray<Attribute<M>>
+    readonly nextControlProps?: ReadonlyArray<Attribute<M>>
+    readonly todayControlProps?: ReadonlyArray<Attribute<M>>
+    readonly viewSelectProps?: ReadonlyArray<Attribute<M>>
+    readonly getTimeSlotProps?: (slot: {
+      readonly start: DateTimeString
+      readonly end: DateTimeString
+    }) => ReadonlyArray<Attribute<M>>
     readonly onDateChange?: (date: DateString) => M
     readonly onViewChange?: (view: ScheduleViewLevel) => M
     readonly onTimeSlotClick?: (slot: { readonly slotStart: DateTimeString; readonly slotEnd: DateTimeString }) => M
@@ -369,6 +385,10 @@ export const DayView =
       eventOverlapMode: props.eventOverlapMode ?? "columns"
     })
     const cascade = props.eventOverlapMode === "cascade"
+    const forwarded = {
+      ...(props.styles === undefined ? {} : { styles: props.styles }),
+      ...(props.attributes === undefined ? {} : { attributes: props.attributes })
+    }
     const send = props.toParentMessage
     const interactive = send !== undefined && props.model !== undefined && !isStatic
     const grid = gridOf({ date, events: [], startTime, endTime, intervalMinutes })
@@ -395,6 +415,7 @@ export const DayView =
       const position = placed(event)
 
       return ScheduleEvent(h, {
+        ...forwarded,
         event,
         cascade,
         static: isStatic,
@@ -404,6 +425,7 @@ export const DayView =
         resizing: resizing(event),
         invalid: resizing(event) && interaction._tag === "Resizing" && !interaction.valid,
         renderEventBody: props.renderEventBody,
+        renderEvent: props.renderEvent,
         ...(props.onEventClick === undefined || isStatic ? {} : { onClick: props.onEventClick(event) }),
         layout: setStyle(
           ["position", "absolute"],
@@ -441,10 +463,12 @@ export const DayView =
             ],
             [
               ScheduleEvent(h, {
+                ...forwarded,
                 event: dragged,
                 static: true,
                 invalid: !interaction.valid,
                 renderEventBody: props.renderEventBody,
+                renderEvent: props.renderEvent,
                 layout: setStyle(["flexGrow", "1"])
               })
             ]
@@ -454,10 +478,12 @@ export const DayView =
 
     const allDayNode = (event: DayPositionedEvent) =>
       ScheduleEvent(h, {
+        ...forwarded,
         event,
         nowrap: true,
         static: isStatic,
         renderEventBody: props.renderEventBody,
+        renderEvent: props.renderEvent,
         ...(props.onEventClick === undefined || isStatic ? {} : { onClick: props.onEventClick(event) }),
         layout: setStyle(["pointerEvents", "auto"], ["maxHeight", "50%"], ["flexShrink", "0"])
       })
@@ -466,11 +492,13 @@ export const DayView =
       events.length > maxAllDay
         ? [
             MoreEvents(h, {
+              ...forwarded,
               events,
               moreEventsCount: events.length - (maxAllDay - 1),
               labels,
               static: isStatic,
               renderEventBody: props.renderEventBody,
+              renderEvent: props.renderEvent,
               onEventClick: props.onEventClick,
               ...(props.model === undefined || send === undefined
                 ? {}
@@ -540,7 +568,8 @@ export const DayView =
           h.Tabindex(isStatic || index > 0 ? -1 : 0),
           ...(props.onTimeSlotClick === undefined || isStatic
             ? []
-            : [h.OnClick(props.onTimeSlotClick({ slotStart, slotEnd }))])
+            : [h.OnClick(props.onTimeSlotClick({ slotStart, slotEnd }))]),
+          ...(props.getTimeSlotProps?.({ start: slotStart, end: slotEnd }) ?? [])
         ],
         []
       )
@@ -604,6 +633,7 @@ export const DayView =
       (props.withHeader ?? true)
         ? [
             ScheduleHeader(h, {
+              ...forwarded,
               view: "day",
               labels,
               title: formatDateTime(`${date} 00:00:00`, props.headerFormat ?? "MMMM D, YYYY", locale),
@@ -614,7 +644,11 @@ export const DayView =
                     onNext: props.onDateChange(addDays(date, 1)),
                     onToday: props.onDateChange(today)
                   }),
-              ...(props.onViewChange === undefined ? {} : { onViewChange: props.onViewChange })
+              ...(props.onViewChange === undefined ? {} : { onViewChange: props.onViewChange }),
+              ...(props.previousControlProps === undefined ? {} : { previousControlProps: props.previousControlProps }),
+              ...(props.nextControlProps === undefined ? {} : { nextControlProps: props.nextControlProps }),
+              ...(props.todayControlProps === undefined ? {} : { todayControlProps: props.todayControlProps }),
+              ...(props.viewSelectProps === undefined ? {} : { viewSelectProps: props.viewSelectProps })
             })
           ]
         : []
@@ -709,6 +743,7 @@ export const DayView =
                       ...(interactive && props.withEventsDragAndDrop === true ? [h.DataAttribute("drag", "")] : []),
                       ...(interactive && props.withEventResize === true ? [h.DataAttribute("resize", "")] : []),
                       ...(interactive && props.withDragSlotSelect === true ? [h.DataAttribute("select", "")] : []),
+                      ...(interactive && props.withExternalEventDrop === true ? [h.DataAttribute("external", "")] : []),
                       h.OnMount(Mount.mapMessage(SlotKeyboard(), Function.absurd<M>))
                     ],
                     [

@@ -1,3 +1,4 @@
+import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import type * as Command from "foldkit/command"
 import type { Html, HtmlBuilder } from "foldkit/html"
@@ -5,6 +6,8 @@ import { defineMessageUnion } from "foldkit/message"
 import type { Ui } from "@sth-ui/core/Ui.ts"
 import { schedule } from "../../Schedule.ts"
 import { day, dayEvents } from "./events.ts"
+
+const custom = stylex.create({ control: { letterSpacing: "1px" } })
 
 export const Model = Schema.Struct({})
 export type Model = typeof Model.Type
@@ -40,7 +43,13 @@ export const view = (_model: Model, h: HtmlBuilder<Message>, ui: Ui): Html =>
         radius: "lg",
         slotHeight: 48,
         allDaySlotHeight: 32,
-        renderEventBody: (event) => `★ ${event.title}`
+        renderEventBody: (event) => `★ ${event.title}`,
+        styles: { headerControl: custom.control },
+        attributes: { event: { "data-tone": "soft" }, moreEventsButton: { "data-tone": "quiet" } },
+        previousControlProps: [h.DataAttribute("hint", "back")],
+        nextControlProps: [h.DataAttribute("hint", "forward")],
+        todayControlProps: [h.DataAttribute("hint", "now")],
+        viewSelectProps: [h.DataAttribute("hint", "views")]
       }),
       schedule.DayView(h, {
         date: day,
@@ -56,6 +65,15 @@ export const view = (_model: Model, h: HtmlBuilder<Message>, ui: Ui): Html =>
         locale: "en",
         recurrenceExpansionLimit: 10
       }),
-      schedule.DayView(h, { date: day, withHeader: false, maxHeight: 200, startScrollTime: "23:59:00" })
+      schedule.DayView(h, {
+        date: day,
+        events: dayEvents,
+        withHeader: false,
+        maxHeight: 200,
+        startScrollTime: "23:59:00",
+        renderEvent: (event, { attributes, children }) =>
+          h.div([...attributes, h.DataAttribute("custom", String(event.id))], children),
+        getTimeSlotProps: ({ start }) => [h.DataAttribute("slot-hour", start.slice(11, 13))]
+      })
     ]
   })

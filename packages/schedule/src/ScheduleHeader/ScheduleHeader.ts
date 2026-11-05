@@ -1,5 +1,7 @@
 import * as stylex from "@stylexjs/stylex"
-import type { Html, HtmlBuilder } from "foldkit/html"
+import { Effect, Function, Option, Schema, Stream } from "effect"
+import * as Mount from "foldkit/mount"
+import type { Attribute, Html, HtmlBuilder } from "foldkit/html"
 import type { Child } from "@sth-ui/core/content.ts"
 import { shared } from "@sth-ui/core/styles/shared.ts"
 import { stylesApi, sx } from "@sth-ui/core/styles/StylesApi.ts"
@@ -7,6 +9,7 @@ import type { StylesApiProps } from "@sth-ui/core/styles/StylesApi.ts"
 import { accent, colors, fontSize, fontWeight, radius } from "@sth-ui/core/theme/tokens.stylex.ts"
 import type { ScheduleViewLevel } from "../events.ts"
 import type { ScheduleLabels } from "../labels.ts"
+import { tabTarget } from "./keys.ts"
 
 export type ScheduleHeaderPart = "header" | "headerControl" | "viewSelect"
 
@@ -18,6 +21,10 @@ export type ScheduleHeaderProps<M> = StylesApiProps<ScheduleHeaderPart> & {
   readonly onNext?: M
   readonly onToday?: M
   readonly onViewChange?: (view: ScheduleViewLevel) => M
+  readonly previousControlProps?: ReadonlyArray<Attribute<M>>
+  readonly nextControlProps?: ReadonlyArray<Attribute<M>>
+  readonly todayControlProps?: ReadonlyArray<Attribute<M>>
+  readonly viewSelectProps?: ReadonlyArray<Attribute<M>>
 }
 
 const styles = stylex.create({
@@ -88,9 +95,47 @@ const switchLabels = {
   year: "switchToYearView"
 } as const
 
+const isButton = (element: Element): element is HTMLButtonElement => element instanceof HTMLButtonElement
+
+const tabKeys = (list: Element) => (event: KeyboardEvent) => {
+  const tabs = Array.from(list.querySelectorAll("[role=tab]")).filter(isButton)
+  const index = tabs.findIndex((tab) => tab === event.target)
+  if (index === -1) return
+  const rtl = getComputedStyle(list).direction === "rtl"
+  Option.map(
+    Option.flatMap(tabTarget(event.key, index, tabs.length, rtl), (target) => Option.fromNullishOr(tabs[target])),
+    (tab) => {
+      event.preventDefault()
+      tab.focus()
+    }
+  )
+}
+
+const TabKeys = Mount.defineStream("ScheduleViewTabs", {
+  messages: [Schema.Never],
+  execute: ({ element }) =>
+    Stream.callback<never>(() =>
+      Effect.acquireRelease(
+        Effect.sync(() => {
+          const listener = tabKeys(element)
+          element.ownerDocument.addEventListener("keydown", listener)
+
+          return () => element.ownerDocument.removeEventListener("keydown", listener)
+        }),
+        (release) => Effect.sync(release)
+      ).pipe(Effect.flatMap(() => Effect.never))
+    )
+})
+
 export const ScheduleHeader = <M>(h: HtmlBuilder<M>, props: ScheduleHeaderProps<M>): Html => {
   const getStyles = stylesApi<M, ScheduleHeaderPart>(h, props, undefined, "header")
-  const control = (label: string, message: M | undefined, children: ReadonlyArray<Child>, square = false) =>
+  const control = (
+    label: string,
+    message: M | undefined,
+    children: ReadonlyArray<Child>,
+    extra: ReadonlyArray<Attribute<M>> = [],
+    square = false
+  ) =>
     h.button(
       [
         ...getStyles(
@@ -102,7 +147,8 @@ export const ScheduleHeader = <M>(h: HtmlBuilder<M>, props: ScheduleHeaderProps<
         ),
         h.Type("button"),
         h.AriaLabel(label),
-        ...(message === undefined ? [] : [h.DataAttribute("interactive", ""), h.OnClick(message)])
+        ...(message === undefined ? [] : [h.DataAttribute("interactive", ""), h.OnClick(message)]),
+        ...extra
       ],
       children
     )
@@ -115,6 +161,7 @@ export const ScheduleHeader = <M>(h: HtmlBuilder<M>, props: ScheduleHeaderProps<
         h.Type("button"),
         h.Role("tab"),
         h.AriaSelected(selected),
+        h.Tabindex(selected ? 0 : -1),
         h.AriaLabel(props.labels[switchLabels[view]]),
         h.DataAttribute("type", view),
         ...(selected ? [h.DataAttribute("active", "")] : []),
@@ -126,13 +173,19 @@ export const ScheduleHeader = <M>(h: HtmlBuilder<M>, props: ScheduleHeaderProps<
 
   return h.div(getStyles("header", styles.header), [
     h.div(sx(h, styles.group), [
-      control(props.labels.previous, props.onPrevious, [chevron(h, 0)], true),
+      control(props.labels.previous, props.onPrevious, [chevron(h, 0)], props.previousControlProps, true),
       h.div([...getStyles("headerControl", styles.control, styles.title), h.AriaLive("polite")], [props.title]),
-      control(props.labels.next, props.onNext, [chevron(h, 180)], true)
+      control(props.labels.next, props.onNext, [chevron(h, 180)], props.nextControlProps, true)
     ]),
-    control(props.labels.today, props.onToday, [props.labels.today]),
+    control(props.labels.today, props.onToday, [props.labels.today], props.todayControlProps),
     h.div(
-      [...getStyles("viewSelect", styles.viewSelect), h.Role("tablist"), h.AriaLabel(props.labels.viewSelectLabel)],
+      [
+        ...getStyles("viewSelect", styles.viewSelect),
+        h.Role("tablist"),
+        h.AriaLabel(props.labels.viewSelectLabel),
+        h.OnMount(Mount.mapMessage(TabKeys(), Function.absurd<M>)),
+        ...(props.viewSelectProps ?? [])
+      ],
       views.map(viewControl)
     )
   ])

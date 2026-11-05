@@ -9,12 +9,20 @@ import { customAccent } from "@sth-ui/core/theme/customAccent.ts"
 import { accent, colors, fontWeight, radius } from "@sth-ui/core/theme/tokens.stylex.ts"
 import type { ScheduleEvent as EventData } from "../events.ts"
 
+export type EventAttribute<M> = Parameters<HtmlBuilder<M>["div"]>[0][number]
+
+export type RenderEvent<M> = (
+  event: EventData,
+  props: { readonly attributes: ReadonlyArray<EventAttribute<M>>; readonly children: ReadonlyArray<Html> }
+) => Html
+
 export type ScheduleEventPart = "event" | "eventInner" | "eventResizeHandle"
 
 export type ScheduleEventProps<M> = StylesApiProps<ScheduleEventPart> & {
   readonly event: EventData
   readonly onClick?: M
   readonly renderEventBody?: ((event: EventData) => Child) | undefined
+  readonly renderEvent?: RenderEvent<M> | undefined
   readonly nowrap?: boolean
   readonly size?: "sm" | "md"
   readonly cascade?: boolean
@@ -117,46 +125,46 @@ export const ScheduleEvent = <M>(h: HtmlBuilder<M>, props: ScheduleEventProps<M>
   const event = props.event
   const variant = event.variant ?? "light"
 
-  return h.keyed("div")(
-    String(event.id),
-    [
-      ...getStyles(
-        "event",
-        ...accentStyle(event.color, customAccent),
-        styles.event,
-        props.cascade === true && styles.cascade,
-        props.dragging === true && styles.dragging,
-        props.resizing === true && styles.resizing,
-        props.layout
-      ),
-      h.DataAttribute("event-id", String(event.id)),
-      ...(typeof event.id === "number" ? [h.DataAttribute("event-numeric", "")] : []),
-      ...flags(h, props)
-    ],
-    [
-      ...handle(h, props, "start", getStyles),
-      h.button(
-        [
-          ...getStyles(
-            "eventInner",
-            styles.inner,
-            variant === "filled" && styles.filled,
-            props.nowrap === true && styles.nowrap,
-            props.size === "md" && styles.md,
-            props.static === true && styles.still,
-            props.cascade === true && styles.cascadeInner,
-            props.draggable === true && styles.grab,
-            props.invalid === true && styles.invalidInner,
-            shared.focusRing
-          ),
-          h.Type("button"),
-          h.Title(event.title),
-          ...(props.static === true ? [h.Tabindex(-1)] : []),
-          ...(props.onClick === undefined ? [] : [h.OnClick(props.onClick)])
-        ],
-        [props.renderEventBody === undefined ? event.title : props.renderEventBody(event)]
-      ),
-      ...handle(h, props, "end", getStyles)
-    ]
-  )
+  const attributes = [
+    ...getStyles(
+      "event",
+      ...accentStyle(event.color, customAccent),
+      styles.event,
+      props.cascade === true && styles.cascade,
+      props.dragging === true && styles.dragging,
+      props.resizing === true && styles.resizing,
+      props.layout
+    ),
+    h.DataAttribute("event-id", String(event.id)),
+    ...(typeof event.id === "number" ? [h.DataAttribute("event-numeric", "")] : []),
+    ...flags(h, props)
+  ]
+  const children = [
+    ...handle(h, props, "start", getStyles),
+    h.button(
+      [
+        ...getStyles(
+          "eventInner",
+          styles.inner,
+          variant === "filled" && styles.filled,
+          props.nowrap === true && styles.nowrap,
+          props.size === "md" && styles.md,
+          props.static === true && styles.still,
+          props.cascade === true && styles.cascadeInner,
+          props.draggable === true && styles.grab,
+          props.invalid === true && styles.invalidInner,
+          shared.focusRing
+        ),
+        h.Type("button"),
+        h.Title(event.title),
+        ...(props.static === true ? [h.Tabindex(-1)] : []),
+        ...(props.onClick === undefined ? [] : [h.OnClick(props.onClick)])
+      ],
+      [props.renderEventBody === undefined ? event.title : props.renderEventBody(event)]
+    ),
+    ...handle(h, props, "end", getStyles)
+  ]
+  if (props.renderEvent !== undefined) return props.renderEvent(event, { attributes, children })
+
+  return h.keyed("div")(String(event.id), attributes, children)
 }

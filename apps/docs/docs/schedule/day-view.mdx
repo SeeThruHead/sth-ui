@@ -62,7 +62,9 @@ the Commands it returns. The context repeats the day's `date`,
 `events` and time range, plus `eventDragInterval` and `eventResizeInterval` (snapping finer than the grid),
 `preventEventOverlap`, `canDropEvent` and `canResizeEventTo`. `update` reports `EventDropped`, `EventResized`,
 `SlotsSelected` (only when more than one slot is covered), `DropRejected` or `ResizeRejected`; Escape cancels.
-`canDragEvent` and `canResizeEvent` on the view choose which events can be picked up.
+`canDragEvent` and `canResizeEvent` on the view choose which events can be picked up. `withExternalEventDrop` accepts
+items dragged in from elsewhere on the page: `update` reports `ExternalEventDropped` with the item's data by type and
+the slot it landed on, unless `canDropExternalEvent` refuses it.
 
 <Example
   height={480}
@@ -70,9 +72,17 @@ the Commands it returns. The context repeats the day's `date`,
   caption="Drag to move, pull an edge to resize, drag across empty slots to add an event; overlaps are refused"
 />
 
+## Customizing
+
+`renderEvent` replaces each event's element, receiving the attributes and children it would have had; `renderEventBody`
+replaces only its content. `getTimeSlotProps` adds attributes to each time slot. The Styles API (`styles`,
+`attributes`) reaches the header, event and "+N more" parts as well as the view's own, and `previousControlProps`,
+`nextControlProps`, `todayControlProps` and `viewSelectProps` add attributes to one header control each.
+
 ## Header and labels
 
-`withHeader` shows the header, titled with `headerFormat` (`MMMM D, YYYY`, or a function). `labels` overrides any of
+`withHeader` shows the header, titled with `headerFormat` (`MMMM D, YYYY`, or a function). Arrow keys, Home and End
+move between the view tabs. `labels` overrides any of
 the texts, such as `today`, `allDay` or `timeSlot`. `mode="static"` turns off every click.
 
 ## Differences from Mantine
@@ -80,9 +90,10 @@ the texts, such as `today`, `allDay` or `timeSlot`. `mode="static"` turns off ev
 - `now` is a prop rather than read from the clock, so the current time line is deterministic; move it on a timer
   of your own.
 - Formats use the dayjs tokens Mantine's examples use, implemented here without dayjs.
-- Dragging uses pointer events instead of the HTML drag and drop API, so it works with touch too; items dragged in from
-  outside the schedule (`onExternalEventDrop`) are not supported yet.
+- Dragging events uses pointer events instead of the HTML drag and drop API, so it works with touch too. External drops
+  still use the drag and drop API, and report the dragged data as strings by type instead of the `DataTransfer`.
 - Interaction callbacks (`onEventDrop`, `onEventResize`, `onSlotDragEnd`, `onEventPlacementRejected`) are out messages
   of the interaction submodel, and they carry event ids rather than event objects.
-- `renderEvent`, `getTimeSlotProps`, `scrollAreaProps`, `moreEventsProps`, the per-control props and `withAgenda` are
-  not built yet, and the "+N more" dropdown has no Styles API part of its own.
+- Control props, `getTimeSlotProps` and `renderEvent` work with attribute lists instead of React props;
+  `scrollAreaProps` and `moreEventsProps` are the `attributes` of the `dayViewScrollArea` and `moreEventsButton` parts.
+- `withAgenda` waits for the agenda view, and the "+N more" dropdown has no Styles API part of its own.

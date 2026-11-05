@@ -10,6 +10,7 @@ import { colors, fontWeight } from "@sth-ui/core/theme/tokens.stylex.ts"
 import type { ScheduleEvent as EventData } from "../events.ts"
 import type { ScheduleLabels } from "../labels.ts"
 import { ScheduleEvent } from "../ScheduleEvent/ScheduleEvent.ts"
+import type { RenderEvent } from "../ScheduleEvent/ScheduleEvent.ts"
 
 export type MoreEventsPart = "moreEventsButton" | "moreEventsList"
 
@@ -19,6 +20,7 @@ export type MoreEventsProps<M> = StylesApiProps<MoreEventsPart> & {
   readonly labels: ScheduleLabels
   readonly static?: boolean
   readonly renderEventBody?: ((event: EventData) => Child) | undefined
+  readonly renderEvent?: RenderEvent<M> | undefined
   readonly onEventClick?: ((event: EventData) => M) | undefined
   readonly popover?: { readonly model: PopoverModel; readonly toParentMessage: (message: PopoverMessage) => M }
 }
@@ -70,6 +72,7 @@ export const MoreEvents = <M>(h: HtmlBuilder<M>, props: MoreEventsProps<M>): Htm
         size: "md",
         static: isStatic,
         renderEventBody: props.renderEventBody,
+        renderEvent: props.renderEvent,
         ...(props.onEventClick === undefined ? {} : { onClick: props.onEventClick(event) }),
         layout: setStyle(["flexShrink", "0"])
       })

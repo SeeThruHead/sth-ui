@@ -30,7 +30,8 @@ export const Message = defineMessageUnion({
   StartedSelect: { minutes: Schema.Finite },
   MovedPointer: { minutes: Schema.Finite },
   Released: {},
-  Cancelled: {}
+  Cancelled: {},
+  DroppedExternal: { minutes: Schema.Finite, data: Schema.Record(Schema.String, Schema.String) }
 })
 export type Message = typeof Message.Type
 
@@ -46,6 +47,7 @@ export const OutMessage = defineMessageUnion({
   EventDropped: { eventId: EventId, newStart: Schema.String, newEnd: Schema.String },
   EventResized: { eventId: EventId, newStart: Schema.String, newEnd: Schema.String },
   SlotsSelected: { rangeStart: Schema.String, rangeEnd: Schema.String },
+  ExternalEventDropped: { data: Schema.Record(Schema.String, Schema.String), start: Schema.String },
   DropRejected: Rejection,
   ResizeRejected: { ...Rejection, edge: Edge }
 })
@@ -64,6 +66,10 @@ export type InteractionContext = {
     readonly event: ScheduleEvent
     readonly start: DateTimeString
     readonly end: DateTimeString
+  }) => boolean
+  readonly canDropExternalEvent?: (data: {
+    readonly data: Readonly<Record<string, string>>
+    readonly start: DateTimeString
   }) => boolean
   readonly canResizeEventTo?: (data: {
     readonly event: ScheduleEvent
@@ -348,5 +354,12 @@ export const update = (model: Model, message: Message, context: InteractionConte
     },
     MovedPointer: ({ minutes }) => moved(model, context, minutes),
     Released: () => released(model, context),
-    Cancelled: () => idle()
+    Cancelled: () => idle(),
+    DroppedExternal: ({ minutes, data }) => {
+      const grid = gridOf(context)
+      const start = at(grid, slotIndexAt(grid, minutes) * grid.interval)
+      if (context.canDropExternalEvent?.({ data, start }) === false) return idle()
+
+      return idle([OutMessage.ExternalEventDropped({ data, start })])
+    }
   })

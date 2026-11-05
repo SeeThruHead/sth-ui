@@ -1,8 +1,10 @@
-import { Schema } from "effect"
+import { Effect, Function, Schema, Stream } from "effect"
 import * as Command from "foldkit/command"
 import type { Html, HtmlBuilder } from "foldkit/html"
 import { defineMessageUnion } from "foldkit/message"
+import * as Mount from "foldkit/mount"
 import type { Ui } from "@sth-ui/core/Ui.ts"
+import { addMinutes } from "../../datetime.ts"
 import { ScheduleEvent } from "../../events.ts"
 import { schedule } from "../../Schedule.ts"
 import * as Interaction from "../interaction.ts"
@@ -63,6 +65,20 @@ const apply = (model: Model, out: Interaction.OutMessage): Model =>
       log: `Created ${rangeStart.slice(11, 16)} to ${rangeEnd.slice(11, 16)}`
     }),
     DropRejected: ({ conflicts }) => ({ ...model, log: `Drop rejected: overlaps ${conflicts.join(", ")}` }),
+    ExternalEventDropped: ({ data, start }) => ({
+      ...model,
+      events: [
+        ...model.events,
+        {
+          id: `call-${start}`,
+          title: data["text/plain"] ?? "Dropped",
+          start,
+          end: addMinutes(start, 30),
+          color: "blue"
+        }
+      ],
+      log: `Dropped at ${start.slice(11, 16)}`
+    }),
     ResizeRejected: ({ conflicts }) => ({ ...model, log: `Resize rejected: overlaps ${conflicts.join(", ")}` })
   })
 
@@ -80,9 +96,44 @@ export const update = (
   }
 }
 
+const setText = (text: string) => (event: Event) => {
+  if (event instanceof DragEvent) event.dataTransfer?.setData("text/plain", text)
+}
+
+const DragData = Mount.defineStream("DemoDragData", {
+  args: { text: Schema.String },
+  messages: [Schema.Never],
+  execute: ({ element, text }) =>
+    Stream.callback<never>(() =>
+      Effect.acquireRelease(
+        Effect.sync(() => {
+          const listener = setText(text)
+          element.addEventListener("dragstart", listener)
+
+          return () => element.removeEventListener("dragstart", listener)
+        }),
+        (release) => Effect.sync(release)
+      ).pipe(Effect.flatMap(() => Effect.never))
+    )
+})
+
 export const view = (model: Model, h: HtmlBuilder<Message>, ui: Ui): Html =>
   ui.Stack(h, {
     children: [
+      h.div(
+        [
+          h.Attribute("draggable", "true"),
+          h.Style({
+            alignSelf: "flex-start",
+            padding: "4px 10px",
+            borderRadius: "16px",
+            border: "1px dashed currentColor",
+            cursor: "grab"
+          }),
+          h.OnMount(Mount.mapMessage(DragData({ text: "Call Sam" }), Function.absurd<Message>))
+        ],
+        ["Call Sam"]
+      ),
       schedule.DayView(h, {
         date: day,
         events: model.events,
@@ -92,6 +143,7 @@ export const view = (model: Model, h: HtmlBuilder<Message>, ui: Ui): Html =>
         withEventsDragAndDrop: true,
         withEventResize: true,
         withDragSlotSelect: true,
+        withExternalEventDrop: true,
         eventOverlapMode: "cascade",
         eventOverlapRaiseDelay: 300,
         canDragEvent: (event) => event.id !== "locked",

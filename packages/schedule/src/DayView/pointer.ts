@@ -9,7 +9,8 @@ const Gesture = Schema.Union([
   Message.StartedSelect,
   Message.MovedPointer,
   Message.Released,
-  Message.Cancelled
+  Message.Cancelled,
+  Message.DroppedExternal
 ])
 type Gesture = typeof Gesture.Type
 
@@ -28,12 +29,7 @@ const idOf = (element: Element, name: string, numeric: string): EventId => {
   return element.hasAttribute(numeric) ? Number(id) : id
 }
 
-const minutesAt = (grid: HTMLElement, event: PointerEvent) => {
-  const box = grid.getBoundingClientRect()
-  const ratio = Math.min(1, Math.max(0, (event.clientY - box.top) / Math.max(1, box.height)))
-
-  return ratio * numberAt(grid, "data-grid-minutes")
-}
+const minutesAt = (grid: HTMLElement, event: PointerEvent) => minutesAtPoint(grid, event.clientY)
 
 const begin = (grid: HTMLElement, event: PointerEvent) => {
   grid.setAttribute("data-press-x", String(event.clientX))
@@ -123,6 +119,29 @@ const escape = (grid: HTMLElement, offer: (gesture: Gesture) => void) => (event:
   finish(grid, offer, Message.Cancelled())()
 }
 
+const transferData = (transfer: DataTransfer): Readonly<Record<string, string>> =>
+  Object.fromEntries(transfer.types.map((type) => [type, transfer.getData(type)]))
+
+const minutesAtPoint = (grid: HTMLElement, clientY: number) => {
+  const box = grid.getBoundingClientRect()
+
+  return Math.min(1, Math.max(0, (clientY - box.top) / Math.max(1, box.height))) * numberAt(grid, "data-grid-minutes")
+}
+
+const allowDrop = (grid: HTMLElement) => (event: DragEvent) => {
+  if (!grid.hasAttribute("data-external")) return
+  event.preventDefault()
+}
+
+const dropExternal = (grid: HTMLElement, offer: (gesture: Gesture) => void) => (event: DragEvent) => {
+  if (!grid.hasAttribute("data-external")) return
+  if (event.dataTransfer === null) return
+  event.preventDefault()
+  offer(
+    Message.DroppedExternal({ minutes: minutesAtPoint(grid, event.clientY), data: transferData(event.dataTransfer) })
+  )
+}
+
 const swallowClick = (grid: HTMLElement) => (event: MouseEvent) => {
   if (!grid.hasAttribute("data-moved")) return
   grid.removeAttribute("data-moved")
@@ -164,7 +183,8 @@ export const WatchDayGrid = Mount.defineStream("DayViewGrid", {
     Message.StartedSelect,
     Message.MovedPointer,
     Message.Released,
-    Message.Cancelled
+    Message.Cancelled,
+    Message.DroppedExternal
   ],
   execute: ({ element }) =>
     Stream.callback<Gesture>((queue) =>
@@ -182,7 +202,9 @@ export const WatchDayGrid = Mount.defineStream("DayViewGrid", {
             listenDocument(owner, "pointerup", finish(grid, offer, Message.Released())),
             listenDocument(owner, "pointercancel", finish(grid, offer, Message.Cancelled())),
             listenDocument(owner, "keydown", escape(grid, offer)),
-            listen(grid, "click", swallowClick(grid), true)
+            listen(grid, "click", swallowClick(grid), true),
+            listen(grid, "dragover", allowDrop(grid)),
+            listen(grid, "drop", dropExternal(grid, offer))
           ]
 
           return () => cleanups.forEach((cleanup) => cleanup())

@@ -228,4 +228,19 @@ describe("day view interactions, as the drag, resize and slot select hooks", () 
       run([Message.StartedSelect({ minutes: 35 }), Message.MovedPointer({ minutes: 40 }), Message.Released()])
     ).toEqual({ model: init(), outMessages: [] })
   })
+
+  it("reports items dropped from outside at the slot they land on", () => {
+    const data = { "text/plain": "Call Sam" }
+    expect(run([Message.DroppedExternal({ minutes: 70, data })]).outMessages).toEqual([
+      OutMessage.ExternalEventDropped({ data, start: time("09:00:00") })
+    ])
+    expect(
+      run([Message.DroppedExternal({ minutes: 70, data })], { ...context, canDropExternalEvent: () => false })
+        .outMessages
+    ).toEqual([])
+    expect(
+      run([Message.DroppedExternal({ minutes: 70, data })], { ...context, canDropExternalEvent: () => true })
+        .outMessages
+    ).toHaveLength(1)
+  })
 })
