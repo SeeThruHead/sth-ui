@@ -130,6 +130,8 @@ import type { ColorSwatchConfig } from "./components/ColorSwatch/ColorSwatch.ts"
 import { EmptyState } from "./components/EmptyState/EmptyState.ts"
 import type { EmptyStateConfig } from "./components/EmptyState/EmptyState.ts"
 import { Combobox } from "./components/Combobox/Combobox.ts"
+import { Scroller } from "./components/Scroller/Scroller.ts"
+import type { ScrollerConfig } from "./components/Scroller/Scroller.ts"
 import { Highlight } from "./components/Highlight/Highlight.ts"
 import type { HighlightConfig } from "./components/Highlight/Highlight.ts"
 import { ActionBar, ActionBarCloseButton, ActionBarDivider } from "./components/ActionBar/ActionBar.ts"
@@ -308,6 +310,7 @@ export type Components = {
   readonly ColorPicker?: ColorPickerConfig
   readonly ColorSwatch?: ColorSwatchConfig
   readonly Combobox?: ComboboxConfig
+  readonly Scroller?: ScrollerConfig
   readonly Highlight?: HighlightConfig
   readonly ActionBar?: ActionBarConfig
   readonly ActionBarDivider?: ActionBarDividerConfig
@@ -438,6 +441,7 @@ export const createUi = (config: UiConfig = {}) => {
     ColorPicker: ColorPicker(components),
     ColorSwatch: ColorSwatch(components),
     Combobox: Combobox(components),
+    Scroller: Scroller(components),
     Highlight: Highlight(components),
     ActionBar: ActionBar(components),
     ActionBarDivider: ActionBarDivider(components),
