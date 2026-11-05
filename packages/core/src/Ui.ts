@@ -56,6 +56,8 @@ import { Grid } from "./components/Grid/Grid.ts"
 import type { GridConfig } from "./components/Grid/Grid.ts"
 import { Group } from "./components/Group/Group.ts"
 import type { GroupConfig } from "./components/Group/Group.ts"
+import { HoverCard } from "./components/HoverCard/HoverCard.ts"
+import type { HoverCardConfig } from "./components/HoverCard/HoverCard.ts"
 import { Image } from "./components/Image/Image.ts"
 import type { ImageConfig } from "./components/Image/Image.ts"
 import { Indicator } from "./components/Indicator/Indicator.ts"
@@ -213,6 +215,7 @@ export type Components = {
   readonly Flex?: FlexConfig
   readonly Grid?: GridConfig
   readonly Group?: GroupConfig
+  readonly HoverCard?: HoverCardConfig
   readonly Image?: ImageConfig
   readonly Indicator?: IndicatorConfig
   readonly Input?: InputConfig
@@ -321,6 +324,7 @@ export const createUi = (config: UiConfig = {}) => {
     Flex: Flex(components),
     Grid: Grid(components),
     Group: Group(components),
+    HoverCard: HoverCard(components),
     Image: Image(components),
     Indicator: Indicator(components),
     Input: Input(components),
