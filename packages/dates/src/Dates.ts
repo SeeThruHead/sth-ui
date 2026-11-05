@@ -2,6 +2,8 @@ import { Day } from "./Day/Day.ts"
 import type { DayConfig } from "./Day/Day.ts"
 import { Month } from "./Month/Month.ts"
 import type { MonthConfig } from "./Month/Month.ts"
+import { Calendar } from "./Calendar/Calendar.ts"
+import type { CalendarConfig } from "./Calendar/Calendar.ts"
 import { CalendarHeader } from "./CalendarHeader/CalendarHeader.ts"
 import type { CalendarHeaderConfig } from "./CalendarHeader/CalendarHeader.ts"
 import { MonthsList } from "./MonthsList/MonthsList.ts"
@@ -21,6 +23,7 @@ export type DatesComponents = {
   readonly CalendarHeader?: CalendarHeaderConfig
   readonly MonthsList?: MonthsListConfig
   readonly YearsList?: YearsListConfig
+  readonly Calendar?: CalendarConfig
 }
 
 export type DatesConfig = { readonly components?: DatesComponents }
@@ -35,7 +38,8 @@ export const createDates = (config: DatesConfig = {}) => {
     PickerControl: PickerControl(components),
     CalendarHeader: CalendarHeader(components),
     MonthsList: MonthsList(components),
-    YearsList: YearsList(components)
+    YearsList: YearsList(components),
+    Calendar: Calendar(components)
   }
 }
 
