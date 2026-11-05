@@ -1,0 +1,78 @@
+---
+title: RichTextEditor
+description: "A Tiptap based rich text editor with a toolbar of formatting controls."
+status: building
+ticket: su-3zmn
+files:
+  - tiptap/RichTextEditor/RichTextEditor.ts
+  - tiptap/RichTextEditor/model.ts
+  - tiptap/controls.ts
+  - tiptap/content.ts
+hide_title: true
+---
+
+import { Example } from "@site/src/components/Example"
+
+## Installation
+
+```sh
+bun add @sth-ui/tiptap @tiptap/core @tiptap/pm @tiptap/starter-kit
+```
+
+Add the Tiptap extensions your toolbar needs, such as `@tiptap/extension-highlight`, `@tiptap/extension-text-align`,
+`@tiptap/extension-subscript` and `@tiptap/extension-superscript`.
+
+## Tiptap editor
+
+Create the editor once, at module level, with its extensions: `RichTextEditor.create({ extensions })`. It plays the part
+of Mantine's `useEditor` and is passed to the view as `editor`. Keep `RichTextEditor.init({ id, content })` in your
+model and route its Messages through `RichTextEditor.update`, which reports `ChangedContent` with the editor's HTML
+after every change; `RichTextEditor.setContent(model, html)` replaces the content.
+
+## Usage
+
+`tiptap.RichTextEditor(h, { editor, model, toParentMessage, children })` takes a toolbar and the content as children:
+`richTextEditorToolbar({ sticky, stickyOffset, children })`, `richTextEditorControlsGroup(controls)`,
+`richTextEditorControl("Bold")` for each built-in control, and `richTextEditorContent`. Controls show whether their
+mark or node is active at the cursor, and Undo, Redo and the task list and table controls are disabled when they can't
+run.
+
+<Example
+  height={420}
+  story="tiptap-richtexteditor--usage"
+  caption="Formatting, headings, lists, alignment and history"
+/>
+
+## Subtle variant, labels and custom controls
+
+`variant="subtle"` draws controls without borders. `labels` replaces any control's label (all of Mantine's label keys
+are supported). `richTextEditorCustomControl({ label, children, active, interactive, disabled, onClick })` is Mantine's
+`RichTextEditor.Control`: a control of your own that sends a Message of yours. With the `Placeholder` extension, an
+empty editor shows its placeholder.
+
+<Example
+  height={220}
+  story="tiptap-richtexteditor--variants"
+  caption="Subtle controls, a renamed label, custom controls and a placeholder"
+/>
+
+## Content
+
+Content is styled without a stylesheet: the editor gives each heading, paragraph, list, quote, code block, rule and
+inline mark its own class, so the HTML it reports stays clean.
+
+<Example height={620} story="tiptap-richtexteditor--content" caption="Every block style, loaded with setContent" />
+
+## Not built yet
+
+The link editor (`RichTextEditor.Link`), the color picker and color controls, source code mode, image upload, table
+insert, details and invisible characters controls are still to come; the Typography and code highlight style switches
+wait on the Typography decision.
+
+## Differences from Mantine
+
+- The editor is created once with `RichTextEditor.create` and lives in your model, instead of `useEditor` in a component.
+- Children are built with `richTextEditorToolbar`, `richTextEditorControlsGroup`, `richTextEditorControl` and
+  `richTextEditorContent` rather than JSX subcomponents.
+- Content styles come from classes the editor adds to each node, not from a Typography stylesheet, and Tiptap's own
+  injected CSS is turned off. The content element has the `textbox` role.

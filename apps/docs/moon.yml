@@ -20,6 +20,8 @@ fileGroups:
     - /packages/form/src/**/*
     - /packages/schedule/package.json
     - /packages/schedule/src/**/*
+    - /packages/tiptap/package.json
+    - /packages/tiptap/src/**/*
 tasks:
   typecheck:
     command: bun run typecheck

@@ -1,0 +1,173 @@
+import * as stylex from "@stylexjs/stylex"
+import { Extension } from "@tiptap/core"
+import { Array as Arr, Option } from "effect"
+import type { Node as ProseNode } from "@tiptap/pm/model"
+import { Plugin, PluginKey } from "@tiptap/pm/state"
+import { Decoration, DecorationSet } from "@tiptap/pm/view"
+import { stylexClass } from "@sth-ui/core/styles/stylexClass.ts"
+import { palette } from "@sth-ui/core/theme/palette.stylex.ts"
+import { colors, font, fontSize, heading, lineHeight, radius, space } from "@sth-ui/core/theme/tokens.stylex.ts"
+
+const styles = stylex.create({
+  editor: {
+    position: "relative",
+    outline: 0,
+    padding: space.md,
+    whiteSpace: "pre-wrap",
+    overflowWrap: "break-word",
+    fontVariantLigatures: "none"
+  },
+  paragraph: { marginTop: 0, marginBottom: "7px" },
+  listParagraph: { margin: 0 },
+  placeholder: {
+    "::before": {
+      content: "attr(data-placeholder)",
+      pointerEvents: "none",
+      userSelect: "none",
+      float: "left",
+      height: 0,
+      color: colors.placeholder
+    }
+  },
+  heading: {
+    marginTop: 0,
+    marginBottom: space.xs,
+    fontFamily: font.headings,
+    textWrap: heading.wrap,
+    fontWeight: heading.weight
+  },
+  h1: { fontSize: heading.h1Size, lineHeight: heading.h1Line },
+  h2: { fontSize: heading.h2Size, lineHeight: heading.h2Line },
+  h3: { fontSize: heading.h3Size, lineHeight: heading.h3Line },
+  h4: { fontSize: heading.h4Size, lineHeight: heading.h4Line },
+  h5: { fontSize: heading.h5Size, lineHeight: heading.h5Line },
+  h6: { fontSize: heading.h6Size, lineHeight: heading.h6Line },
+  list: { marginTop: 0, marginBottom: space.md, paddingInlineStart: space.xl, listStylePosition: "outside" },
+  listItem: { marginTop: "2px" },
+  blockquote: {
+    fontSize: fontSize.lg,
+    lineHeight: lineHeight.md,
+    marginBlock: space.md,
+    marginInline: 0,
+    borderRadius: radius.sm,
+    paddingBlock: space.md,
+    paddingInline: space.lg,
+    backgroundColor: `light-dark(${palette.gray0}, ${palette.dark8})`
+  },
+  codeBlock: {
+    fontFamily: font.mono,
+    fontSize: fontSize.sm,
+    lineHeight: lineHeight.md,
+    borderRadius: radius.default,
+    paddingBlock: space.sm,
+    paddingInline: space.md,
+    marginBlock: space.md,
+    overflowX: "auto",
+    backgroundColor: `light-dark(${palette.gray0}, ${palette.dark8})`,
+    color: `light-dark(${palette.gray9}, ${palette.dark1})`
+  },
+  rule: {
+    marginBlock: space.md,
+    borderWidth: 0,
+    borderTopWidth: "1px",
+    borderTopStyle: "solid",
+    borderTopColor: `light-dark(${palette.gray3}, ${palette.dark3})`
+  },
+  last: { marginBottom: 0 },
+  code: {
+    lineHeight: lineHeight.md,
+    paddingBlock: "1px",
+    paddingInline: "5px",
+    borderRadius: radius.sm,
+    fontFamily: font.mono,
+    fontSize: fontSize.xs,
+    backgroundColor: `light-dark(${palette.gray0}, ${palette.dark5})`,
+    color: `light-dark(${palette.black}, ${palette.white})`
+  },
+  link: { color: colors.anchor, textDecoration: { default: "none", ":hover": "underline" } },
+  highlight: {
+    backgroundColor: `light-dark(${palette.yellow2}, ${palette.yellow5})`,
+    color: `light-dark(inherit, ${palette.black})`
+  }
+})
+
+const className = stylexClass
+
+export const editorClass = className(styles.editor)
+
+const headings = [styles.h1, styles.h2, styles.h3, styles.h4, styles.h5, styles.h6] as const
+
+type Place = { readonly node: ProseNode; readonly parent: ProseNode; readonly last: boolean; readonly doc: ProseNode }
+
+const endOf = (place: Place) => (place.last && place.parent === place.doc ? styles.last : null)
+
+const inListItem = (place: Place): boolean =>
+  place.parent.type.name.endsWith("istItem") || place.parent.type.name === "taskItem"
+
+const paragraphClass = (place: Place): string => {
+  if (inListItem(place)) return className(styles.listParagraph)
+  const placeholder = place.doc.childCount === 1 && place.node.childCount === 0 ? styles.placeholder : null
+
+  return className(styles.paragraph, placeholder, endOf(place))
+}
+
+const headingOf = (level: unknown) => Option.getOrNull(Arr.get(headings, Number(level) - 1))
+
+const blockClasses: Readonly<Record<string, (place: Place) => string>> = {
+  paragraph: paragraphClass,
+  heading: (place) => className(styles.heading, headingOf(place.node.attrs["level"]), endOf(place)),
+  bulletList: (place) => className(styles.list, endOf(place)),
+  orderedList: (place) => className(styles.list, endOf(place)),
+  listItem: () => className(styles.listItem),
+  blockquote: (place) => className(styles.blockquote, endOf(place)),
+  codeBlock: (place) => className(styles.codeBlock, endOf(place)),
+  horizontalRule: () => className(styles.rule)
+}
+
+const blockClass = (place: Place): string =>
+  Option.match(Option.fromNullishOr(blockClasses[place.node.type.name]), {
+    onNone: () => "",
+    onSome: (classOf) => classOf(place)
+  })
+
+const markClasses: Readonly<Record<string, string>> = {
+  code: className(styles.code),
+  link: className(styles.link),
+  highlight: className(styles.highlight)
+}
+
+const textDecorations = (node: ProseNode, from: number): ReadonlyArray<Decoration> =>
+  node.marks.flatMap((mark) => {
+    const found = markClasses[mark.type.name]
+    return found === undefined ? [] : [Decoration.inline(from, from + node.nodeSize, { class: found })]
+  })
+
+const childrenOf = (node: ProseNode): ReadonlyArray<ProseNode> =>
+  Array.from({ length: node.childCount }, (_, index) => node.child(index))
+
+const decorationsIn = (parent: ProseNode, start: number, doc: ProseNode): ReadonlyArray<Decoration> =>
+  childrenOf(parent).reduce<{ readonly at: number; readonly found: ReadonlyArray<Decoration> }>(
+    (state, node, index) => {
+      const own = node.isText
+        ? textDecorations(node, state.at)
+        : [blockClass({ node, parent, last: index === parent.childCount - 1, doc })]
+            .filter((name) => name !== "")
+            .map((name) => Decoration.node(state.at, state.at + node.nodeSize, { class: name }))
+      const inner = node.isText ? [] : decorationsIn(node, state.at + 1, doc)
+
+      return { at: state.at + node.nodeSize, found: [...state.found, ...own, ...inner] }
+    },
+    { at: start, found: [] }
+  ).found
+
+export const decorate = (doc: ProseNode): DecorationSet => DecorationSet.create(doc, [...decorationsIn(doc, 0, doc)])
+
+export const ContentStyles = Extension.create({
+  name: "sthContentStyles",
+  addProseMirrorPlugins: () => [
+    new Plugin({
+      key: new PluginKey("sthContentStyles"),
+      props: { decorations: (state) => decorate(state.doc) }
+    })
+  ]
+})

@@ -28,3 +28,7 @@ Configurator infrastructure: core stories/controls.ts (typed controls, valuesOf,
 **2026-11-05T23:06:04Z**
 
 Done: 103 configurators (core, charts, dates, carousel), one per component Mantine gives a configurator, on each docs page in place of the usage example. Menu is the exception: Mantine's Menu configurator only drives alignItemsLabels, which our Menu lacks; noted on su-qd04.
+
+**2026-11-05T23:06:24Z**
+
+Correction: 101 configurators, not 103 (count from apps/docs/src/configurators.json).

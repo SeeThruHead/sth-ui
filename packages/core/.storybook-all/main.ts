@@ -10,7 +10,8 @@ const config: StorybookConfig = {
     "../../dates/src/**/*.stories.ts",
     "../../code-highlight/src/**/*.stories.ts",
     "../../form/src/**/*.stories.ts",
-    "../../schedule/src/**/*.stories.ts"
+    "../../schedule/src/**/*.stories.ts",
+    "../../tiptap/src/**/*.stories.ts"
   ],
   staticDirs: ["../.storybook/public"]
 }
