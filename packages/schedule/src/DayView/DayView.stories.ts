@@ -156,7 +156,7 @@ export const Dragging: StoryObj = {
     pointer(focus, "pointerdown", yAt(grid, 90))
     pointer(document, "pointermove", yAt(grid, 90) + 2)
     await expect(canvasElement.querySelector("[data-drag-preview]")).toBeNull()
-    pointer(document, "pointermove", yAt(grid, 5))
+    pointer(document, "pointermove", yAt(grid, 5), { clientX: 5000 })
     await waitFor(() => expect(canvasElement.querySelector("[data-drag-preview]")).not.toBeNull())
     await expect(canvasElement.querySelector('[data-event-id="focus"]')).toHaveAttribute("data-dragging")
     pointer(document, "pointerup", yAt(grid, 5))

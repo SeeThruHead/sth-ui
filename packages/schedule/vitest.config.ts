@@ -15,7 +15,8 @@ const suite = await packageSuite({
     "src/DayView/interaction.ts",
     "src/DayView/model.ts",
     "src/ScheduleHeader/keys.ts",
-    "src/AgendaView/agenda.ts"
+    "src/AgendaView/agenda.ts",
+    "src/weekLayout.ts"
   ]
 })
 

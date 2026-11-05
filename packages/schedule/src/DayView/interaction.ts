@@ -1,7 +1,7 @@
 import { Option, Schema } from "effect"
 import { defineMessageUnion } from "foldkit/message"
 import { clampIntervalMinutes, timeSeconds } from "../dayLayout.ts"
-import { addMinutes, minutesBetween } from "../datetime.ts"
+import { addMinutes, dateOf, minutesBetween } from "../datetime.ts"
 import type { DateTimeString } from "../datetime.ts"
 import { EventId } from "../events.ts"
 import type { ScheduleEvent } from "../events.ts"
@@ -17,7 +17,7 @@ export const Interaction = Schema.Union([
   Schema.TaggedStruct("Idle", {}),
   Schema.TaggedStruct("Dragging", { eventId: EventId, ...Range }),
   Schema.TaggedStruct("Resizing", { eventId: EventId, edge: Edge, ...Range }),
-  Schema.TaggedStruct("Selecting", { anchor: Schema.Int, current: Schema.Int })
+  Schema.TaggedStruct("Selecting", { date: Schema.String, anchor: Schema.Int, current: Schema.Int })
 ])
 export type Interaction = typeof Interaction.Type
 
@@ -25,13 +25,13 @@ export const Model = Schema.Struct({ interaction: Interaction })
 export type Model = typeof Model.Type
 
 export const Message = defineMessageUnion({
-  StartedDrag: { eventId: EventId, minutes: Schema.Finite },
+  StartedDrag: { eventId: EventId, date: Schema.String, minutes: Schema.Finite },
   StartedResize: { eventId: EventId, edge: Edge },
-  StartedSelect: { minutes: Schema.Finite },
-  MovedPointer: { minutes: Schema.Finite },
+  StartedSelect: { date: Schema.String, minutes: Schema.Finite },
+  MovedPointer: { date: Schema.String, minutes: Schema.Finite },
   Released: {},
   Cancelled: {},
-  DroppedExternal: { minutes: Schema.Finite, data: Schema.Record(Schema.String, Schema.String) }
+  DroppedExternal: { date: Schema.String, minutes: Schema.Finite, data: Schema.Record(Schema.String, Schema.String) }
 })
 export type Message = typeof Message.Type
 
@@ -54,7 +54,6 @@ export const OutMessage = defineMessageUnion({
 export type OutMessage = typeof OutMessage.Type
 
 export type InteractionContext = {
-  readonly date: string
   readonly events: ReadonlyArray<ScheduleEvent>
   readonly startTime?: string
   readonly endTime?: string
@@ -91,7 +90,9 @@ type Grid = {
   readonly span: number
 }
 
-export const gridOf = (context: InteractionContext): Grid => {
+export type Dated = InteractionContext & { readonly date: string }
+
+export const gridOf = (context: Dated): Grid => {
   const startMinutes = timeSeconds(context.startTime ?? "00:00:00") / 60
   const endMinutes = Math.floor(timeSeconds(context.endTime ?? "23:59:59") / 60)
   const interval = clampIntervalMinutes(context.intervalMinutes ?? 15)
@@ -105,7 +106,7 @@ export const gridOf = (context: InteractionContext): Grid => {
   }
 }
 
-export const gridMinutes = (context: InteractionContext): number => gridOf(context).span
+export const gridMinutes = (context: Dated): number => gridOf(context).span
 
 const pad = (value: number) => String(value).padStart(2, "0")
 
@@ -133,7 +134,7 @@ const snappedDragStart = (grid: Grid, minutes: number, dragInterval: number) => 
 }
 
 export const dropRange = (
-  context: InteractionContext,
+  context: Dated,
   event: ScheduleEvent,
   minutes: number
 ): { readonly start: DateTimeString; readonly end: DateTimeString } => {
@@ -151,7 +152,7 @@ const offsetOf = (grid: Grid, value: DateTimeString) =>
   minutesBetween(`${grid.date} 00:00:00`, value) - grid.startMinutes
 
 export const resizeRange = (
-  context: InteractionContext,
+  context: Dated,
   event: ScheduleEvent,
   edge: Edge,
   minutes: number
@@ -173,7 +174,7 @@ export const resizeRange = (
 }
 
 export const selectionRange = (
-  context: InteractionContext,
+  context: Dated,
   anchor: number,
   current: number
 ): { readonly rangeStart: DateTimeString; readonly rangeEnd: DateTimeString } => {
@@ -187,12 +188,15 @@ export const selectionRange = (
   }
 }
 
-export const selectedSlots = (model: Model): Option.Option<readonly [number, number]> =>
+export type SelectedSlots = { readonly date: string; readonly first: number; readonly last: number }
+
+export const selectedSlots = (model: Model): Option.Option<SelectedSlots> =>
   model.interaction._tag === "Selecting"
-    ? Option.some([
-        Math.min(model.interaction.anchor, model.interaction.current),
-        Math.max(model.interaction.anchor, model.interaction.current)
-      ])
+    ? Option.some({
+        date: model.interaction.date,
+        first: Math.min(model.interaction.anchor, model.interaction.current),
+        last: Math.max(model.interaction.anchor, model.interaction.current)
+      })
     : Option.none()
 
 const eventById = (context: InteractionContext, eventId: EventId) =>
@@ -229,9 +233,14 @@ const idle = (outMessages: ReadonlyArray<OutMessage> = []): Result => ({ model: 
 
 const stay = (model: Model): Result => ({ model, outMessages: [] })
 
-const dragTo = (context: InteractionContext, eventId: EventId, minutes: number): Option.Option<Interaction> =>
+const dragTo = (
+  context: InteractionContext,
+  eventId: EventId,
+  date: string,
+  minutes: number
+): Option.Option<Interaction> =>
   Option.map(eventById(context, eventId), (event) => {
-    const range = dropRange(context, event, minutes)
+    const range = dropRange({ ...context, date }, event, minutes)
 
     return { _tag: "Dragging", eventId, ...range, valid: dropPlacement(context, event, range.start, range.end).valid }
   })
@@ -243,7 +252,7 @@ const resizeTo = (
   minutes: number
 ): Option.Option<Interaction> =>
   Option.map(eventById(context, eventId), (event) => {
-    const range = resizeRange(context, event, edge, minutes)
+    const range = resizeRange({ ...context, date: dateOf(event.start) }, event, edge, minutes)
 
     return {
       _tag: "Resizing",
@@ -264,10 +273,13 @@ const startResize = (context: InteractionContext, eventId: EventId, edge: Edge):
     valid: true
   }))
 
-const moved = (model: Model, context: InteractionContext, minutes: number): Result => {
+const moved = (model: Model, context: InteractionContext, date: string, minutes: number): Result => {
   const interaction = model.interaction
-  if (interaction._tag === "Dragging")
-    return stay({ interaction: Option.getOrElse(dragTo(context, interaction.eventId, minutes), () => interaction) })
+  if (interaction._tag === "Dragging") {
+    return stay({
+      interaction: Option.getOrElse(dragTo(context, interaction.eventId, date, minutes), () => interaction)
+    })
+  }
   if (interaction._tag === "Resizing") {
     return stay({
       interaction: Option.getOrElse(
@@ -276,10 +288,10 @@ const moved = (model: Model, context: InteractionContext, minutes: number): Resu
       )
     })
   }
-  if (interaction._tag === "Selecting")
-    return stay({ interaction: { ...interaction, current: slotIndexAt(gridOf(context), minutes) } })
+  if (interaction._tag !== "Selecting") return stay(model)
+  if (interaction.date !== date) return stay(model)
 
-  return stay(model)
+  return stay({ interaction: { ...interaction, current: slotIndexAt(gridOf({ ...context, date }), minutes) } })
 }
 
 const dropped = (context: InteractionContext, interaction: Extract<Interaction, { _tag: "Dragging" }>): Result =>
@@ -338,25 +350,29 @@ const released = (model: Model, context: InteractionContext): Result => {
   if (interaction._tag !== "Selecting") return idle()
   if (interaction.anchor === interaction.current) return idle()
 
-  return idle([OutMessage.SlotsSelected(selectionRange(context, interaction.anchor, interaction.current))])
+  return idle([
+    OutMessage.SlotsSelected(
+      selectionRange({ ...context, date: interaction.date }, interaction.anchor, interaction.current)
+    )
+  ])
 }
 
 export const update = (model: Model, message: Message, context: InteractionContext): Result =>
   Message.match(message, {
-    StartedDrag: ({ eventId, minutes }) =>
-      stay({ interaction: Option.getOrElse(dragTo(context, eventId, minutes), () => model.interaction) }),
+    StartedDrag: ({ eventId, date, minutes }) =>
+      stay({ interaction: Option.getOrElse(dragTo(context, eventId, date, minutes), () => model.interaction) }),
     StartedResize: ({ eventId, edge }) =>
       stay({ interaction: Option.getOrElse(startResize(context, eventId, edge), () => model.interaction) }),
-    StartedSelect: ({ minutes }) => {
-      const index = slotIndexAt(gridOf(context), minutes)
+    StartedSelect: ({ date, minutes }) => {
+      const index = slotIndexAt(gridOf({ ...context, date }), minutes)
 
-      return stay({ interaction: { _tag: "Selecting", anchor: index, current: index } })
+      return stay({ interaction: { _tag: "Selecting", date, anchor: index, current: index } })
     },
-    MovedPointer: ({ minutes }) => moved(model, context, minutes),
+    MovedPointer: ({ date, minutes }) => moved(model, context, date, minutes),
     Released: () => released(model, context),
     Cancelled: () => idle(),
-    DroppedExternal: ({ minutes, data }) => {
-      const grid = gridOf(context)
+    DroppedExternal: ({ date, minutes, data }) => {
+      const grid = gridOf({ ...context, date })
       const start = at(grid, slotIndexAt(grid, minutes) * grid.interval)
       if (context.canDropExternalEvent?.({ data, start }) === false) return idle()
 

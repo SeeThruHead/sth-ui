@@ -35,7 +35,6 @@ export const init = (): Model => ({
 })
 
 const context = (model: Model): InteractionContext => ({
-  date: day,
   events: model.events,
   preventEventOverlap: true,
   ...settings

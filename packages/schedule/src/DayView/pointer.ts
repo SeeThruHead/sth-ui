@@ -14,6 +14,8 @@ const Gesture = Schema.Union([
 ])
 type Gesture = typeof Gesture.Type
 
+type Offer = (gesture: Gesture) => void
+
 const dragThreshold = 4
 
 const isHtmlElement = (element: Element): element is HTMLElement => element instanceof HTMLElement
@@ -29,122 +31,138 @@ const idOf = (element: Element, name: string, numeric: string): EventId => {
   return element.hasAttribute(numeric) ? Number(id) : id
 }
 
-const minutesAt = (grid: HTMLElement, event: PointerEvent) => minutesAtPoint(grid, event.clientY)
+const gridsOf = (root: HTMLElement): ReadonlyArray<HTMLElement> =>
+  Array.from(root.querySelectorAll("[data-time-grid]")).filter(isHtmlElement)
 
-const begin = (grid: HTMLElement, event: PointerEvent) => {
-  grid.setAttribute("data-press-x", String(event.clientX))
-  grid.setAttribute("data-press-y", String(event.clientY))
-  grid.removeAttribute("data-moved")
+const gridAt = (root: HTMLElement, clientX: number): Option.Option<HTMLElement> => {
+  const grids = gridsOf(root)
+
+  return Option.fromNullishOr(grids.find((grid) => clientX < grid.getBoundingClientRect().right) ?? grids.at(-1))
 }
 
-const activate = (grid: HTMLElement, event: PointerEvent, offer: (gesture: Gesture) => void, gesture: Gesture) => {
+const pointAt = (grid: Element, clientY: number) => {
+  const box = grid.getBoundingClientRect()
+  const ratio = Math.min(1, Math.max(0, (clientY - box.top) / Math.max(1, box.height)))
+
+  return { date: String(grid.getAttribute("data-date")), minutes: ratio * numberAt(grid, "data-grid-minutes") }
+}
+
+const pointOf = (root: HTMLElement, event: MouseEvent) =>
+  Option.map(gridAt(root, event.clientX), (grid) => pointAt(grid, event.clientY))
+
+const begin = (root: HTMLElement, event: PointerEvent) => {
+  root.setAttribute("data-press-x", String(event.clientX))
+  root.setAttribute("data-press-y", String(event.clientY))
+  root.removeAttribute("data-moved")
+}
+
+const activate = (root: HTMLElement, event: PointerEvent, offer: Offer, gesture: Gesture) => {
   event.preventDefault()
-  begin(grid, event)
-  grid.setAttribute("data-interacting", "")
+  begin(root, event)
+  root.setAttribute("data-interacting", "")
   offer(gesture)
 }
 
-const pressResize = (grid: HTMLElement, event: PointerEvent, offer: (gesture: Gesture) => void) =>
+const pressResize = (root: HTMLElement, event: PointerEvent, offer: Offer) =>
   Option.match(
-    closest(event.target, "[data-resize-edge]").pipe(Option.filter(() => grid.hasAttribute("data-resize"))),
+    closest(event.target, "[data-resize-edge]").pipe(Option.filter(() => root.hasAttribute("data-resize"))),
     {
       onNone: () => false,
       onSome: (handle) => {
         const edge = handle.getAttribute("data-resize-edge") === "start" ? "start" : "end"
         const eventId = idOf(handle, "data-event-id", "data-event-numeric")
-        activate(grid, event, offer, Message.StartedResize({ eventId, edge }))
+        activate(root, event, offer, Message.StartedResize({ eventId, edge }))
 
         return true
       }
     }
   )
 
-const pressEvent = (grid: HTMLElement, event: PointerEvent) =>
-  Option.match(closest(event.target, "[data-draggable]").pipe(Option.filter(() => grid.hasAttribute("data-drag"))), {
+const pressEvent = (root: HTMLElement, event: PointerEvent) =>
+  Option.match(closest(event.target, "[data-draggable]").pipe(Option.filter(() => root.hasAttribute("data-drag"))), {
     onNone: () => false,
     onSome: (owner) => {
-      begin(grid, event)
-      grid.setAttribute("data-press-event", String(owner.getAttribute("data-event-id")))
-      grid.toggleAttribute("data-press-numeric", owner.hasAttribute("data-event-numeric"))
+      begin(root, event)
+      root.setAttribute("data-press-event", String(owner.getAttribute("data-event-id")))
+      root.toggleAttribute("data-press-numeric", owner.hasAttribute("data-event-numeric"))
 
       return true
     }
   })
 
-const pressSlot = (grid: HTMLElement, event: PointerEvent, offer: (gesture: Gesture) => void) =>
-  Option.match(closest(event.target, "[data-time-slot]").pipe(Option.filter(() => grid.hasAttribute("data-select"))), {
-    onNone: () => false,
-    onSome: () => {
-      activate(grid, event, offer, Message.StartedSelect({ minutes: minutesAt(grid, event) }))
+const pressSlot = (root: HTMLElement, event: PointerEvent, offer: Offer) =>
+  Option.match(
+    closest(event.target, "[data-time-grid] [data-time-slot]").pipe(
+      Option.filter(() => root.hasAttribute("data-select")),
+      Option.flatMap((slot) => closest(slot, "[data-time-grid]"))
+    ),
+    {
+      onNone: () => false,
+      onSome: (grid) => {
+        activate(root, event, offer, Message.StartedSelect(pointAt(grid, event.clientY)))
 
-      return true
+        return true
+      }
     }
-  })
+  )
 
-const press = (grid: HTMLElement, offer: (gesture: Gesture) => void) => (event: PointerEvent) => {
+const press = (root: HTMLElement, offer: Offer) => (event: PointerEvent) => {
   if (event.button !== 0) return
-  if (pressResize(grid, event, offer)) return
-  if (pressEvent(grid, event)) return
-  pressSlot(grid, event, offer)
+  if (pressResize(root, event, offer)) return
+  if (pressEvent(root, event)) return
+  pressSlot(root, event, offer)
 }
 
-const travelled = (grid: HTMLElement, event: PointerEvent) =>
-  Math.hypot(event.clientX - numberAt(grid, "data-press-x"), event.clientY - numberAt(grid, "data-press-y"))
+const travelled = (root: HTMLElement, event: PointerEvent) =>
+  Math.hypot(event.clientX - numberAt(root, "data-press-x"), event.clientY - numberAt(root, "data-press-y"))
 
-const startPendingDrag = (grid: HTMLElement, event: PointerEvent, offer: (gesture: Gesture) => void) => {
-  if (travelled(grid, event) <= dragThreshold) return
-  const eventId = idOf(grid, "data-press-event", "data-press-numeric")
-  grid.removeAttribute("data-press-event")
-  grid.setAttribute("data-interacting", "")
-  grid.setAttribute("data-moved", "")
-  offer(Message.StartedDrag({ eventId, minutes: minutesAt(grid, event) }))
+const startPendingDrag = (root: HTMLElement, event: PointerEvent, offer: Offer) => {
+  if (travelled(root, event) <= dragThreshold) return
+  const eventId = idOf(root, "data-press-event", "data-press-numeric")
+  root.removeAttribute("data-press-event")
+  root.setAttribute("data-interacting", "")
+  root.setAttribute("data-moved", "")
+  Option.map(pointOf(root, event), (point) => offer(Message.StartedDrag({ eventId, ...point })))
 }
 
-const move = (grid: HTMLElement, offer: (gesture: Gesture) => void) => (event: PointerEvent) => {
-  if (grid.hasAttribute("data-press-event")) return startPendingDrag(grid, event, offer)
-  if (!grid.hasAttribute("data-interacting")) return
-  if (travelled(grid, event) > dragThreshold) grid.setAttribute("data-moved", "")
-  offer(Message.MovedPointer({ minutes: minutesAt(grid, event) }))
+const move = (root: HTMLElement, offer: Offer) => (event: PointerEvent) => {
+  if (root.hasAttribute("data-press-event")) return startPendingDrag(root, event, offer)
+  if (!root.hasAttribute("data-interacting")) return
+  if (travelled(root, event) > dragThreshold) root.setAttribute("data-moved", "")
+  Option.map(pointOf(root, event), (point) => offer(Message.MovedPointer(point)))
 }
 
-const finish = (grid: HTMLElement, offer: (gesture: Gesture) => void, gesture: Gesture) => () => {
-  grid.removeAttribute("data-press-event")
-  if (!grid.hasAttribute("data-interacting")) return
-  grid.removeAttribute("data-interacting")
+const finish = (root: HTMLElement, offer: Offer, gesture: Gesture) => () => {
+  root.removeAttribute("data-press-event")
+  if (!root.hasAttribute("data-interacting")) return
+  root.removeAttribute("data-interacting")
   offer(gesture)
 }
 
-const escape = (grid: HTMLElement, offer: (gesture: Gesture) => void) => (event: KeyboardEvent) => {
+const escape = (root: HTMLElement, offer: Offer) => (event: KeyboardEvent) => {
   if (event.key !== "Escape") return
-  finish(grid, offer, Message.Cancelled())()
+  finish(root, offer, Message.Cancelled())()
 }
 
 const transferData = (transfer: DataTransfer): Readonly<Record<string, string>> =>
   Object.fromEntries(transfer.types.map((type) => [type, transfer.getData(type)]))
 
-const minutesAtPoint = (grid: HTMLElement, clientY: number) => {
-  const box = grid.getBoundingClientRect()
-
-  return Math.min(1, Math.max(0, (clientY - box.top) / Math.max(1, box.height))) * numberAt(grid, "data-grid-minutes")
-}
-
-const allowDrop = (grid: HTMLElement) => (event: DragEvent) => {
-  if (!grid.hasAttribute("data-external")) return
+const allowDrop = (root: HTMLElement) => (event: DragEvent) => {
+  if (!root.hasAttribute("data-external")) return
   event.preventDefault()
 }
 
-const dropExternal = (grid: HTMLElement, offer: (gesture: Gesture) => void) => (event: DragEvent) => {
-  if (!grid.hasAttribute("data-external")) return
+const dropExternal = (root: HTMLElement, offer: Offer) => (event: DragEvent) => {
+  if (!root.hasAttribute("data-external")) return
   if (event.dataTransfer === null) return
   event.preventDefault()
-  offer(
-    Message.DroppedExternal({ minutes: minutesAtPoint(grid, event.clientY), data: transferData(event.dataTransfer) })
-  )
+  const data = transferData(event.dataTransfer)
+  Option.map(pointOf(root, event), (point) => offer(Message.DroppedExternal({ ...point, data })))
 }
 
-const swallowClick = (grid: HTMLElement) => (event: MouseEvent) => {
-  if (!grid.hasAttribute("data-moved")) return
-  grid.removeAttribute("data-moved")
+const swallowClick = (root: HTMLElement) => (event: MouseEvent) => {
+  if (!root.hasAttribute("data-moved")) return
+  root.removeAttribute("data-moved")
   event.stopPropagation()
   event.preventDefault()
 }
@@ -171,12 +189,12 @@ const listenDocument = <K extends keyof DocumentEventMap>(
 }
 
 const offerTo =
-  (queue: Queue.Queue<Gesture, Cause.Done>) =>
-  (gesture: Gesture): void => {
+  (queue: Queue.Queue<Gesture, Cause.Done>): Offer =>
+  (gesture) => {
     Queue.offerUnsafe(queue, gesture)
   }
 
-export const WatchDayGrid = Mount.defineStream("DayViewGrid", {
+export const WatchTimeGrid = Mount.defineStream("ScheduleTimeGrid", {
   messages: [
     Message.StartedDrag,
     Message.StartedResize,
@@ -190,21 +208,18 @@ export const WatchDayGrid = Mount.defineStream("DayViewGrid", {
     Stream.callback<Gesture>((queue) =>
       Effect.acquireRelease(
         Effect.sync(() => {
-          const grid = Option.fromNullishOr(element.querySelector("[data-time-grid]")).pipe(
-            Option.filter(isHtmlElement),
-            Option.getOrThrow
-          )
+          const root = Option.getOrThrow(Option.liftPredicate(element, isHtmlElement))
           const offer = offerTo(queue)
-          const owner = grid.ownerDocument
+          const owner = root.ownerDocument
           const cleanups = [
-            listen(grid, "pointerdown", press(grid, offer)),
-            listenDocument(owner, "pointermove", move(grid, offer)),
-            listenDocument(owner, "pointerup", finish(grid, offer, Message.Released())),
-            listenDocument(owner, "pointercancel", finish(grid, offer, Message.Cancelled())),
-            listenDocument(owner, "keydown", escape(grid, offer)),
-            listen(grid, "click", swallowClick(grid), true),
-            listen(grid, "dragover", allowDrop(grid)),
-            listen(grid, "drop", dropExternal(grid, offer))
+            listen(root, "pointerdown", press(root, offer)),
+            listenDocument(owner, "pointermove", move(root, offer)),
+            listenDocument(owner, "pointerup", finish(root, offer, Message.Released())),
+            listenDocument(owner, "pointercancel", finish(root, offer, Message.Cancelled())),
+            listenDocument(owner, "keydown", escape(root, offer)),
+            listen(root, "click", swallowClick(root), true),
+            listen(root, "dragover", allowDrop(root)),
+            listen(root, "drop", dropExternal(root, offer))
           ]
 
           return () => cleanups.forEach((cleanup) => cleanup())
@@ -213,3 +228,14 @@ export const WatchDayGrid = Mount.defineStream("DayViewGrid", {
       ).pipe(Effect.flatMap(() => Effect.never))
     )
 })
+
+export type Gestures = {
+  readonly drag: boolean
+  readonly resize: boolean
+  readonly select: boolean
+  readonly external: boolean
+}
+
+const gestureNames = ["drag", "resize", "select", "external"] as const
+
+export const gestureFlags = (gestures: Gestures): ReadonlyArray<string> => gestureNames.filter((name) => gestures[name])

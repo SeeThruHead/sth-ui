@@ -37,7 +37,7 @@ export const update = (
     ClickedAllDay: ({ date }) => logged(model, `All day on ${date}`),
     ClickedEvent: ({ title }) => logged(model, `Opened ${title}`),
     GotDayView: ({ message: inner }) => {
-      const result = DayView.update(model.day, inner, { date: model.date, events: dayEvents })
+      const result = DayView.update(model.day, inner, { events: dayEvents })
 
       return {
         model: { ...model, day: result.model },

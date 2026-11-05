@@ -28,7 +28,7 @@ export const fromSeconds = (seconds: number): DateTimeString => {
   return `${fromDayNumber(days)} ${pad(Math.floor(rest / 3600))}:${pad(Math.floor((rest % 3600) / 60))}:${pad(rest % 60)}`
 }
 
-const secondsOf = (value: DateTimeString): number => Option.getOrElse(toSeconds(value), () => 0)
+export const secondsOf = (value: DateTimeString): number => Option.getOrElse(toSeconds(value), () => 0)
 
 export const normalizeDateTime = (value: DateTimeString): DateTimeString => fromSeconds(secondsOf(value))
 

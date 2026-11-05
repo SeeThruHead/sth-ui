@@ -14,7 +14,7 @@ describe("day view model", () => {
   it("routes interactions and reports their outcome", () => {
     const started = update(
       init({ id: "day" }),
-      gotInteraction(Interaction.Message.StartedDrag({ eventId: "a", minutes: 125 })),
+      gotInteraction(Interaction.Message.StartedDrag({ date: "2025-01-15", eventId: "a", minutes: 125 })),
       context
     )
     const done = update(started.model, gotInteraction(Interaction.Message.Released()), context)

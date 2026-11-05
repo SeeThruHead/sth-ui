@@ -35,7 +35,7 @@ import { AgendaView } from "../AgendaView/AgendaView.ts"
 import type { AgendaViewPart } from "../AgendaView/AgendaView.ts"
 import { MoreEvents } from "../MoreEvents/MoreEvents.ts"
 import type { MoreEventsPart } from "../MoreEvents/MoreEvents.ts"
-import { WatchDayGrid } from "./pointer.ts"
+import { gestureFlags, WatchTimeGrid } from "./pointer.ts"
 
 export type DayViewPart =
   | ScheduleHeaderPart
@@ -404,7 +404,10 @@ export const DayView =
     const interaction = props.model?.interaction.interaction ?? { _tag: "Idle" }
     const selection = props.model === undefined ? Option.none() : selectedSlots(props.model.interaction)
     const isSelected = (index: number) =>
-      Option.match(selection, { onNone: () => false, onSome: ([first, last]) => index >= first && index <= last })
+      Option.match(selection, {
+        onNone: () => false,
+        onSome: (selected) => selected.date === date && index >= selected.first && index <= selected.last
+      })
     const canDrag = (event: EventData) =>
       interactive && props.withEventsDragAndDrop === true && (props.canDragEvent?.(event) ?? true)
     const canResize = (event: EventData) =>
@@ -732,9 +735,15 @@ export const DayView =
                     h.div(
                       [
                         ...getStyles("dayViewSlots", styles.slots),
+                        ...gestureFlags({
+                          drag: interactive && props.withEventsDragAndDrop === true,
+                          resize: interactive && props.withEventResize === true,
+                          select: interactive && props.withDragSlotSelect === true,
+                          external: interactive && props.withExternalEventDrop === true
+                        }).map((name) => h.DataAttribute(name, "")),
                         ...(send === undefined
                           ? []
-                          : [h.OnMount(Mount.mapMessage(WatchDayGrid(), (message) => send(gotInteraction(message))))])
+                          : [h.OnMount(Mount.mapMessage(WatchTimeGrid(), (message) => send(gotInteraction(message))))])
                       ],
                       [
                         ...((props.withAllDaySlot ?? true)
@@ -770,16 +779,7 @@ export const DayView =
                             ...getStyles("dayViewTimeSlots", styles.timeSlots),
                             h.DataAttribute("time-grid", ""),
                             h.DataAttribute("grid-minutes", String(grid.span)),
-                            ...(interactive && props.withEventsDragAndDrop === true
-                              ? [h.DataAttribute("drag", "")]
-                              : []),
-                            ...(interactive && props.withEventResize === true ? [h.DataAttribute("resize", "")] : []),
-                            ...(interactive && props.withDragSlotSelect === true
-                              ? [h.DataAttribute("select", "")]
-                              : []),
-                            ...(interactive && props.withExternalEventDrop === true
-                              ? [h.DataAttribute("external", "")]
-                              : []),
+                            h.DataAttribute("date", date),
                             h.OnMount(Mount.mapMessage(SlotKeyboard(), Function.absurd<M>))
                           ],
                           [
