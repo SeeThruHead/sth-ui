@@ -3,7 +3,7 @@ import { packageSuite } from "@sth-ui/testing/Suites.ts"
 const suite = await packageSuite({
   name: "charts-logic",
   include: ["src/**/*.test.ts"],
-  covered: ["src/shared/geometry.ts", "src/pie/pie.ts", "src/grid/grid.ts"]
+  covered: ["src/shared/geometry.ts", "src/pie/pie.ts", "src/grid/grid.ts", "src/RadarChart/radar.ts"]
 })
 
 export default {

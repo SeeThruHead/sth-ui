@@ -33,7 +33,8 @@ export default defineConfig({
         "**/*.stylex.ts",
         "src/shared/geometry.ts",
         "src/pie/pie.ts",
-        "src/grid/grid.ts"
+        "src/grid/grid.ts",
+        "src/RadarChart/radar.ts"
       ],
       reporter: ["text-summary", "text", "json"],
       reportsDirectory: "coverage/components",
