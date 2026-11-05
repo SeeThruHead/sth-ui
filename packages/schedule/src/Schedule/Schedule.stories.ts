@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, userEvent, waitFor, within } from "storybook/test"
 import { demoApp } from "@sth-ui/core/stories/harness.ts"
 import * as MobileDemo from "./demos/mobile.ts"
+import * as RecurringDemo from "./demos/recurring.ts"
 import * as UsageDemo from "./demos/usage.ts"
 
 const meta: Meta = { title: "Schedule/Schedule" }
@@ -64,5 +65,18 @@ export const Mobile: StoryObj = {
     await shows(canvas, "Friday, January 17")
     await userEvent.click(canvas.getByRole("button", { name: "2025" }))
     await expect(await canvas.findByRole("button", { name: "March" })).toBeVisible()
+  }
+}
+
+export const Recurring: StoryObj = {
+  render: demoApp(RecurringDemo),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(await canvas.findAllByRole("button", { name: "Weekly planning (moved)" })).toHaveLength(2)
+    await expect(canvas.getAllByRole("button", { name: "Weekly planning" }).length).toBeGreaterThan(1)
+    await expect(canvas.getAllByRole("button", { name: "Dentist" })).toHaveLength(2)
+    const week = canvas.getByRole("button", { name: "January 22, 2024" }).closest("[data-month-week]")
+    if (!(week instanceof HTMLElement)) throw new Error("no week")
+    await expect(within(week).getAllByRole("button", { name: "Weekly planning" })).toHaveLength(1)
   }
 }

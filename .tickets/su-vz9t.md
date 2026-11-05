@@ -1,6 +1,6 @@
 ---
 id: su-vz9t
-status: open
+status: closed
 deps: [su-h3dq, su-m6hw]
 links: []
 created: 2026-11-03T03:50:38Z
@@ -24,3 +24,7 @@ Same bar as core components: Mantine's props and Styles API, stories with play f
 **2026-11-05T19:33:14Z**
 
 Started in packages/schedule: events.ts holds the event, recurrence, resource and group data as Schemas; datetime.ts the 'YYYY-MM-DD HH:mm:ss' helpers the views will share. Docs and the views' callback payloads come with DayView and the others.
+
+**2026-11-05T20:53:44Z**
+
+Done: docs schedule/events-data.mdx (event Schema, clicks, out messages, placement rules).
