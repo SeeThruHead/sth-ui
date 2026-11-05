@@ -1,6 +1,6 @@
 ---
 id: su-8z7i
-status: open
+status: closed
 deps: [su-h3dq, su-m6hw]
 links: []
 created: 2026-11-03T03:50:36Z
@@ -18,3 +18,9 @@ Inline year, multiple years and years range picker. Mantine @mantine/dates; sour
 
 Same bar as core components: Mantine's props and Styles API, stories with play functions, docs page, light/dark/phone, checks green with 100% coverage.
 
+
+## Notes
+
+**2026-11-05T15:52:02Z**
+
+Built on a shared picker input: picker/inputModel.ts wraps the Popover and the picker model and ports useDatesInput (closeOnChange for one date and complete ranges, sortDates for several, a half-picked range dropped on close, clear), picker/format.ts ports defaultDateFormatter and HiddenDatesInput's value, and picker/PickerInput.ts renders InputBase as the popover's button with the formatted value or placeholder, the clear button, data-dates-input and data-read-only, the hidden input for name, and the picker in the dropdown. Logic tests at 100%, stories for each type, clearing, read only, presets and closeOnChange.

@@ -36,7 +36,9 @@ export default defineConfig({
         "src/Calendar/model.ts",
         "src/Calendar/levels.ts",
         "src/picker/selection.ts",
-        "src/picker/model.ts"
+        "src/picker/model.ts",
+        "src/picker/inputModel.ts",
+        "src/picker/format.ts"
       ],
       reporter: ["text-summary", "text", "json"],
       reportsDirectory: "coverage/components",
