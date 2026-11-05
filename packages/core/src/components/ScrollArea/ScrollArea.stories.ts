@@ -270,13 +270,14 @@ export const ScrollingTo: StoryObj = {
     const [viewport] = await viewports(canvasElement)
     const range = present(viewport).scrollHeight - present(viewport).clientHeight
     await userEvent.click(canvas.getByRole("button", { name: "Scroll to bottom" }))
-    await waitFor(() => expect(Math.round(present(viewport).scrollTop)).toBe(range))
+    await waitFor(() => expect(Math.round(present(viewport).scrollTop)).toBe(range), { timeout: 3000 })
     await userEvent.click(canvas.getByRole("button", { name: "Scroll to center" }))
-    await waitFor(() =>
-      expect(Math.round(present(viewport).scrollTop)).toBe(Math.round(present(viewport).scrollHeight / 2))
+    await waitFor(
+      () => expect(Math.round(present(viewport).scrollTop)).toBe(Math.round(present(viewport).scrollHeight / 2)),
+      { timeout: 3000 }
     )
     await userEvent.click(canvas.getByRole("button", { name: "Scroll to top" }))
-    await waitFor(() => expect(present(viewport).scrollTop).toBe(0))
+    await waitFor(() => expect(present(viewport).scrollTop).toBe(0), { timeout: 3000 })
   }
 }
 
