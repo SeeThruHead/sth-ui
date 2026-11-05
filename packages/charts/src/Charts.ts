@@ -30,6 +30,8 @@ import { RadialBarChart } from "./RadialBarChart/RadialBarChart.ts"
 import type { RadialBarChartConfig } from "./RadialBarChart/RadialBarChart.ts"
 import { RadarChart } from "./RadarChart/RadarChart.ts"
 import type { RadarChartConfig } from "./RadarChart/RadarChart.ts"
+import { SankeyChart } from "./SankeyChart/SankeyChart.ts"
+import type { SankeyChartConfig } from "./SankeyChart/SankeyChart.ts"
 import { ScatterChart } from "./ScatterChart/ScatterChart.ts"
 import type { ScatterChartConfig } from "./ScatterChart/ScatterChart.ts"
 import { SunburstChart } from "./SunburstChart/SunburstChart.ts"
@@ -63,6 +65,7 @@ export type ChartsComponents = {
   readonly Treemap?: TreemapConfig
   readonly SunburstChart?: SunburstChartConfig
   readonly CandlestickChart?: CandlestickChartConfig
+  readonly SankeyChart?: SankeyChartConfig
 }
 
 export type ChartsConfig = { readonly components?: ChartsComponents }
@@ -91,7 +94,8 @@ export const createCharts = (config: ChartsConfig = {}) => {
     BarsList: BarsList(components),
     Treemap: Treemap(components),
     SunburstChart: SunburstChart(components),
-    CandlestickChart: CandlestickChart(components)
+    CandlestickChart: CandlestickChart(components),
+    SankeyChart: SankeyChart(components)
   }
 }
 
