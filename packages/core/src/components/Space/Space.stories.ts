@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, within } from "storybook/test"
-import { demo } from "../../stories/harness.ts"
+import { initialArgs } from "../../stories/controls.ts"
+import { configure, demo } from "../../stories/harness.ts"
+import * as ConfiguratorDemo from "./demos/configurator.ts"
 import * as UsageDemo from "./demos/usage.ts"
 import * as InACrampedRowDemo from "./demos/in-acramped-row.ts"
 
@@ -32,4 +34,10 @@ export const InACrampedRow: StoryObj = {
     await expect(gapBetween(left, right)).toBe(32)
     await expect(gapBetween(right, canvas.getByText("End"))).toBeLessThan(24)
   }
+}
+
+export const Configurator: StoryObj = {
+  render: configure(ConfiguratorDemo, { centered: true }),
+  args: initialArgs(ConfiguratorDemo.configurator.controls),
+  play: async (context) => Usage.play?.(context)
 }

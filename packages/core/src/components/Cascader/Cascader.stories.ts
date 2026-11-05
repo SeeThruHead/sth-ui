@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, userEvent, waitFor, within } from "storybook/test"
 import { present } from "../../stories/dom.ts"
-import { demoApp } from "../../stories/harness.ts"
+import { initialArgs } from "../../stories/controls.ts"
+import { configureApp, demoApp } from "../../stories/harness.ts"
+import * as ConfiguratorDemo from "./demos/configurator.ts"
 import * as BehaviourDemo from "./demos/behaviour.ts"
 import * as DisplayDemo from "./demos/display.ts"
 import * as SearchDemo from "./demos/search.ts"
@@ -248,5 +250,13 @@ export const RightToLeft: StoryObj = {
     await user.keyboard("{ArrowLeft}")
     await waitFor(() => expect(option("Japan")).toHaveAttribute("data-active"))
     await expect(css(option("Asia").lastElementChild).rotate).toBe("90deg")
+  }
+}
+
+export const Configurator: StoryObj = {
+  render: configureApp(ConfiguratorDemo, { centered: true }),
+  args: initialArgs(ConfiguratorDemo.configurator.controls),
+  play: async ({ canvasElement }) => {
+    await expect(await within(canvasElement).findByText("Input label")).toBeVisible()
   }
 }

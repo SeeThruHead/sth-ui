@@ -10,6 +10,7 @@ hide_title: true
 ---
 
 import { Example } from "@site/src/components/Example"
+import { Configurator } from "@site/src/components/Configurator"
 
 ## Usage
 
@@ -19,7 +20,7 @@ showing a tooltip next to it. Keep `Tour.Model` (from `Tour.init({ id })`) in yo
 `Tour.update(model, message, Tour.tourContext({ steps, ...options }))`. Each step is
 `{ target, title, children }`, where `target` is the id of the element it points at.
 
-<Example height={260} story="overlays-tour--usage" caption="Start the tour, then use Next, Back or Skip" />
+<Configurator story="overlays-tour--configurator" />
 
 ## Beacon mode
 

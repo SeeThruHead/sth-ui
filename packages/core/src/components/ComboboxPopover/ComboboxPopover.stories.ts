@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, userEvent, waitFor, within } from "storybook/test"
 import { present } from "../../stories/dom.ts"
-import { demoApp } from "../../stories/harness.ts"
+import { initialArgs } from "../../stories/controls.ts"
+import { configureApp, demoApp } from "../../stories/harness.ts"
+import * as ConfiguratorDemo from "./demos/configurator.ts"
 import * as MultipleDemo from "./demos/multiple.ts"
 import * as OptionsDemo from "./demos/options.ts"
 import * as SearchableDemo from "./demos/searchable.ts"
@@ -210,5 +212,13 @@ export const CheckOnTheRight: StoryObj = {
     await user.keyboard("{Escape}")
     await user.click(canvas.getByRole("button", { name: "Open dropdown" }))
     await waitFor(() => expect(page.getByText("No options available")).toBeVisible())
+  }
+}
+
+export const Configurator: StoryObj = {
+  render: configureApp(ConfiguratorDemo, { centered: true }),
+  args: initialArgs(ConfiguratorDemo.configurator.controls),
+  play: async ({ canvasElement }) => {
+    await expect(await within(canvasElement).findByRole("button", { name: "React" })).toBeVisible()
   }
 }

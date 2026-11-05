@@ -10,6 +10,7 @@ hide_title: true
 ---
 
 import { Example } from "@site/src/components/Example"
+import { Configurator } from "@site/src/components/Configurator"
 
 ## Usage
 
@@ -17,7 +18,7 @@ Accordion is built from parts: `accordionItem({ value, children })` holds an `ac
 `accordionPanel` (the content, animated with [Collapse](/miscellaneous/collapse)). It is controlled: pass `value`
 (the open item, or `null`) and `onChange`, which gets the next value.
 
-<Example height={420} story="datadisplay-accordion--usage" caption="Apples open, click another item" />
+<Configurator story="datadisplay-accordion--configurator" />
 
 ## Variants
 

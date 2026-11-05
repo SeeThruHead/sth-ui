@@ -5,7 +5,9 @@ import { defineMessageUnion } from "foldkit/message"
 import * as Subscription from "foldkit/subscription"
 import { Option } from "effect"
 import { expect, userEvent, waitFor, within } from "storybook/test"
-import { app, demoApp, eventsView } from "../../stories/harness.ts"
+import { initialArgs } from "../../stories/controls.ts"
+import { app, configureApp, demoApp, eventsView } from "../../stories/harness.ts"
+import * as ConfiguratorDemo from "./demos/configurator.ts"
 import * as UsageDemo from "./demos/usage.ts"
 import * as LimitsDemo from "./demos/limits.ts"
 import * as RowsDemo from "./demos/rows.ts"
@@ -398,3 +400,11 @@ export const DraggingUsageDemo: StoryObj = { render: demoApp(UsageDemo), play: d
 export const DraggingLimitsDemo: StoryObj = { render: demoApp(LimitsDemo), play: dragsTheHandle }
 
 export const DraggingFixedSidebarDemo: StoryObj = { render: demoApp(FixedSidebarDemo), play: dragsTheHandle }
+
+export const Configurator: StoryObj = {
+  render: configureApp(ConfiguratorDemo, { centered: true }),
+  args: initialArgs(ConfiguratorDemo.configurator.controls),
+  play: async ({ canvasElement }) => {
+    await expect(await within(canvasElement).findByRole("separator")).toBeVisible()
+  }
+}

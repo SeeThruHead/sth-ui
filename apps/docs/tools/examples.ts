@@ -52,7 +52,10 @@ const configuratorOf = Effect.fn("examples.configuratorOf")(function* (file: str
   const path = yield* Path.Path
   const lines = (yield* fs.readFileString(file)).split("\n")
   const start = lines.findIndex((line) => line.startsWith("export const configurator = defineConfigurator("))
-  const helper = path.resolve(path.dirname(file), "../../../stories/controls.ts")
+  const specifier = /import \{ defineConfigurator \} from "([^"]+)"/.exec(lines.join("\n"))?.[1] ?? ""
+  const helper = specifier.startsWith(".")
+    ? path.resolve(path.dirname(file), specifier)
+    : path.join(import.meta.dirname, "../../../packages/core/src", specifier.replace("@sth-ui/core/", ""))
   const cache = path.join(import.meta.dirname, "../node_modules/.cache/configurators")
   const module = path.join(cache, `${id}.ts`)
   yield* fs.makeDirectory(cache, { recursive: true })

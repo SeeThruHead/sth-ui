@@ -7,7 +7,9 @@ import { HeartbeatIcon } from "@sth-ui/icons/icons/HeartbeatIcon.ts"
 import type { Icon } from "@sth-ui/icons/Icon.ts"
 import { present } from "../../stories/dom.ts"
 import type { Kit } from "../../stories/harness.ts"
-import { demo, demoApp, story } from "../../stories/harness.ts"
+import { initialArgs } from "../../stories/controls.ts"
+import { configure, demo, demoApp, story } from "../../stories/harness.ts"
+import * as ConfiguratorDemo from "./demos/configurator.ts"
 import * as ActiveDemo from "./demos/active.ts"
 import * as NestedDemo from "./demos/nested.ts"
 import type { NavLinkVariant } from "./NavLink.ts"
@@ -185,4 +187,10 @@ export const ChoosingActiveDemo: StoryObj = {
     await userEvent.click(present(security))
     await waitFor(() => expect(security).toHaveAttribute("data-active"))
   }
+}
+
+export const Configurator: StoryObj = {
+  render: configure(ConfiguratorDemo, { centered: true }),
+  args: initialArgs(ConfiguratorDemo.configurator.controls),
+  play: async (context) => Usage.play?.(context)
 }

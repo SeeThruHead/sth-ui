@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, userEvent, waitFor, within } from "storybook/test"
 import { present } from "../../stories/dom.ts"
-import { demo, demoApp } from "../../stories/harness.ts"
+import { initialArgs } from "../../stories/controls.ts"
+import { configure, demo, demoApp } from "../../stories/harness.ts"
+import * as ConfiguratorDemo from "./demos/textarea/configurator.ts"
 import * as AutosizeDemo from "./demos/textarea/autosize.ts"
 import * as BottomSectionDemo from "./demos/textarea/bottom-section.ts"
 import * as DisabledDemo from "./demos/textarea/disabled.ts"
@@ -143,5 +145,15 @@ export const Dark: StoryObj = {
   play: async ({ canvasElement }) => {
     const textarea = await within(canvasElement).findByRole("textbox", { name: "Input label" })
     await expect(css(textarea).backgroundColor).toBe("rgb(46, 46, 46)")
+  }
+}
+
+export const Configurator: StoryObj = {
+  render: configure(ConfiguratorDemo, { centered: true }),
+  args: initialArgs(ConfiguratorDemo.configurator.controls),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByText("Input label")).toBeVisible()
+    await expect(canvas.getByText("Input description")).toBeVisible()
   }
 }

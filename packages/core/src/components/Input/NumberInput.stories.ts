@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, userEvent, waitFor, within } from "storybook/test"
 import { present } from "../../stories/dom.ts"
-import { demoApp } from "../../stories/harness.ts"
+import { initialArgs } from "../../stories/controls.ts"
+import { configureApp, demoApp } from "../../stories/harness.ts"
+import * as ConfiguratorDemo from "./demos/number-input/configurator.ts"
 import * as AllowDecimalDemo from "./demos/number-input/allow-decimal.ts"
 import * as AllowNegativeDemo from "./demos/number-input/allow-negative.ts"
 import * as ExtrasDemo from "./demos/number-input/extras.ts"
@@ -316,5 +318,15 @@ export const UsingExtras: StoryObj = {
     await waitFor(() => expect(custom).toHaveValue("6"))
     await user.click(canvas.getByRole("button", { name: "Decrement" }))
     await waitFor(() => expect(custom).toHaveValue("5"))
+  }
+}
+
+export const Configurator: StoryObj = {
+  render: configureApp(ConfiguratorDemo, { centered: true }),
+  args: initialArgs(ConfiguratorDemo.configurator.controls),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByText("Input label")).toBeVisible()
+    await expect(canvas.getByText("Input description")).toBeVisible()
   }
 }

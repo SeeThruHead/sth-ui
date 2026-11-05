@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, within } from "storybook/test"
 import { present } from "../../stories/dom.ts"
-import { demo } from "../../stories/harness.ts"
+import { initialArgs } from "../../stories/controls.ts"
+import { configure, demo } from "../../stories/harness.ts"
+import * as ConfiguratorDemo from "./demos/configurator.ts"
 import * as DisabledDemo from "./demos/disabled.ts"
 import * as UsageDemo from "./demos/usage.ts"
 import * as VariantsDemo from "./demos/variants.ts"
@@ -74,5 +76,13 @@ export const WithoutLegend: StoryObj = {
   play: async ({ canvasElement }) => {
     const fieldset = await within(canvasElement).findByRole("group", { name: "Address" })
     await expect(fieldset.querySelector("legend")).toBeNull()
+  }
+}
+
+export const Configurator: StoryObj = {
+  render: configure(ConfiguratorDemo, { centered: true }),
+  args: initialArgs(ConfiguratorDemo.configurator.controls),
+  play: async ({ canvasElement }) => {
+    await expect(await within(canvasElement).findByRole("group", { name: "Personal information" })).toBeVisible()
   }
 }

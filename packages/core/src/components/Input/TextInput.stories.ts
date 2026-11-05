@@ -2,7 +2,9 @@ import type { Meta, StoryObj } from "@storybook/html-vite"
 import * as stylex from "@stylexjs/stylex"
 import { expect, userEvent, waitFor, within } from "storybook/test"
 import { present } from "../../stories/dom.ts"
-import { demo, demoApp, story } from "../../stories/harness.ts"
+import { initialArgs } from "../../stories/controls.ts"
+import { configure, demo, demoApp, story } from "../../stories/harness.ts"
+import * as ConfiguratorDemo from "./demos/text-input/configurator.ts"
 import * as ControlledDemo from "./demos/text-input/controlled.ts"
 import * as DisabledDemo from "./demos/text-input/disabled.ts"
 import * as ErrorDemo from "./demos/text-input/error.ts"
@@ -179,5 +181,15 @@ export const ThemeConfig: StoryObj = {
     const button = canvas.getByRole("button", { name: "Pick a colour" })
     await expect(css(button).backgroundColor).toBe("rgb(255, 255, 255)")
     await expect(css(canvas.getByText("Pick a colour")).textTransform).toBe("none")
+  }
+}
+
+export const Configurator: StoryObj = {
+  render: configure(ConfiguratorDemo, { centered: true }),
+  args: initialArgs(ConfiguratorDemo.configurator.controls),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByText("Input label")).toBeVisible()
+    await expect(canvas.getByText("Input description")).toBeVisible()
   }
 }

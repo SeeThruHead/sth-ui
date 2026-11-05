@@ -10,6 +10,7 @@ hide_title: true
 ---
 
 import { Example } from "@site/src/components/Example"
+import { Configurator } from "@site/src/components/Configurator"
 
 ## Usage
 
@@ -18,7 +19,7 @@ level. It takes every [Input](/inputs/input) prop. Hold `Cascader.init({ id })` 
 context from `Cascader.cascaderContext(props)`; it returns `Changed` with the path (or `null`), `Opened`, `Closed` and
 `SearchChanged` out messages.
 
-<Example height={140} story="combobox-cascader--usage" caption="Pick a location" />
+<Configurator story="combobox-cascader--configurator" />
 
 Arrow keys move within a column (ArrowRight opens the next level, ArrowLeft goes back, swapped with `dir: "rtl"`),
 Enter chooses, and Escape closes and returns focus to the field.

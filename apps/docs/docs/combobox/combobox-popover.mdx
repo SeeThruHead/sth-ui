@@ -10,6 +10,7 @@ hide_title: true
 ---
 
 import { Example } from "@site/src/components/Example"
+import { Configurator } from "@site/src/components/Configurator"
 
 ## Usage
 
@@ -18,7 +19,7 @@ your button (`bind`). Hold `ComboboxPopover.init({ id })` in your model and pass
 `value` and the selectable `options` (`ComboboxPopover.optionsOf(props)` gives them); it returns `Changed` (or
 `ChangedMany` when `multiple`), `OptionSubmitted`, `Opened`, `Closed` and `SearchChanged` out messages.
 
-<Example height={100} story="combobox-comboboxpopover--usage" caption="Choose a framework" />
+<Configurator story="combobox-comboboxpopover--configurator" />
 
 Arrow keys move through the options, Enter chooses, and Escape closes and returns focus to the button.
 

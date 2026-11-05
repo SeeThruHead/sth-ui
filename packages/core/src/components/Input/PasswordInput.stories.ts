@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, userEvent, waitFor, within } from "storybook/test"
 import { present } from "../../stories/dom.ts"
-import { demo, demoApp } from "../../stories/harness.ts"
+import { initialArgs } from "../../stories/controls.ts"
+import { configureApp, demo, demoApp } from "../../stories/harness.ts"
+import * as ConfiguratorDemo from "./demos/password-input/configurator.ts"
 import * as ControlledDemo from "./demos/password-input/controlled-visibility.ts"
 import * as DisabledDemo from "./demos/password-input/disabled.ts"
 import * as ErrorDemo from "./demos/password-input/error.ts"
@@ -185,5 +187,15 @@ export const RevealingSuccess: StoryObj = {
     const canvas = within(canvasElement)
     await userEvent.click(await canvas.findByRole("button", { name: toggleName }))
     await waitFor(() => expect(canvas.getByLabelText("Password Input")).toHaveAttribute("type", "text"))
+  }
+}
+
+export const Configurator: StoryObj = {
+  render: configureApp(ConfiguratorDemo, { centered: true }),
+  args: initialArgs(ConfiguratorDemo.configurator.controls),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByText("Input label")).toBeVisible()
+    await expect(canvas.getByText("Input description")).toBeVisible()
   }
 }

@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, screen, userEvent, waitFor, within } from "storybook/test"
 import { present } from "../../stories/dom.ts"
-import { demoApp } from "../../stories/harness.ts"
+import { initialArgs } from "../../stories/controls.ts"
+import { configureApp, demoApp } from "../../stories/harness.ts"
+import * as ConfiguratorDemo from "./demos/configurator.ts"
 import * as BeaconStatesDemo from "./demos/beacon-states.ts"
 import * as BeaconDemo from "./demos/beacon.ts"
 import * as CenteredDemo from "./demos/centered.ts"
@@ -376,5 +378,13 @@ export const SteppingCustomContent: StoryObj = {
     await userEvent.click(within(tooltip).getByRole("button", { name: "Next" }))
     await waitFor(() => expect(tooltip).toHaveAccessibleName("Settings"))
     await expect(present(tooltip.querySelector("[data-step-icon]"))).toHaveAttribute("data-step-icon", "2")
+  }
+}
+
+export const Configurator: StoryObj = {
+  render: configureApp(ConfiguratorDemo, { centered: true }),
+  args: initialArgs(ConfiguratorDemo.configurator.controls),
+  play: async ({ canvasElement }) => {
+    await expect(await within(canvasElement).findByRole("button", { name: "Start tour" })).toBeVisible()
   }
 }

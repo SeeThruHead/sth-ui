@@ -45,14 +45,24 @@ const literal = (value: Value): string => (typeof value === "string" ? JSON.stri
 const propLiteral = (prop: string, value: Value): string =>
   prop === "children" ? `[${literal(value)}]` : literal(value)
 
+const placeholder = (control: Control): string => `{{${control.prop}}}`
+
+const valueOf = (control: Control, values: StoryArgs): Value => values[control.prop] ?? control.initial
+
 export const codeOf = (spec: Spec, values: StoryArgs): string =>
-  spec.code.replace(
-    "{{props}}",
-    spec.controls
-      .filter((control) => values[control.prop] !== control.library)
-      .map((control) => `  ${control.prop}: ${propLiteral(control.prop, values[control.prop] ?? control.initial)},\n`)
-      .join("")
-  )
+  spec.controls
+    .filter((control) => spec.code.includes(placeholder(control)))
+    .reduce(
+      (code, control) => code.replaceAll(placeholder(control), literal(valueOf(control, values))),
+      spec.code.replace(
+        "{{props}}",
+        spec.controls
+          .filter((control) => !spec.code.includes(placeholder(control)))
+          .filter((control) => values[control.prop] !== control.library)
+          .map((control) => `  ${control.prop}: ${propLiteral(control.prop, valueOf(control, values))},\n`)
+          .join("")
+      )
+    )
 
 const Field = ({
   label,

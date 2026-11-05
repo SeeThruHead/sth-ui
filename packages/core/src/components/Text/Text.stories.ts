@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, within } from "storybook/test"
-import { demo } from "../../stories/harness.ts"
+import { initialArgs } from "../../stories/controls.ts"
+import { configure, demo } from "../../stories/harness.ts"
+import * as ConfiguratorDemo from "./demos/configurator.ts"
 import * as UsageDemo from "./demos/usage.ts"
 import * as SizesDemo from "./demos/sizes.ts"
 import * as WeightsDemo from "./demos/weights.ts"
@@ -100,5 +102,13 @@ export const InheritAndInline: StoryObj = {
     const label = canvas.getByText("A label, balanced")
     await expect(label.tagName).toBe("LABEL")
     await expect(style(label).textWrap).toBe("balance")
+  }
+}
+
+export const Configurator: StoryObj = {
+  render: configure(ConfiguratorDemo, { centered: true }),
+  args: initialArgs(ConfiguratorDemo.configurator.controls),
+  play: async ({ canvasElement }) => {
+    await expect(await within(canvasElement).findByText("Gradient Text")).toBeVisible()
   }
 }

@@ -57,12 +57,13 @@ export const cascadersDemo = (specs: Readonly<Record<string, Spec>>) => {
       )
     }
   }
-  const cascader = (h: HtmlBuilder<Message>, ui: Ui, model: Model, name: string): Html => {
+  const cascader = (h: HtmlBuilder<Message>, ui: Ui, model: Model, name: string, extra: Partial<Spec> = {}): Html => {
     const entry = entryOf(model, name)
     const { initial: _initial, ...spec } = specOf(name)
 
     return ui.Cascader(h, {
       ...spec,
+      ...extra,
       model: entry.cascader,
       value: entry.value,
       toParentMessage: (message) => Message.Got({ name, message })

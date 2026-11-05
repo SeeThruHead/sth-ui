@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, within } from "storybook/test"
 
-import { demo } from "../../stories/harness.ts"
+import { initialArgs } from "../../stories/controls.ts"
+import { configure, demo } from "../../stories/harness.ts"
+import * as ConfiguratorDemo from "./demos/configurator.ts"
 
 import { present } from "../../stories/dom.ts"
 
@@ -89,5 +91,13 @@ export const ContainerQueries: StoryObj = {
   play: async ({ canvasElement }) => {
     const half = await colOf(canvasElement, "Half from xs")
     await expect(width(half)).toBeCloseTo((700 - 16) / 2, 0)
+  }
+}
+
+export const Configurator: StoryObj = {
+  render: configure(ConfiguratorDemo, { centered: true }),
+  args: initialArgs(ConfiguratorDemo.configurator.controls),
+  play: async ({ canvasElement }) => {
+    await expect(await within(canvasElement).findByText("1")).toBeVisible()
   }
 }

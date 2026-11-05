@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, within } from "storybook/test"
-import { demo } from "../../stories/harness.ts"
+import { initialArgs } from "../../stories/controls.ts"
+import { configure, demo } from "../../stories/harness.ts"
+import * as ConfiguratorDemo from "./demos/configurator.ts"
 import * as OrdersDemo from "./demos/orders.ts"
 import * as SizesDemo from "./demos/sizes.ts"
 import * as ClampAndWrapDemo from "./demos/clamp-and-wrap.ts"
@@ -47,5 +49,13 @@ export const ClampAndWrap: StoryObj = {
     await expect(style(clamped).webkitLineClamp).toBe("1")
     await expect(clamped.getBoundingClientRect().height).toBeCloseTo(22 * 1.4, 0)
     await expect(style(canvas.getByRole("heading", { level: 4 })).textWrap).toBe("balance")
+  }
+}
+
+export const Configurator: StoryObj = {
+  render: configure(ConfiguratorDemo, { centered: true }),
+  args: initialArgs(ConfiguratorDemo.configurator.controls),
+  play: async ({ canvasElement }) => {
+    await expect(await within(canvasElement).findByRole("heading", { level: 2 })).toBeVisible()
   }
 }
