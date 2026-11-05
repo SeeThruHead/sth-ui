@@ -19,3 +19,17 @@ jobs:
       - uses: actions/checkout@v4
       - name: Check every project
         run: dagger call check --source .
+
+  publish:
+    needs: check
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: boat
+    env:
+      DAGGER_NO_NAG: "1"
+      NPM_PUBLISH_TOKEN: ${{ secrets.NPM_PUBLISH_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish canaries to the Gitea npm registry
+        run: |
+          date=$(TZ=UTC git log -1 --format=%cd --date=format-local:%Y%m%d%H%M%S)
+          dagger call publish --source . --token env:NPM_PUBLISH_TOKEN --date "$date" --sha "$GITHUB_SHA"

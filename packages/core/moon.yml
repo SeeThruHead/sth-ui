@@ -22,6 +22,10 @@ tasks:
     inputs: ["src/**/*", "vitest.components.config.ts", ".storybook/**/*", "@group(upstream)"]
   test:
     deps: [test-logic, test-components]
+  build:
+    command: bun run build
+    inputs: ["src/**/*", "tsconfig.json", "tsconfig.build.json", "@group(upstream)"]
+    outputs: ["lib"]
   format:
     command: bun run format:check
     inputs: ["**/*", /.oxfmtrc.json]

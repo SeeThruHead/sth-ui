@@ -17,6 +17,10 @@ tasks:
   test:
     command: bun run test
     inputs: ["src/**/*", "tools/**/*", "vitest.config.ts", "@group(upstream)"]
+  build:
+    command: bun run build
+    inputs: ["src/**/*", "tsconfig.json", "tsconfig.build.json", "@group(upstream)"]
+    outputs: ["lib"]
   format:
     command: bun run format:check
     inputs: ["**/*", /.oxfmtrc.json]

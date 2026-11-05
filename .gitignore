@@ -5,6 +5,8 @@ node_modules/
 *.db-*
 coverage/
 dist/
+/packages/*/lib/
+/.publish/
 dagger/sdk/
 .moon/cache/
 image.txt

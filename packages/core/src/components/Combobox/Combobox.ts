@@ -2,7 +2,7 @@ import * as stylex from "@stylexjs/stylex"
 import * as FoldkitCombobox from "@foldkit/ui/combobox"
 import { Array as Arr, Option, Predicate, Struct } from "effect"
 import { childAttributes } from "foldkit/html"
-import type { Html, HtmlBuilder } from "foldkit/html"
+import type { ChildAttribute, Html, HtmlBuilder } from "foldkit/html"
 import type { Child } from "../../content.ts"
 import { radiusValue, stylePropNames } from "../../styles/styleProps.ts"
 import type { StyleValue } from "../../styles/styleProps.ts"
@@ -181,6 +181,18 @@ export type ComboboxListProps = Pick<
   | "size"
 >
 
+export type ListInputs = {
+  readonly items: ReadonlyArray<string>
+  readonly itemToConfig: (value: string, context: { readonly isActive: boolean }) => { readonly content: Html }
+  readonly itemToValue: (value: string) => string
+  readonly itemToDisplayText: (value: string) => string
+  readonly isItemDisabled: (value: string) => boolean
+  readonly itemsAttributes: ReadonlyArray<ChildAttribute>
+  readonly itemsScrollAttributes?: ReadonlyArray<ChildAttribute>
+  readonly itemGroupKey?: (value: string) => string
+  readonly groupToHeading?: (key: string) => { readonly content: Html } | undefined
+}
+
 export const listInputs = <M>(
   h: HtmlBuilder<M>,
   props: ComboboxListProps,
@@ -191,7 +203,7 @@ export const listInputs = <M>(
     readonly isChosen: (value: string) => boolean
     readonly pointer?: boolean
   }
-) => {
+): ListInputs => {
   const size = props.size ?? "sm"
   const items = props.data.map(toItem)
   const filter = props.filter ?? contains
