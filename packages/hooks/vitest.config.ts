@@ -9,7 +9,12 @@ const suite = await packageSuite({
     "src/useQueue/queue.ts",
     "src/useStateHistory/history.ts",
     "src/useListState/list.ts",
-    "src/useSelection/selection.ts"
+    "src/useSelection/selection.ts",
+    "src/useMediaQuery/mediaQuery.ts",
+    "src/useColorScheme/colorScheme.ts",
+    "src/useOrientation/orientation.ts",
+    "src/useIdle/idle.ts",
+    "src/useWindowEvent/windowEvent.ts"
   ]
 })
 
