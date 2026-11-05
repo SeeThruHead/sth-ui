@@ -1,6 +1,6 @@
 import { Editor } from "@tiptap/core"
 import type { AnyExtension } from "@tiptap/core"
-import { Effect, Option, Queue, Schema, Stream } from "effect"
+import { Effect, Option, Predicate, Queue, Schema, Stream } from "effect"
 import * as Command from "foldkit/command"
 import { defineMessageUnion } from "foldkit/message"
 import * as Mount from "foldkit/mount"
@@ -11,7 +11,8 @@ import * as FileInput from "@sth-ui/core/components/FileInput/FileInput.ts"
 import * as Popover from "@sth-ui/core/components/Popover/Popover.ts"
 import * as FoldkitFile from "foldkit/file"
 import { Duration, Random } from "effect"
-import { failUpload, finishUpload, imageFiles, removeUpload, uploadOptionsOf } from "../upload.ts"
+import { failUpload, finishUpload, imageFiles, imageFilesEvent, removeUpload, uploadOptionsOf } from "../upload.ts"
+import type { ImageFilesDetail } from "../upload.ts"
 import type { ResolvedUploadOptions } from "../upload.ts"
 import * as Subscription from "foldkit/subscription"
 import { contentId, editorOf, emptySnapshot, linkCalls, runCalls, runControl, snapshotOf, Snapshot } from "../editor.ts"
@@ -63,7 +64,8 @@ export const Message = defineMessageUnion({
   HoveredTableSize: { columns: Schema.Int, rows: Schema.Int },
   LeftTableGrid: {},
   InsertedTable: { columns: Schema.Int, rows: Schema.Int, withHeaderRow: Schema.Boolean },
-  GotImageInput: { message: FileInput.Message }
+  GotImageInput: { message: FileInput.Message },
+  DroppedImageFiles: { files: Schema.Array(FoldkitFile.File), at: Schema.Int }
 })
 export type Message = typeof Message.Type
 
@@ -204,19 +206,24 @@ const uploadOne = (editor: Editor, options: ResolvedUploadOptions, { file, uploa
 const uploadAll = Effect.fn("RichTextEditor.uploadAll")(function* (
   editor: Editor,
   options: ResolvedUploadOptions,
-  files: ReadonlyArray<File>
+  files: ReadonlyArray<File>,
+  at: number | undefined
 ) {
   const uploads = yield* Effect.forEach(imageFiles(files), pending)
-  runCalls(editor, [{ name: "insertContent", args: [uploads.map(placeholder)] }])
+  runCalls(editor, [
+    at === undefined
+      ? { name: "insertContent", args: [uploads.map(placeholder)] }
+      : { name: "insertContentAt", args: [at, uploads.map(placeholder)] }
+  ])
   yield* Effect.forEach(uploads, (upload) => uploadOne(editor, options, upload), { concurrency: "unbounded" })
 
   return Message.Ran()
 })
 
 export const UploadImages = Command.define("RichTextEditorUploadImages", {
-  args: { id: Schema.String, files: Schema.Array(FoldkitFile.File) },
+  args: { id: Schema.String, files: Schema.Array(FoldkitFile.File), at: Schema.optional(Schema.Int) },
   messages: [Message.Ran],
-  execute: ({ id, files }) =>
+  execute: ({ id, files, at }) =>
     Option.match(
       Option.zipWith(editorOf(id), Option.flatMap(editorOf(id), uploadOptionsOf), (editor, options) => ({
         editor,
@@ -224,7 +231,7 @@ export const UploadImages = Command.define("RichTextEditorUploadImages", {
       })),
       {
         onNone: () => Effect.succeed(Message.Ran()),
-        onSome: ({ editor, options }) => uploadAll(editor, options, files)
+        onSome: ({ editor, options }) => uploadAll(editor, options, files, at)
       }
     )
 })
@@ -379,6 +386,11 @@ export const update = (model: Model, message: Message): Result =>
         outMessages: []
       }
     },
+    DroppedImageFiles: ({ files, at }) => ({
+      model,
+      commands: [UploadImages({ id: model.id, files, at })],
+      outMessages: []
+    }),
     ToggledSourceCode: () => ({
       model: { ...model, sourceCode: !model.sourceCode },
       commands: [ToggleSourceCode({ id: model.id, active: !model.sourceCode })],
@@ -405,36 +417,52 @@ export const subscriptions = Subscription.lift(ColorPicker.subscriptions)<Model,
   toParentMessage: (message) => Message.GotColorPicker({ message })
 })
 
+const isDetail = (value: unknown): value is ImageFilesDetail =>
+  Predicate.hasProperty(value, "files") && Predicate.hasProperty(value, "at") && Array.isArray(value.files)
+
+const detailOf = (event: Event): Option.Option<ImageFilesDetail> =>
+  event instanceof CustomEvent ? Option.liftPredicate(event.detail, isDetail) : Option.none()
+
 export type EditorConfig = { readonly extensions: ReadonlyArray<AnyExtension>; readonly editable?: boolean }
 
 export const create = (config: EditorConfig) => ({
   config,
   Mount: Mount.defineStream("RichTextEditorContent", {
     args: { content: Schema.String },
-    messages: [Message.Changed],
+    messages: [Message.Changed, Message.DroppedImageFiles],
     execute: ({ element, content }) =>
-      Stream.callback<typeof Message.Changed.Type>((queue) => {
+      Stream.callback<typeof Message.Changed.Type | typeof Message.DroppedImageFiles.Type>((queue) => {
         const report = ({ editor }: { readonly editor: Editor }) => {
           Queue.offerUnsafe(queue, Message.Changed({ snapshot: snapshotOf(editor) }))
         }
+        const dropped = (event: Event) => {
+          Option.map(detailOf(event), ({ files, at }) =>
+            Queue.offerUnsafe(queue, Message.DroppedImageFiles({ files, at }))
+          )
+        }
 
         return Effect.acquireRelease(
-          Effect.sync(
-            () =>
-              new Editor({
-                element,
-                content,
-                extensions: [...config.extensions, ContentStyles],
-                editable: config.editable ?? true,
-                injectCSS: false,
-                editorProps: { attributes: { class: editorClass, role: "textbox", "aria-multiline": "true" } },
-                onCreate: report,
-                onTransaction: report,
-                onFocus: report,
-                onBlur: report
-              })
-          ),
-          (editor) => Effect.sync(() => editor.destroy())
+          Effect.sync(() => {
+            element.addEventListener(imageFilesEvent, dropped)
+
+            return new Editor({
+              element,
+              content,
+              extensions: [...config.extensions, ContentStyles],
+              editable: config.editable ?? true,
+              injectCSS: false,
+              editorProps: { attributes: { class: editorClass, role: "textbox", "aria-multiline": "true" } },
+              onCreate: report,
+              onTransaction: report,
+              onFocus: report,
+              onBlur: report
+            })
+          }),
+          (editor) =>
+            Effect.sync(() => {
+              element.removeEventListener(imageFilesEvent, dropped)
+              editor.destroy()
+            })
         ).pipe(Effect.flatMap(() => Effect.never))
       })
   })

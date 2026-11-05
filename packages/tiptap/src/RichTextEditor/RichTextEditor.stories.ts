@@ -250,6 +250,13 @@ export const Tables: StoryObj = {
 const imageFile = (name: string) =>
   new File(["<svg xmlns='http://www.w3.org/2000/svg'/>"], name, { type: "image/svg+xml" })
 
+const transfer = (files: ReadonlyArray<File>) => {
+  const data = new DataTransfer()
+  files.forEach((item) => data.items.add(item))
+
+  return data
+}
+
 export const Images: StoryObj = {
   render: demoApp(ImagesDemo),
   play: async ({ canvasElement }) => {
@@ -269,6 +276,36 @@ export const Images: StoryObj = {
     await waitFor(() => expect(within(editor).getByRole("img", { name: "logo.svg" })).toBeVisible(), { timeout: 3000 })
     await expect(editor.querySelectorAll("img")).toHaveLength(3)
     await waitFor(() => expect(editor.querySelectorAll("img")).toHaveLength(2), { timeout: 6000 })
+    const content = present(editor.querySelector(".ProseMirror") ?? editor)
+    content.dispatchEvent(
+      new ClipboardEvent("paste", {
+        bubbles: true,
+        cancelable: true,
+        clipboardData: transfer([new File(["x"], "a.txt")])
+      })
+    )
+    content.dispatchEvent(
+      new ClipboardEvent("paste", {
+        bubbles: true,
+        cancelable: true,
+        clipboardData: transfer([imageFile("pasted.svg")])
+      })
+    )
+    await waitFor(() => expect(editor.querySelectorAll("img")).toHaveLength(3), { timeout: 3000 })
+    const box = content.getBoundingClientRect()
+    content.dispatchEvent(
+      new DragEvent("drop", {
+        bubbles: true,
+        cancelable: true,
+        clientX: box.left + 4,
+        clientY: box.top + 4,
+        dataTransfer: transfer([imageFile("dropped.svg")])
+      })
+    )
+    await waitFor(() => expect(editor.querySelectorAll("img")).toHaveLength(4), { timeout: 3000 })
+    editor.dispatchEvent(new Event("sth-image-files", { bubbles: true }))
+    editor.dispatchEvent(new CustomEvent("sth-image-files", { bubbles: true, detail: { nothing: true } }))
+    await expect(editor.querySelectorAll("img")).toHaveLength(4)
     await userEvent.click(within(plain).getByText("No uploads here"))
     const plainInput = present(plainControl.closest("div")?.querySelector<HTMLInputElement>("input[type=file]"))
     await userEvent.upload(plainInput, [new File(["png"], "photo.png", { type: "image/png" })])

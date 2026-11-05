@@ -1,4 +1,6 @@
 import { Extension } from "@tiptap/core"
+import { Plugin, PluginKey } from "@tiptap/pm/state"
+import type { EditorView } from "@tiptap/pm/view"
 import type { Editor } from "@tiptap/core"
 import type { Node as ProseNode } from "@tiptap/pm/model"
 import { Array as Arr, Option, Predicate } from "effect"
@@ -10,9 +12,40 @@ export type UploadImageOptions = {
   readonly onImageUploadError?: (file: File, error: unknown) => void
 }
 
+export const imageFilesEvent = "sth-image-files"
+
+export type ImageFilesDetail = { readonly files: ReadonlyArray<File>; readonly at: number }
+
+const announce = (view: EditorView, files: ReadonlyArray<File>, at: number): boolean => {
+  const images = imageFiles(files)
+  if (images.length === 0) return false
+  view.dom.dispatchEvent(
+    new CustomEvent<ImageFilesDetail>(imageFilesEvent, { bubbles: true, detail: { files: images, at } })
+  )
+
+  return true
+}
+
+const filesOf = (transfer: DataTransfer | null): ReadonlyArray<File> =>
+  Option.match(Option.fromNullishOr(transfer), { onNone: Arr.empty<File>, onSome: (data) => Array.from(data.files) })
+
+const dropAt = (view: EditorView, event: DragEvent): boolean =>
+  Option.exists(Option.fromNullishOr(view.posAtCoords({ left: event.clientX, top: event.clientY })), ({ pos }) =>
+    announce(view, filesOf(event.dataTransfer), pos)
+  )
+
 export const ImageUploads = Extension.create<Partial<UploadImageOptions>>({
   name: "sthImageUploads",
   addOptions: () => ({}),
+  addProseMirrorPlugins: () => [
+    new Plugin({
+      key: new PluginKey("sthImageUploads"),
+      props: {
+        handlePaste: (view, event) => announce(view, filesOf(event.clipboardData), view.state.selection.to),
+        handleDrop: (view, event) => dropAt(view, event)
+      }
+    })
+  ],
   addGlobalAttributes: () => [
     {
       types: ["image"],

@@ -101,7 +101,8 @@ Add Tiptap's `Image` extension and `ImageUploads.configure({ onImageUpload, onIm
 `richTextEditorImageUploadControl({ accept })` opens a file picker (images by default); each picked image is shown at
 once from the file while `onImageUpload` runs, then replaced by the URL it resolves to (a string, or `{ src, alt,
 title }`). A failed upload calls `onImageUploadError`, is outlined in red and removed after three seconds. Without
-`ImageUploads` the control does nothing.
+`ImageUploads` the control does nothing. Images pasted into the editor, or dropped onto it, upload the same way, at the
+cursor or where they were dropped.
 
 <Example height={420} story="tiptap-richtexteditor--images" caption="Two uploads that succeed and one that fails" />
 
@@ -127,7 +128,7 @@ inline mark its own class, so the HTML it reports stays clean.
 
 ## Not built yet
 
-Uploading images pasted or dropped into the editor is still to come; the Typography and code highlight style switches
+The Typography and code highlight style switches
 wait on the Typography decision.
 
 ## Differences from Mantine
