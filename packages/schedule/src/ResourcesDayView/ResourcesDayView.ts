@@ -19,7 +19,7 @@ import type { MoreEventsPart } from "../MoreEvents/MoreEvents.ts"
 import { expandRecurringEvents } from "../recurrence.ts"
 import { resourceRows, resourcesDayEvents } from "../resourcesLayout.ts"
 import type { ScheduleEventPart } from "../ScheduleEvent/ScheduleEvent.ts"
-import { ScheduleHeader } from "../ScheduleHeader/ScheduleHeader.ts"
+import { resourceViews, ScheduleHeader } from "../ScheduleHeader/ScheduleHeader.ts"
 import type { ScheduleHeaderPart } from "../ScheduleHeader/ScheduleHeader.ts"
 import { timeline, timelineStyles, timelineVarsFor } from "../Timeline/Timeline.ts"
 import type { TimelineOptions, TimelinePart, TimelineProps } from "../Timeline/Timeline.ts"
@@ -131,6 +131,7 @@ export const ResourcesDayView =
             ScheduleHeader(h, {
               ...forwarded,
               view: "day",
+              views: resourceViews,
               labels,
               title: formatDateTime(`${date} 00:00:00`, props.headerFormat ?? "MMMM D, YYYY", props.locale ?? "en"),
               ...(props.onDateChange === undefined

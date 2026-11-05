@@ -10,6 +10,8 @@ import { ResourcesDayView } from "./ResourcesDayView/ResourcesDayView.ts"
 import type { ResourcesDayViewConfig } from "./ResourcesDayView/ResourcesDayView.ts"
 import { ResourcesMonthView } from "./ResourcesMonthView/ResourcesMonthView.ts"
 import type { ResourcesMonthViewConfig } from "./ResourcesMonthView/ResourcesMonthView.ts"
+import { ResourcesSchedule } from "./ResourcesSchedule/ResourcesSchedule.ts"
+import type { ResourcesScheduleConfig } from "./ResourcesSchedule/ResourcesSchedule.ts"
 import { ResourcesWeekView } from "./ResourcesWeekView/ResourcesWeekView.ts"
 import type { ResourcesWeekViewConfig } from "./ResourcesWeekView/ResourcesWeekView.ts"
 import { Schedule } from "./Schedule/Schedule.ts"
@@ -32,6 +34,7 @@ export type ScheduleComponents = {
   readonly ResourcesDayView?: ResourcesDayViewConfig
   readonly ResourcesWeekView?: ResourcesWeekViewConfig
   readonly ResourcesMonthView?: ResourcesMonthViewConfig
+  readonly ResourcesSchedule?: ResourcesScheduleConfig
 }
 
 export type ScheduleConfig = { readonly components?: ScheduleComponents }
@@ -50,6 +53,7 @@ export const createSchedule = (config: ScheduleConfig = {}) => {
     ResourcesDayView: ResourcesDayView(components),
     ResourcesWeekView: ResourcesWeekView(components),
     ResourcesMonthView: ResourcesMonthView(components),
+    ResourcesSchedule: ResourcesSchedule(components),
     ScheduleEvent,
     ScheduleHeader
   }

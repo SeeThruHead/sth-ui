@@ -21,6 +21,7 @@ export type ScheduleHeaderProps<M> = StylesApiProps<ScheduleHeaderPart> & {
   readonly onNext?: M
   readonly onToday?: M
   readonly onViewChange?: (view: ScheduleViewLevel) => M
+  readonly views?: ReadonlyArray<ScheduleViewLevel>
   readonly onAgendaClick?: M
   readonly agendaActive?: boolean
   readonly previousControlProps?: ReadonlyArray<Attribute<M>>
@@ -89,6 +90,8 @@ const chevron = <M>(h: HtmlBuilder<M>, rotate: number): Html =>
   )
 
 const views: ReadonlyArray<ScheduleViewLevel> = ["day", "week", "month", "year"]
+
+export const resourceViews: ReadonlyArray<ScheduleViewLevel> = ["day", "week", "month"]
 
 const switchLabels = {
   day: "switchToDayView",
@@ -209,7 +212,7 @@ export const ScheduleHeader = <M>(h: HtmlBuilder<M>, props: ScheduleHeaderProps<
         h.OnMount(Mount.mapMessage(TabKeys(), Function.absurd<M>)),
         ...(props.viewSelectProps ?? [])
       ],
-      views.map(viewControl)
+      (props.views ?? views).map(viewControl)
     )
   ])
 }

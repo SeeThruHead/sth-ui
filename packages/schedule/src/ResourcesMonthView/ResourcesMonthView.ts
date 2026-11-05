@@ -36,7 +36,7 @@ import { resourceRows } from "../resourcesLayout.ts"
 import type { ResourceRow } from "../resourcesLayout.ts"
 import { ScheduleEvent } from "../ScheduleEvent/ScheduleEvent.ts"
 import type { RenderEvent, ScheduleEventPart } from "../ScheduleEvent/ScheduleEvent.ts"
-import { ScheduleHeader } from "../ScheduleHeader/ScheduleHeader.ts"
+import { resourceViews, ScheduleHeader } from "../ScheduleHeader/ScheduleHeader.ts"
 import type { ScheduleHeaderPart } from "../ScheduleHeader/ScheduleHeader.ts"
 import { GridBehaviour } from "../TimeGrid/TimeGrid.ts"
 import { timelineStyles, timelineVarsFor } from "../Timeline/Timeline.ts"
@@ -395,6 +395,7 @@ export const ResourcesMonthView =
             ScheduleHeader(h, {
               ...forwarded,
               view: "month",
+              views: resourceViews,
               labels,
               title: formatDateTime(`${date} 00:00:00`, props.headerFormat ?? "MMMM YYYY", locale),
               ...(props.onDateChange === undefined

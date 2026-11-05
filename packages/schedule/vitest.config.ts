@@ -20,7 +20,8 @@ const suite = await packageSuite({
     "src/TimeGrid/keys.ts",
     "src/monthLayout.ts",
     "src/Schedule/model.ts",
-    "src/resourcesLayout.ts"
+    "src/resourcesLayout.ts",
+    "src/defined.ts"
   ]
 })
 

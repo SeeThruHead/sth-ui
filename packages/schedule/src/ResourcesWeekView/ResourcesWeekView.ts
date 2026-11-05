@@ -20,7 +20,7 @@ import type { MoreEventsPart } from "../MoreEvents/MoreEvents.ts"
 import { expandRecurringEvents } from "../recurrence.ts"
 import { resourceRows } from "../resourcesLayout.ts"
 import type { ScheduleEventPart } from "../ScheduleEvent/ScheduleEvent.ts"
-import { ScheduleHeader } from "../ScheduleHeader/ScheduleHeader.ts"
+import { resourceViews, ScheduleHeader } from "../ScheduleHeader/ScheduleHeader.ts"
 import type { ScheduleHeaderPart } from "../ScheduleHeader/ScheduleHeader.ts"
 import { timeline, timelineStyles, timelineVarsFor } from "../Timeline/Timeline.ts"
 import type { TimelineOptions, TimelinePart, TimelineProps } from "../Timeline/Timeline.ts"
@@ -162,6 +162,7 @@ export const ResourcesWeekView =
             ScheduleHeader(h, {
               ...forwarded,
               view: "week",
+              views: resourceViews,
               labels,
               title,
               ...(props.onDateChange === undefined

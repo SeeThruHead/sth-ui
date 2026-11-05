@@ -6,6 +6,7 @@ import { stylesApi, withDefaults } from "@sth-ui/core/styles/StylesApi.ts"
 import type { ComponentConfig, StylesApiProps } from "@sth-ui/core/styles/StylesApi.ts"
 import type { DateString } from "@sth-ui/dates/date/date.ts"
 import type { DateTimeString } from "../datetime.ts"
+import { defined } from "../defined.ts"
 import { DayView } from "../DayView/DayView.ts"
 import type { DayViewConfig, DayViewOptions } from "../DayView/DayView.ts"
 import type { ScheduleEvent as EventData } from "../events.ts"
@@ -73,13 +74,6 @@ const styles = stylex.create({
   desktop: { display: { default: "block", "@container (width <= 600px)": "none" }, height: "100%" },
   mobile: { display: { default: "none", "@container (width <= 600px)": "block" }, height: "100%" }
 })
-
-type Defined<T> = { readonly [K in keyof T]?: Exclude<T[K], undefined> }
-
-function defined<T extends object>(value: T): Defined<T>
-function defined(value: object): object {
-  return Object.fromEntries(Object.entries(value).filter(([, item]) => item !== undefined))
-}
 
 export const Schedule =
   (config: { readonly Schedule?: ScheduleConfig } & ScheduleConfig) =>
