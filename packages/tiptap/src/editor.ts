@@ -1,7 +1,9 @@
 import { Editor } from "@tiptap/core"
-import { Option, Predicate, Schema } from "effect"
+import { Option, Schema } from "effect"
 import { controlNames, controls } from "./controls.ts"
-import type { Call, ControlName, ControlSpec } from "./controls.ts"
+import { can, invoke } from "./call.ts"
+import type { Call } from "./call.ts"
+import type { ControlName, ControlSpec } from "./controls.ts"
 
 export const LinkAttributes = Schema.Struct({ href: Schema.String, external: Schema.Boolean })
 export type LinkAttributes = typeof LinkAttributes.Type
@@ -29,12 +31,6 @@ export const emptySnapshot: Snapshot = {
 
 export const contentId = (id: string): string => `${id}-content`
 
-const invoke = (target: unknown, call: Call): unknown => {
-  const method = Predicate.isObject(target) ? Reflect.get(target, call.name) : undefined
-
-  return Predicate.isFunction(method) ? Reflect.apply(method, target, call.args ?? []) : undefined
-}
-
 const isEditor = (value: unknown): value is Editor => value instanceof Editor
 
 const attached = (element: Element): Option.Option<Editor> =>
@@ -46,8 +42,11 @@ export const editorIn = (root: Element): Option.Option<Editor> =>
 export const editorOf = (id: string): Option.Option<Editor> =>
   Option.flatMap(Option.fromNullishOr(document.getElementById(contentId(id))), editorIn)
 
-const isActive = (editor: Editor, spec: ControlSpec): boolean =>
-  spec.active !== undefined && editor.isActive(spec.active.name, spec.active.attributes ?? {})
+const isActive = (editor: Editor, spec: ControlSpec): boolean => {
+  if (spec.isActive !== undefined) return spec.isActive(editor)
+
+  return spec.active !== undefined && editor.isActive(spec.active.name, spec.active.attributes ?? {})
+}
 
 const supported = (editor: Editor, spec: ControlSpec): boolean =>
   spec.requires === undefined || Object.hasOwn(editor.schema.nodes, spec.requires)
@@ -55,7 +54,9 @@ const supported = (editor: Editor, spec: ControlSpec): boolean =>
 const isDisabled = (editor: Editor, spec: ControlSpec): boolean => {
   if (!supported(editor, spec)) return true
 
-  return spec.checksCan === true && invoke(invoke(editor, { name: "can" }), spec.operation) !== true
+  if (spec.isDisabled !== undefined) return spec.isDisabled(editor)
+
+  return spec.checksCan === true && !can(editor, spec.operation)
 }
 
 const linkOf = (editor: Editor): LinkAttributes => {
@@ -94,5 +95,8 @@ export const linkCalls = (href: string, external: boolean): ReadonlyArray<Call> 
   href === "" ? { name: "unsetLink" } : { name: "setLink", args: [{ href, target: external ? "_blank" : null }] }
 ]
 
+const operationOf = (editor: Editor, spec: ControlSpec): Call =>
+  spec.choose === undefined ? spec.operation : spec.choose(editor)
+
 export const runControl = (editor: Editor, name: ControlName): boolean =>
-  supported(editor, controls[name]) && runCall(editor, controls[name].operation)
+  supported(editor, controls[name]) && runCall(editor, operationOf(editor, controls[name]))

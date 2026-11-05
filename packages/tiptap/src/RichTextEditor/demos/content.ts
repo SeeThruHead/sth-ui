@@ -38,7 +38,11 @@ export const init = (): Model => ({
 })
 
 const lifted = (result: Editor.Result, model: Model) => ({
-  model: { ...model, editor: result.model, html: result.outMessages.reduce((_html, out) => out.html, model.html) },
+  model: {
+    ...model,
+    editor: result.model,
+    html: result.outMessages.reduce((html, out) => (out._tag === "ChangedContent" ? out.html : html), model.html)
+  },
   commands: result.commands.map((command) =>
     Command.mapMessage(command, (inner) => Message.GotEditor({ message: inner }))
   )

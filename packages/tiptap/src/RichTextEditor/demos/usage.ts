@@ -44,7 +44,7 @@ export const update = (
       return {
         model: {
           editor: result.model,
-          html: result.outMessages.reduce((_html, out) => out.html, model.html)
+          html: result.outMessages.reduce((html, out) => (out._tag === "ChangedContent" ? out.html : html), model.html)
         },
         commands: result.commands.map((command) =>
           Command.mapMessage(command, (lifted) => Message.GotEditor({ message: lifted }))

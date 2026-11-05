@@ -37,13 +37,18 @@ import { TextStrikethroughIcon } from "@sth-ui/icons/icons/TextStrikethroughIcon
 import { TextSubscriptIcon } from "@sth-ui/icons/icons/TextSubscriptIcon.ts"
 import { TextSuperscriptIcon } from "@sth-ui/icons/icons/TextSuperscriptIcon.ts"
 import { TextUnderlineIcon } from "@sth-ui/icons/icons/TextUnderlineIcon.ts"
+import type { Editor } from "@tiptap/core"
+import { CaretCircleRightIcon } from "@sth-ui/icons/icons/CaretCircleRightIcon.ts"
+import { ParagraphIcon } from "@sth-ui/icons/icons/ParagraphIcon.ts"
+import { can, stored } from "./call.ts"
+import type { Call } from "./call.ts"
 import type { RichTextEditorLabels } from "./labels.ts"
+
+export type { Call } from "./call.ts"
 
 type TextLabel = {
   readonly [Key in keyof RichTextEditorLabels]: RichTextEditorLabels[Key] extends string ? Key : never
 }[keyof RichTextEditorLabels]
-
-export type Call = { readonly name: string; readonly args?: ReadonlyArray<unknown> | undefined }
 
 export type ControlSpec = {
   readonly label: TextLabel
@@ -52,6 +57,9 @@ export type ControlSpec = {
   readonly active?: { readonly name: string; readonly attributes?: Readonly<Record<string, unknown>> }
   readonly checksCan?: boolean
   readonly requires?: string
+  readonly isActive?: (editor: Editor) => boolean
+  readonly isDisabled?: (editor: Editor) => boolean
+  readonly choose?: (editor: Editor) => Call
 }
 
 const toggle = (label: TextLabel, icon: Icon, name: string, operation: string): ControlSpec => ({
@@ -85,6 +93,30 @@ const guarded = (spec: ControlSpec, requires?: string): ControlSpec => ({
   checksCan: true,
   ...(requires === undefined ? {} : { requires })
 })
+
+const setDetails: Call = { name: "setDetails" }
+
+const unsetDetails: Call = { name: "unsetDetails" }
+
+const toggleInvisible: Call = { name: "toggleInvisibleCharacters" }
+
+const details: ControlSpec = {
+  label: "detailsControlLabel",
+  icon: CaretCircleRightIcon,
+  operation: setDetails,
+  requires: "details",
+  isActive: (editor) => can(editor, unsetDetails),
+  isDisabled: (editor) => !can(editor, setDetails) && !can(editor, unsetDetails),
+  choose: (editor) => (can(editor, unsetDetails) ? unsetDetails : setDetails)
+}
+
+const invisibleCharacters: ControlSpec = {
+  label: "invisibleCharactersControlLabel",
+  icon: ParagraphIcon,
+  operation: toggleInvisible,
+  isActive: (editor) => stored(editor, "invisibleCharacters", { name: "visibility" }) === true,
+  isDisabled: (editor) => !can(editor, toggleInvisible)
+}
 
 export const controls = {
   Bold: toggle("boldControlLabel", TextBIcon, "bold", "toggleBold"),
@@ -131,7 +163,9 @@ export const controls = {
     "table"
   ),
   TableMergeCells: guarded(action("tableMergeCellsControlLabel", TableIcon, "mergeCells"), "table"),
-  TableSplitCell: guarded(action("tableSplitCellControlLabel", TableIcon, "splitCell"), "table")
+  TableSplitCell: guarded(action("tableSplitCellControlLabel", TableIcon, "splitCell"), "table"),
+  Details: details,
+  InvisibleCharacters: invisibleCharacters
 } satisfies Readonly<Record<string, ControlSpec>>
 
 export type ControlName = keyof typeof controls

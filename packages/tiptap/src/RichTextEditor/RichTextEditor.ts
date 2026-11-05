@@ -22,6 +22,7 @@ import { ColorSwatch } from "@sth-ui/core/components/ColorSwatch/ColorSwatch.ts"
 import { Group } from "@sth-ui/core/components/Group/Group.ts"
 import { Popover } from "@sth-ui/core/components/Popover/Popover.ts"
 import { SimpleGrid } from "@sth-ui/core/components/SimpleGrid/SimpleGrid.ts"
+import { BracketsAngleIcon } from "@sth-ui/icons/icons/BracketsAngleIcon.ts"
 import { CheckIcon } from "@sth-ui/icons/icons/CheckIcon.ts"
 import { EyedropperIcon } from "@sth-ui/icons/icons/EyedropperIcon.ts"
 import { PaletteIcon } from "@sth-ui/icons/icons/PaletteIcon.ts"
@@ -68,6 +69,8 @@ export type RichTextEditorLinkControl = {
   readonly popoverProps?: PopoverOptions
 }
 
+export type RichTextEditorSourceCodeControl = { readonly _tag: "RichTextEditorSourceCodeControl"; readonly icon?: Icon }
+
 export type RichTextEditorColorControl = { readonly _tag: "RichTextEditorColorControl"; readonly color: string }
 
 export type RichTextEditorColorPickerControl = {
@@ -82,6 +85,7 @@ export type RichTextEditorItem<M> =
   | RichTextEditorLinkControl
   | RichTextEditorColorControl
   | RichTextEditorColorPickerControl
+  | RichTextEditorSourceCodeControl
 
 export type RichTextEditorControlsGroup<M> = {
   readonly _tag: "RichTextEditorControlsGroup"
@@ -111,6 +115,10 @@ export const richTextEditorCustomControl = <M>(
 export const richTextEditorControlsGroup = <M>(
   children: ReadonlyArray<RichTextEditorItem<M>>
 ): RichTextEditorControlsGroup<M> => ({ _tag: "RichTextEditorControlsGroup", children })
+
+export const richTextEditorSourceCodeControl = (
+  control: Omit<RichTextEditorSourceCodeControl, "_tag"> = {}
+): RichTextEditorSourceCodeControl => ({ _tag: "RichTextEditorSourceCodeControl", ...control })
 
 export const richTextEditorColorControl = (color: string): RichTextEditorColorControl => ({
   _tag: "RichTextEditorColorControl",
@@ -539,10 +547,26 @@ const colorPickerNode = <M>(
   })
 }
 
+const sourceCodeNode = <M>(context: Context<M>, control: RichTextEditorSourceCodeControl, position: Position): Html =>
+  buttonNode(
+    context,
+    {
+      label: context.labels.sourceCodeControlLabel,
+      content: [iconOf(context, control.icon ?? BracketsAngleIcon)],
+      active: context.props.model.sourceCode,
+      disabled: false,
+      interactive: true,
+      onClick: context.props.toParentMessage(Message.ToggledSourceCode())
+    },
+    position,
+    []
+  )
+
 const groupItemNode = <M>(context: Context<M>, item: RichTextEditorItem<M>, position: Position): Html => {
   if (item._tag === "RichTextEditorLinkControl") return linkNode(context, item, position)
   if (item._tag === "RichTextEditorColorControl") return colorNode(context, item, position)
   if (item._tag === "RichTextEditorColorPickerControl") return colorPickerNode(context, item, position)
+  if (item._tag === "RichTextEditorSourceCodeControl") return sourceCodeNode(context, item, position)
 
   return controlNode(context, item, position)
 }

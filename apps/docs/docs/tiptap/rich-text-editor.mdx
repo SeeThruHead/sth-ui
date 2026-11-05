@@ -70,6 +70,19 @@ as you drag. The picker drags through subscriptions, so lift `RichTextEditor.sub
   caption="A palette, a color picker, preset colors and unset"
 />
 
+## Source code, details and invisible characters
+
+`richTextEditorSourceCodeControl()` switches the content to its HTML source and back; `update` reports the switch as
+`SwitchedSourceCode`, Mantine's `onSourceCodeTextSwitch`. With Tiptap's `Details`, `DetailsSummary` and
+`DetailsContent` extensions, `richTextEditorControl("Details")` wraps the selection in a collapsible section or unwraps
+it. With `InvisibleCharacters`, `richTextEditorControl("InvisibleCharacters")` shows or hides spaces and breaks.
+
+<Example
+  height={260}
+  story="tiptap-richtexteditor--extras"
+  caption="Source code mode, a collapsible section and invisible characters"
+/>
+
 ## Subtle variant, labels and custom controls
 
 `variant="subtle"` draws controls without borders. `labels` replaces any control's label (all of Mantine's label keys
@@ -92,8 +105,7 @@ inline mark its own class, so the HTML it reports stays clean.
 
 ## Not built yet
 
-Source code mode, image upload, table
-insert, details and invisible characters controls are still to come; the Typography and code highlight style switches
+Image upload and table insert controls are still to come; the Typography and code highlight style switches
 wait on the Typography decision.
 
 ## Differences from Mantine

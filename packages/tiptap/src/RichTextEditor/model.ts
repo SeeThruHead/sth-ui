@@ -31,7 +31,8 @@ export const Model = Schema.Struct({
   content: Schema.String,
   snapshot: Snapshot,
   link: LinkEditor,
-  color: ColorEditor
+  color: ColorEditor,
+  sourceCode: Schema.Boolean
 })
 export type Model = typeof Model.Type
 
@@ -49,11 +50,15 @@ export const Message = defineMessageUnion({
   ClearedColor: {},
   ShowedColorPicker: {},
   ShowedPalette: {},
-  ClosedColor: {}
+  ClosedColor: {},
+  ToggledSourceCode: {}
 })
 export type Message = typeof Message.Type
 
-export const OutMessage = defineMessageUnion({ ChangedContent: { html: Schema.String } })
+export const OutMessage = defineMessageUnion({
+  ChangedContent: { html: Schema.String },
+  SwitchedSourceCode: { active: Schema.Boolean }
+})
 export type OutMessage = typeof OutMessage.Type
 
 export type InitConfig = { readonly id: string; readonly content?: string; readonly initialExternal?: boolean }
@@ -76,7 +81,8 @@ export const init = (config: InitConfig): Model => ({
     popover: Popover.init({ id: colorPopoverId(config.id) }),
     mode: "palette",
     picker: ColorPicker.init({ id: `${colorPopoverId(config.id)}-picker` })
-  }
+  },
+  sourceCode: false
 })
 
 export const RunControl = Command.define("RichTextEditorRunControl", {
@@ -120,6 +126,22 @@ export const RunCalls = Command.define("RichTextEditorRunCalls", {
   execute: ({ id, calls }) =>
     Effect.sync(() => {
       Option.map(editorOf(id), (editor) => runCalls(editor, calls))
+
+      return Message.Ran()
+    })
+})
+
+const sourceCalls = (editor: Editor, active: boolean) =>
+  active
+    ? [{ name: "setContent", args: [`<textarea>${editor.getHTML()}</textarea>`, { emitUpdate: false }] }]
+    : [{ name: "setContent", args: [editor.getText(), { emitUpdate: true }] }]
+
+export const ToggleSourceCode = Command.define("RichTextEditorToggleSourceCode", {
+  args: { id: Schema.String, active: Schema.Boolean },
+  messages: [Message.Ran],
+  execute: ({ id, active }) =>
+    Effect.sync(() => {
+      Option.map(editorOf(id), (editor) => runCalls(editor, sourceCalls(editor, active)))
 
       return Message.Ran()
     })
@@ -232,6 +254,11 @@ export const update = (model: Model, message: Message): Result =>
     ShowedColorPicker: () => showPicker(model),
     ShowedPalette: () => showPalette(model),
     ClosedColor: () => closeColor(model),
+    ToggledSourceCode: () => ({
+      model: { ...model, sourceCode: !model.sourceCode },
+      commands: [ToggleSourceCode({ id: model.id, active: !model.sourceCode })],
+      outMessages: [OutMessage.SwitchedSourceCode({ active: !model.sourceCode })]
+    }),
     SavedLink: () => {
       const closed = linkPopover(model, Popover.close(model.link.popover))
 

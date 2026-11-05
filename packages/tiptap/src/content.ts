@@ -73,6 +73,15 @@ const styles = stylex.create({
     borderTopStyle: "solid",
     borderTopColor: `light-dark(${palette.gray3}, ${palette.dark3})`
   },
+  details: {
+    marginBottom: space.sm,
+    padding: space.sm,
+    borderWidth: "1px",
+    borderStyle: "solid",
+    borderColor: `light-dark(${palette.gray3}, ${palette.dark4})`,
+    borderRadius: radius.default
+  },
+  detailsSummary: { fontWeight: 600 },
   last: { marginBottom: 0 },
   code: {
     lineHeight: lineHeight.md,
@@ -121,7 +130,9 @@ const blockClasses: Readonly<Record<string, (place: Place) => string>> = {
   listItem: () => className(styles.listItem),
   blockquote: (place) => className(styles.blockquote, endOf(place)),
   codeBlock: (place) => className(styles.codeBlock, endOf(place)),
-  horizontalRule: () => className(styles.rule)
+  horizontalRule: () => className(styles.rule),
+  details: (place) => className(styles.details, endOf(place)),
+  detailsSummary: () => className(styles.detailsSummary)
 }
 
 const blockClass = (place: Place): string =>

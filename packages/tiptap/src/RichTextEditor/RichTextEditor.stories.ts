@@ -4,6 +4,7 @@ import { present } from "@sth-ui/core/stories/dom.ts"
 import { demoApp } from "@sth-ui/core/stories/harness.ts"
 import * as ColorsDemo from "./demos/colors.ts"
 import * as ContentDemo from "./demos/content.ts"
+import * as ExtrasDemo from "./demos/extras.ts"
 import * as UsageDemo from "./demos/usage.ts"
 import * as VariantsDemo from "./demos/variants.ts"
 
@@ -179,5 +180,33 @@ export const Colors: StoryObj = {
     await userEvent.click(red)
     await userEvent.click(canvas.getByRole("button", { name: "Unset color" }))
     await waitFor(() => expect(text().closest(`span[style*="color"]`)).toBeNull(), { timeout: 3000 })
+  }
+}
+
+export const Extras: StoryObj = {
+  render: demoApp(ExtrasDemo),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const editor = await canvas.findByRole("textbox")
+    const invisible = canvas.getByRole("button", { name: "Toggle invisible characters" })
+    await waitFor(() => expect(invisible).toHaveAttribute("data-active"), { timeout: 3000 })
+    await userEvent.click(invisible)
+    await waitFor(() => expect(invisible).not.toHaveAttribute("data-active"), { timeout: 3000 })
+    await userEvent.click(within(editor).getByText("Some text to fold away"))
+    const details = canvas.getByRole("button", { name: "Toggle collapsible section" })
+    await userEvent.click(details)
+    await waitFor(() => expect(details).toHaveAttribute("data-active"), { timeout: 3000 })
+    await expect(editor.querySelector("[data-type='details']")).not.toBeNull()
+    await userEvent.click(details)
+    await waitFor(() => expect(details).not.toHaveAttribute("data-active"), { timeout: 3000 })
+    const source = canvas.getByRole("button", { name: "Switch between text/source code" })
+    await userEvent.click(source)
+    await expect(await canvas.findByText("Source code mode")).toBeVisible()
+    await waitFor(() => expect(within(editor).getByText(/<p>Some text to fold away<\/p>/)).toBeVisible(), {
+      timeout: 3000
+    })
+    await userEvent.click(source)
+    await expect(await canvas.findByText("Text mode")).toBeVisible()
+    await waitFor(() => expect(within(editor).getByText("Some text to fold away").tagName).toBe("P"), { timeout: 3000 })
   }
 }
