@@ -22,7 +22,8 @@ const componentGroups: ReadonlyArray<readonly [string, string]> = [
   ["Charts", "charts"],
   ["Hooks", "hooks"],
   ["Dates", "dates"],
-  ["Code highlight", "code-highlight"]
+  ["Code highlight", "code-highlight"],
+  ["Form", "form"]
 ]
 
 const sidebars: SidebarsConfig = {

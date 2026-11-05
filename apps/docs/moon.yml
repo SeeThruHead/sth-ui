@@ -16,6 +16,8 @@ fileGroups:
     - /packages/dates/src/**/*
     - /packages/code-highlight/package.json
     - /packages/code-highlight/src/**/*
+    - /packages/form/package.json
+    - /packages/form/src/**/*
 tasks:
   typecheck:
     command: bun run typecheck
