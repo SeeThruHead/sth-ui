@@ -1,5 +1,6 @@
 import { Placeholder } from "@tiptap/extensions"
 import { StarterKit } from "@tiptap/starter-kit"
+import { LinkSimpleIcon } from "@sth-ui/icons/icons/LinkSimpleIcon.ts"
 import { Schema } from "effect"
 import * as Command from "foldkit/command"
 import type { Html, HtmlBuilder } from "foldkit/html"
@@ -11,6 +12,7 @@ import {
   richTextEditorControl,
   richTextEditorControlsGroup,
   richTextEditorCustomControl,
+  richTextEditorLinkControl,
   richTextEditorToolbar
 } from "../RichTextEditor.ts"
 import { tiptap } from "../../Tiptap.ts"
@@ -56,6 +58,7 @@ export const view = (model: Model, h: HtmlBuilder<Message>, _ui: Ui): Html =>
       richTextEditorToolbar({
         children: [
           richTextEditorControl("Bold"),
+          richTextEditorLinkControl({ disableTooltips: true, icon: LinkSimpleIcon }),
           richTextEditorControlsGroup([
             richTextEditorControl("TaskList"),
             richTextEditorControl("TaskListSink"),

@@ -43,6 +43,19 @@ run.
   caption="Formatting, headings, lists, alignment and history"
 />
 
+## Link
+
+`richTextEditorLinkControl({ icon, disableTooltips, popoverProps })` opens a link editor in a popover: the URL of the
+link under the cursor (empty when there is none), a toggle between opening in a new tab or the same tab, and Save,
+which links the selection or, with an empty URL, removes the link. Enter saves too. `RichTextEditor.init({ id,
+initialExternal })` sets whether a new link opens in a new tab. The Link extension is part of Tiptap's StarterKit.
+
+<Example
+  height={420}
+  story="tiptap-richtexteditor--linking"
+  caption="Link the selection, switch it to the same tab, then remove it"
+/>
+
 ## Subtle variant, labels and custom controls
 
 `variant="subtle"` draws controls without borders. `labels` replaces any control's label (all of Mantine's label keys
@@ -65,7 +78,7 @@ inline mark its own class, so the HTML it reports stays clean.
 
 ## Not built yet
 
-The link editor (`RichTextEditor.Link`), the color picker and color controls, source code mode, image upload, table
+The color picker and color controls, source code mode, image upload, table
 insert, details and invisible characters controls are still to come; the Typography and code highlight style switches
 wait on the Typography decision.
 
@@ -74,5 +87,7 @@ wait on the Typography decision.
 - The editor is created once with `RichTextEditor.create` and lives in your model, instead of `useEditor` in a component.
 - Children are built with `richTextEditorToolbar`, `richTextEditorControlsGroup`, `richTextEditorControl` and
   `richTextEditorContent` rather than JSX subcomponents.
+- `initialExternal` is an option of `RichTextEditor.init` rather than of the Link control, and the external toggle's
+  hint is a `title` rather than a Tooltip.
 - Content styles come from classes the editor adds to each node, not from a Typography stylesheet, and Tiptap's own
   injected CSS is turned off. The content element has the `textbox` role.

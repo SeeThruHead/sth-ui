@@ -13,6 +13,7 @@ import {
   richTextEditorContent,
   richTextEditorControl,
   richTextEditorControlsGroup,
+  richTextEditorLinkControl,
   richTextEditorToolbar
 } from "../RichTextEditor.ts"
 import { tiptap } from "../../Tiptap.ts"
@@ -68,7 +69,7 @@ export const view = (model: Model, h: HtmlBuilder<Message>, _ui: Ui): Html =>
           group(["Bold", "Italic", "Underline", "Strikethrough", "ClearFormatting", "Highlight", "Code"]),
           group(["H1", "H2", "H3", "H4"]),
           group(["Blockquote", "Hr", "BulletList", "OrderedList", "Subscript", "Superscript"]),
-          group(["Unlink"]),
+          richTextEditorControlsGroup([richTextEditorLinkControl(), richTextEditorControl("Unlink")]),
           group(["AlignLeft", "AlignCenter", "AlignJustify", "AlignRight"]),
           group(["Undo", "Redo"])
         ]

@@ -6,27 +6,49 @@ import { defineMessageUnion } from "foldkit/message"
 import * as Mount from "foldkit/mount"
 import { ContentStyles, editorClass } from "../content.ts"
 import { controlNames } from "../controls.ts"
-import { contentId, editorOf, emptySnapshot, runControl, snapshotOf, Snapshot } from "../editor.ts"
+import * as Popover from "@sth-ui/core/components/Popover/Popover.ts"
+import { contentId, editorOf, emptySnapshot, linkCalls, runCalls, runControl, snapshotOf, Snapshot } from "../editor.ts"
 
 export const ControlName = Schema.Literals(controlNames)
 
-export const Model = Schema.Struct({ id: Schema.String, content: Schema.String, snapshot: Snapshot })
+export const LinkEditor = Schema.Struct({
+  popover: Popover.Model,
+  url: Schema.String,
+  external: Schema.Boolean,
+  initialExternal: Schema.Boolean
+})
+
+export const Model = Schema.Struct({ id: Schema.String, content: Schema.String, snapshot: Snapshot, link: LinkEditor })
 export type Model = typeof Model.Type
 
 export const Message = defineMessageUnion({
   Changed: { snapshot: Snapshot },
   PressedControl: { control: ControlName },
-  Ran: {}
+  Ran: {},
+  GotLinkPopover: { message: Popover.Message },
+  ChangedLinkUrl: { url: Schema.String },
+  ToggledLinkExternal: {},
+  SavedLink: {}
 })
 export type Message = typeof Message.Type
 
 export const OutMessage = defineMessageUnion({ ChangedContent: { html: Schema.String } })
 export type OutMessage = typeof OutMessage.Type
 
-export const init = (config: { readonly id: string; readonly content?: string }): Model => ({
+export type InitConfig = { readonly id: string; readonly content?: string; readonly initialExternal?: boolean }
+
+export const linkPopoverId = (id: string): string => `${id}-link`
+
+export const init = (config: InitConfig): Model => ({
   id: config.id,
   content: config.content ?? "",
-  snapshot: emptySnapshot
+  snapshot: emptySnapshot,
+  link: {
+    popover: Popover.init({ id: linkPopoverId(config.id) }),
+    url: "",
+    external: config.initialExternal === true,
+    initialExternal: config.initialExternal === true
+  }
 })
 
 export const RunControl = Command.define("RichTextEditorRunControl", {
@@ -51,11 +73,45 @@ export const SetContent = Command.define("RichTextEditorSetContent", {
     })
 })
 
+export const SetLink = Command.define("RichTextEditorSetLink", {
+  args: { id: Schema.String, href: Schema.String, external: Schema.Boolean },
+  messages: [Message.Ran],
+  execute: ({ id, href, external }) =>
+    Effect.sync(() => {
+      Option.map(editorOf(id), (editor) => runCalls(editor, linkCalls(href, external)))
+
+      return Message.Ran()
+    })
+})
+
 export type Result = {
   readonly model: Model
   readonly commands: ReadonlyArray<Command.Command<Message>>
   readonly outMessages: ReadonlyArray<OutMessage>
 }
+
+type PopoverResult = ReturnType<typeof Popover.update>
+
+const opened = (model: Model): Model["link"] => ({
+  ...model.link,
+  url: model.snapshot.link.href,
+  external: model.snapshot.link.href === "" ? model.link.initialExternal : model.snapshot.link.external
+})
+
+const linkAfter = (model: Model, result: PopoverResult): Model["link"] => {
+  const link = { ...model.link, popover: result.model }
+  if (result.outMessage?._tag === "Opened") return { ...opened(model), popover: result.model }
+
+  return result.outMessage?._tag === "Closed" ? { ...link, url: "", external: model.link.initialExternal } : link
+}
+
+const linkPopover = (model: Model, result: PopoverResult): Result => ({
+  model: { ...model, link: linkAfter(model, result) },
+  commands: (result.commands ?? []).map((command) =>
+    Command.mapMessage(command, (message) => Message.GotLinkPopover({ message }))
+  ),
+  outMessages: []
+})
 
 export const update = (model: Model, message: Message): Result =>
   Message.match(message, {
@@ -65,7 +121,22 @@ export const update = (model: Model, message: Message): Result =>
       outMessages: snapshot.html === model.snapshot.html ? [] : [OutMessage.ChangedContent({ html: snapshot.html })]
     }),
     PressedControl: ({ control }) => ({ model, commands: [RunControl({ id: model.id, control })], outMessages: [] }),
-    Ran: () => ({ model, commands: [], outMessages: [] })
+    Ran: () => ({ model, commands: [], outMessages: [] }),
+    GotLinkPopover: ({ message: inner }) => linkPopover(model, Popover.update(model.link.popover, inner)),
+    ChangedLinkUrl: ({ url }) => ({ model: { ...model, link: { ...model.link, url } }, commands: [], outMessages: [] }),
+    ToggledLinkExternal: () => ({
+      model: { ...model, link: { ...model.link, external: !model.link.external } },
+      commands: [],
+      outMessages: []
+    }),
+    SavedLink: () => {
+      const closed = linkPopover(model, Popover.close(model.link.popover))
+
+      return {
+        ...closed,
+        commands: [...closed.commands, SetLink({ id: model.id, href: model.link.url, external: model.link.external })]
+      }
+    }
   })
 
 export const setContent = (model: Model, html: string): Result => ({

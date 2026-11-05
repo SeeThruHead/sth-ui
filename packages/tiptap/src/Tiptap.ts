@@ -1,7 +1,7 @@
 import { RichTextEditor } from "./RichTextEditor/RichTextEditor.ts"
-import type { RichTextEditorConfig } from "./RichTextEditor/RichTextEditor.ts"
+import type { RichTextEditorComponents } from "./RichTextEditor/RichTextEditor.ts"
 
-export type TiptapComponents = { readonly RichTextEditor?: RichTextEditorConfig }
+export type TiptapComponents = RichTextEditorComponents
 
 export type TiptapConfig = { readonly components?: TiptapComponents }
 

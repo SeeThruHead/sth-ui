@@ -1,8 +1,8 @@
 import * as stylex from "@stylexjs/stylex"
-import type { Html, HtmlBuilder } from "foldkit/html"
+import type { ChildAttribute, Html, HtmlBuilder } from "foldkit/html"
 import * as Mount from "foldkit/mount"
 import type { Child } from "@sth-ui/core/content.ts"
-import { setStyle, stylesApi, withDefaults } from "@sth-ui/core/styles/StylesApi.ts"
+import { listOf, setStyle, stylesApi, withDefaults } from "@sth-ui/core/styles/StylesApi.ts"
 import type { ComponentConfig, GetStyles, StylesApiProps } from "@sth-ui/core/styles/StylesApi.ts"
 import { sizeValue } from "@sth-ui/core/styles/styleProps.ts"
 import type { StyleValue } from "@sth-ui/core/styles/styleProps.ts"
@@ -12,10 +12,29 @@ import { controls } from "../controls.ts"
 import type { ControlName } from "../controls.ts"
 import { richTextEditorLabels } from "../labels.ts"
 import type { RichTextEditorLabels } from "../labels.ts"
+import { Option } from "effect"
+import { Button } from "@sth-ui/core/components/Button/Button.ts"
+import { TextInput } from "@sth-ui/core/components/Input/InputBase.ts"
+import { Popover } from "@sth-ui/core/components/Popover/Popover.ts"
+import type { PopoverOptions } from "@sth-ui/core/components/Popover/Popover.ts"
+import { ArrowSquareOutIcon } from "@sth-ui/icons/icons/ArrowSquareOutIcon.ts"
+import type { Icon } from "@sth-ui/icons/Icon.ts"
+import { LinkIcon } from "@sth-ui/icons/icons/LinkIcon.ts"
 import { contentId, Message } from "./model.ts"
 import type { EditorBundle, Model } from "./model.ts"
 
-export type RichTextEditorPart = "root" | "toolbar" | "content" | "control" | "controlIcon" | "controlsGroup"
+export type RichTextEditorPart =
+  | "root"
+  | "toolbar"
+  | "content"
+  | "control"
+  | "controlIcon"
+  | "controlsGroup"
+  | "linkEditor"
+  | "linkEditorDropdown"
+  | "linkEditorSave"
+  | "linkEditorInput"
+  | "linkEditorExternalControl"
 
 export type RichTextEditorVariant = "default" | "subtle"
 
@@ -31,16 +50,25 @@ export type RichTextEditorControlItem<M> =
       readonly onClick?: M
     }
 
+export type RichTextEditorLinkControl = {
+  readonly _tag: "RichTextEditorLinkControl"
+  readonly icon?: Icon
+  readonly disableTooltips?: boolean
+  readonly popoverProps?: PopoverOptions
+}
+
 export type RichTextEditorControlsGroup<M> = {
   readonly _tag: "RichTextEditorControlsGroup"
-  readonly children: ReadonlyArray<RichTextEditorControlItem<M>>
+  readonly children: ReadonlyArray<RichTextEditorControlItem<M> | RichTextEditorLinkControl>
 }
 
 export type RichTextEditorToolbar<M> = {
   readonly _tag: "RichTextEditorToolbar"
   readonly sticky?: boolean
   readonly stickyOffset?: StyleValue
-  readonly children: ReadonlyArray<RichTextEditorControlsGroup<M> | RichTextEditorControlItem<M>>
+  readonly children: ReadonlyArray<
+    RichTextEditorControlsGroup<M> | RichTextEditorControlItem<M> | RichTextEditorLinkControl
+  >
 }
 
 export type RichTextEditorContent = { readonly _tag: "RichTextEditorContent" }
@@ -57,8 +85,12 @@ export const richTextEditorCustomControl = <M>(
 ): RichTextEditorControlItem<M> => ({ _tag: "RichTextEditorControl", ...control })
 
 export const richTextEditorControlsGroup = <M>(
-  children: ReadonlyArray<RichTextEditorControlItem<M>>
+  children: ReadonlyArray<RichTextEditorControlItem<M> | RichTextEditorLinkControl>
 ): RichTextEditorControlsGroup<M> => ({ _tag: "RichTextEditorControlsGroup", children })
+
+export const richTextEditorLinkControl = (
+  control: Omit<RichTextEditorLinkControl, "_tag"> = {}
+): RichTextEditorLinkControl => ({ _tag: "RichTextEditorLinkControl", ...control })
 
 export const richTextEditorToolbar = <M>(
   toolbar: Omit<RichTextEditorToolbar<M>, "_tag">
@@ -80,6 +112,12 @@ export type RichTextEditorProps<M> = RichTextEditorOptions &
   }
 
 export type RichTextEditorConfig = ComponentConfig<RichTextEditorOptions, RichTextEditorPart>
+
+export type RichTextEditorComponents = { readonly RichTextEditor?: RichTextEditorConfig } & Parameters<
+  typeof Popover
+>[0] &
+  Parameters<typeof TextInput>[0] &
+  Parameters<typeof Button>[0]
 
 const border = `light-dark(${palette.gray4}, ${palette.dark4})`
 
@@ -160,6 +198,29 @@ const styles = stylex.create({
   first: { borderStartStartRadius: radius.default, borderEndStartRadius: radius.default },
   last: { borderStartEndRadius: radius.default, borderEndEndRadius: radius.default },
   icon: { width: "16px", height: "16px", display: "flex" },
+  linkEditor: { display: "flex" },
+  linkEditorDropdown: { backgroundColor: colors.body },
+  linkEditorInput: { borderStartEndRadius: 0, borderEndEndRadius: 0, borderInlineEndWidth: 0 },
+  linkEditorExternalControl: {
+    borderWidth: "1px",
+    borderStyle: "solid",
+    borderColor: border,
+    color: colors.text,
+    height: "24px",
+    width: "24px",
+    padding: 0,
+    display: "flex",
+    justifyContent: "center",
+    alignItems: "center",
+    borderRadius: radius.default,
+    cursor: "pointer",
+    backgroundColor: `light-dark(${palette.white}, ${palette.dark7})`
+  },
+  linkEditorExternalActive: {
+    backgroundColor: { default: accent.light, ":hover": accent.lightHover },
+    color: accent.filled
+  },
+  linkEditorSave: { borderStartStartRadius: 0, borderEndStartRadius: 0 },
   iconSubtle: { width: "20px", height: "20px" }
 })
 
@@ -167,6 +228,11 @@ type Position = { readonly first: boolean; readonly last: boolean } | undefined
 
 type Context<M> = {
   readonly h: HtmlBuilder<M>
+  readonly parts: {
+    readonly popover: ReturnType<typeof Popover>
+    readonly textInput: ReturnType<typeof TextInput>
+    readonly button: ReturnType<typeof Button>
+  }
   readonly props: RichTextEditorProps<M>
   readonly getStyles: GetStyles<M, RichTextEditorPart>
   readonly labels: RichTextEditorLabels
@@ -188,7 +254,7 @@ type Described<M> = {
 }
 
 const describe = <M>(context: Context<M>, item: RichTextEditorControlItem<M>): Described<M> => {
-  const { h, props, getStyles, labels, variant } = context
+  const { props, labels } = context
   if (item._tag === "RichTextEditorControl") {
     return {
       label: item.label,
@@ -200,15 +266,10 @@ const describe = <M>(context: Context<M>, item: RichTextEditorControlItem<M>): D
     }
   }
   const spec = controls[item.name]
-  const subtle = variant === "subtle"
 
   return {
     label: labels[spec.label],
-    content: [
-      h.span(getStyles("controlIcon", styles.icon, subtle && styles.iconSubtle), [
-        spec.icon(h, { size: subtle ? 20 : 16 })
-      ])
-    ],
+    content: [iconOf(context, spec.icon)],
     active: props.model.snapshot.active.includes(item.name),
     disabled: props.model.snapshot.disabled.includes(item.name),
     interactive: true,
@@ -216,13 +277,19 @@ const describe = <M>(context: Context<M>, item: RichTextEditorControlItem<M>): D
   }
 }
 
-const controlNode = <M>(context: Context<M>, item: RichTextEditorControlItem<M>, position: Position): Html => {
+const buttonNode = <M>(
+  context: Context<M>,
+  described: Described<M>,
+  position: Position,
+  extra: ReadonlyArray<ChildAttribute>
+): Html => {
   const { h, getStyles, variant } = context
   const subtle = variant === "subtle"
-  const { label, content, active, disabled, interactive, onClick } = describe(context, item)
+  const { label, content, active, disabled, interactive, onClick } = described
 
   return h.button(
     [
+      ...extra,
       ...getStyles(
         "control",
         styles.control,
@@ -247,11 +314,101 @@ const controlNode = <M>(context: Context<M>, item: RichTextEditorControlItem<M>,
   )
 }
 
+const controlNode = <M>(context: Context<M>, item: RichTextEditorControlItem<M>, position: Position): Html =>
+  buttonNode(context, describe(context, item), position, [])
+
+const iconOf = <M>(context: Context<M>, icon: Icon): Child => {
+  const subtle = context.variant === "subtle"
+
+  return context.h.span(context.getStyles("controlIcon", styles.icon, subtle && styles.iconSubtle), [
+    icon(context.h, { size: subtle ? 20 : 16 })
+  ])
+}
+
+const linkNode = <M>(context: Context<M>, control: RichTextEditorLinkControl, position: Position): Html => {
+  const { h, props, getStyles, labels, parts } = context
+  const send = props.toParentMessage
+  const link = props.model.link
+  const externalLabel = link.external ? labels.linkEditorExternalLink : labels.linkEditorInternalLink
+
+  return parts.popover(h, {
+    shadow: "md",
+    offset: -44,
+    zIndex: 10000,
+    withinPortal: true,
+    ...control.popoverProps,
+    model: link.popover,
+    toParentMessage: (message) => send(Message.GotLinkPopover({ message })),
+    target: (bind) =>
+      buttonNode(
+        context,
+        {
+          label: labels.linkControlLabel,
+          content: [iconOf(context, control.icon ?? LinkIcon)],
+          active: props.model.snapshot.link.href !== "",
+          disabled: false,
+          interactive: true,
+          onClick: undefined
+        },
+        position,
+        bind
+      ),
+    children: [
+      h.div(
+        [...getStyles("linkEditorDropdown", styles.linkEditorDropdown)],
+        [
+          h.div(getStyles("linkEditor", styles.linkEditor), [
+            parts.textInput(h, {
+              id: `${link.popover.id}-url`,
+              type: "url",
+              value: link.url,
+              placeholder: labels.linkEditorInputPlaceholder,
+              attributes: { input: { "aria-label": labels.linkEditorInputLabel } },
+              styles: { input: [styles.linkEditorInput, ...listOf(props.styles?.linkEditorInput)] },
+              onInput: (url) => send(Message.ChangedLinkUrl({ url })),
+              rightSectionPointerEvents: "all",
+              onKeyDown: (key) => (key === "Enter" ? Option.some(send(Message.SavedLink())) : Option.none()),
+              rightSection: h.button(
+                [
+                  ...getStyles(
+                    "linkEditorExternalControl",
+                    styles.linkEditorExternalControl,
+                    link.external && styles.linkEditorExternalActive
+                  ),
+                  h.Type("button"),
+                  h.AriaLabel(externalLabel),
+                  ...(control.disableTooltips === true ? [] : [h.Title(externalLabel)]),
+                  ...(link.external ? [h.DataAttribute("active", ""), h.AriaPressed("true")] : []),
+                  h.OnClick(send(Message.ToggledLinkExternal()))
+                ],
+                [ArrowSquareOutIcon(h, { size: 14 })]
+              )
+            }),
+            parts.button(h, {
+              variant: "default",
+              styles: { root: [styles.linkEditorSave, ...listOf(props.styles?.linkEditorSave)] },
+              onClick: send(Message.SavedLink()),
+              children: [labels.linkEditorSave]
+            })
+          ])
+        ]
+      )
+    ]
+  })
+}
+
+const groupItemNode = <M>(
+  context: Context<M>,
+  item: RichTextEditorControlItem<M> | RichTextEditorLinkControl,
+  position: Position
+): Html =>
+  item._tag === "RichTextEditorLinkControl" ? linkNode(context, item, position) : controlNode(context, item, position)
+
 const groupNode = <M>(context: Context<M>, group: RichTextEditorControlsGroup<M>): Html =>
   context.h.div(
     [...context.getStyles("controlsGroup", styles.group), context.h.DataAttribute("variant", context.variant)],
     group.children.map((item, index) =>
-      controlNode(context, item, { first: index === 0, last: index === group.children.length - 1 })
+      groupItemNode(context, item, { first: index === 0, last: index === group.children.length - 1 })
     )
   )
 
@@ -270,7 +427,7 @@ const toolbarNode = <M>(context: Context<M>, toolbar: RichTextEditorToolbar<M>):
       ...(toolbar.sticky === true ? [context.h.DataAttribute("sticky", "")] : [])
     ],
     toolbar.children.map((item) =>
-      item._tag === "RichTextEditorControlsGroup" ? groupNode(context, item) : controlNode(context, item, undefined)
+      item._tag === "RichTextEditorControlsGroup" ? groupNode(context, item) : groupItemNode(context, item, undefined)
     )
   )
 
@@ -292,13 +449,14 @@ const contentNode = <M>(context: Context<M>): Html =>
 const hasStickyToolbar = <M>(slot: RichTextEditorSlot<M>): boolean =>
   slot._tag === "RichTextEditorToolbar" && slot.sticky === true
 
-export const RichTextEditor =
-  (config: { readonly RichTextEditor?: RichTextEditorConfig }) =>
-  <M>(h: HtmlBuilder<M>, input: RichTextEditorProps<M>): Html => {
+export const RichTextEditor = (config: RichTextEditorComponents) => {
+  const parts = { popover: Popover(config), textInput: TextInput(config), button: Button(config) }
+
+  return <M>(h: HtmlBuilder<M>, input: RichTextEditorProps<M>): Html => {
     const props = withDefaults(config.RichTextEditor, input)
     const getStyles = stylesApi<M, RichTextEditorPart>(h, props, config.RichTextEditor, "root")
     const variant = props.variant ?? "default"
-    const context: Context<M> = { h, props, getStyles, labels: richTextEditorLabels(props.labels), variant }
+    const context: Context<M> = { h, parts, props, getStyles, labels: richTextEditorLabels(props.labels), variant }
 
     return h.div(
       [
@@ -310,3 +468,4 @@ export const RichTextEditor =
       )
     )
   }
+}

@@ -48,6 +48,9 @@ export const Variants: StoryObj = {
     await waitFor(() => expect(canvas.getByRole("button", { name: "Star" })).toHaveAttribute("aria-pressed", "true"))
     await expect(canvas.getByRole("button", { name: "Status" })).not.toHaveAttribute("data-interactive")
     await expect(canvas.getByRole("button", { name: "Locked" })).toBeDisabled()
+    await userEvent.click(canvas.getByRole("button", { name: "Link" }))
+    const external = await within(document.body).findByRole("button", { name: "Open link in the same tab" })
+    await expect(external).not.toHaveAttribute("title")
   }
 }
 
@@ -66,5 +69,58 @@ export const Content: StoryObj = {
     await waitFor(() => expect(canvas.queryByRole("textbox")).toBeNull())
     await userEvent.click(canvas.getByRole("button", { name: "Show editor" }))
     await expect(await canvas.findByRole("textbox")).toBeVisible()
+  }
+}
+
+export const Linking: StoryObj = {
+  render: demoApp(UsageDemo),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const page = within(document.body)
+    const editor = await canvas.findByRole("textbox")
+    await userEvent.click(within(editor).getByText("Headings (h1-h6)"))
+    await userEvent.click(canvas.getByRole("button", { name: "Link" }))
+    await expect(await page.findByRole("textbox", { name: "Enter URL" })).toHaveValue("")
+    await userEvent.keyboard("{Escape}")
+    await waitFor(() => expect(page.queryByRole("textbox", { name: "Enter URL" })).toBeNull(), { timeout: 3000 })
+    await userEvent.click(within(editor).getByText("Headings (h1-h6)"))
+    await userEvent.keyboard("{Control>}a{/Control}")
+    await userEvent.click(canvas.getByRole("button", { name: "Link" }))
+    const url = await page.findByRole("textbox", { name: "Enter URL" })
+    await expect(url).toHaveValue("https://tiptap.dev/")
+    await userEvent.clear(url)
+    await userEvent.type(url, "https://sth.dev", { delay: 20 })
+    await waitFor(() => expect(url).toHaveValue("https://sth.dev"))
+    url.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }))
+    await waitFor(() => expect(page.queryByRole("textbox", { name: "Enter URL" })).toBeNull(), { timeout: 3000 })
+    await waitFor(
+      () =>
+        expect(within(editor).getByText("Headings (h1-h6)").closest("a")).toHaveAttribute("href", "https://sth.dev"),
+      { timeout: 3000 }
+    )
+    await waitFor(() => expect(canvas.getByRole("button", { name: "Link" })).toHaveAttribute("data-active"), {
+      timeout: 3000
+    })
+    await userEvent.click(canvas.getByRole("button", { name: "Link" }))
+    const again = await page.findByRole("textbox", { name: "Enter URL" })
+    await expect(again).toHaveValue("https://sth.dev")
+    const external = page.getByRole("button", { name: "Open link in a new tab" })
+    await expect(external).toHaveAttribute("aria-pressed", "true")
+    await userEvent.click(external)
+    await expect(await page.findByRole("button", { name: "Open link in the same tab" })).not.toHaveAttribute(
+      "aria-pressed"
+    )
+    await userEvent.click(page.getByRole("button", { name: "Save" }))
+    await waitFor(
+      () => expect(within(editor).getByText("Headings (h1-h6)").closest("a")).not.toHaveAttribute("target", "_blank"),
+      { timeout: 3000 }
+    )
+    await waitFor(() => expect(page.queryByRole("textbox", { name: "Enter URL" })).toBeNull(), { timeout: 3000 })
+    await userEvent.click(canvas.getByRole("button", { name: "Link" }))
+    const last = await page.findByRole("textbox", { name: "Enter URL" })
+    await waitFor(() => expect(page.getByRole("button", { name: "Open link in the same tab" })).toBeVisible())
+    await userEvent.clear(last)
+    await userEvent.click(page.getByRole("button", { name: "Save" }))
+    await waitFor(() => expect(within(editor).getByText("Headings (h1-h6)").closest("a")).toBeNull(), { timeout: 3000 })
   }
 }

@@ -3,8 +3,12 @@ import { Option, Predicate, Schema } from "effect"
 import { controlNames, controls } from "./controls.ts"
 import type { Call, ControlName, ControlSpec } from "./controls.ts"
 
+export const LinkAttributes = Schema.Struct({ href: Schema.String, external: Schema.Boolean })
+export type LinkAttributes = typeof LinkAttributes.Type
+
 export const Snapshot = Schema.Struct({
   html: Schema.String,
+  link: LinkAttributes,
   empty: Schema.Boolean,
   focused: Schema.Boolean,
   active: Schema.Array(Schema.String),
@@ -12,7 +16,14 @@ export const Snapshot = Schema.Struct({
 })
 export type Snapshot = typeof Snapshot.Type
 
-export const emptySnapshot: Snapshot = { html: "", empty: true, focused: false, active: [], disabled: [] }
+export const emptySnapshot: Snapshot = {
+  html: "",
+  link: { href: "", external: false },
+  empty: true,
+  focused: false,
+  active: [],
+  disabled: []
+}
 
 export const contentId = (id: string): string => `${id}-content`
 
@@ -45,16 +56,34 @@ const isDisabled = (editor: Editor, spec: ControlSpec): boolean => {
   return spec.checksCan === true && invoke(invoke(editor, { name: "can" }), spec.operation) !== true
 }
 
+const linkOf = (editor: Editor): LinkAttributes => {
+  const attributes = editor.getAttributes("link")
+  const href = attributes["href"]
+
+  return { href: typeof href === "string" ? href : "", external: attributes["target"] === "_blank" }
+}
+
 export const snapshotOf = (editor: Editor): Snapshot => ({
   html: editor.getHTML(),
+  link: linkOf(editor),
   empty: editor.isEmpty,
   focused: editor.isFocused,
   active: controlNames.filter((name) => isActive(editor, controls[name])),
   disabled: controlNames.filter((name) => isDisabled(editor, controls[name]))
 })
 
-export const runCall = (editor: Editor, call: Call): boolean =>
-  invoke(invoke(invoke(invoke(editor, { name: "chain" }), { name: "focus" }), call), { name: "run" }) === true
+export const runCalls = (editor: Editor, calls: ReadonlyArray<Call>): boolean =>
+  invoke(
+    calls.reduce((chain, call) => invoke(chain, call), invoke(invoke(editor, { name: "chain" }), { name: "focus" })),
+    { name: "run" }
+  ) === true
+
+export const runCall = (editor: Editor, call: Call): boolean => runCalls(editor, [call])
+
+export const linkCalls = (href: string, external: boolean): ReadonlyArray<Call> => [
+  { name: "extendMarkRange", args: ["link"] },
+  href === "" ? { name: "unsetLink" } : { name: "setLink", args: [{ href, target: external ? "_blank" : null }] }
+]
 
 export const runControl = (editor: Editor, name: ControlName): boolean =>
   supported(editor, controls[name]) && runCall(editor, controls[name].operation)
