@@ -43,7 +43,9 @@ export const update = (
         },
         CopyFailed: ({ error }) => ({ model: copyFailed(model, error) }),
         CopyExpired: ({ generation }) => ({ model: expired(model, generation) }),
-        Done: () => ({ model })
+        Done: () => ({ model }),
+        Failed: () => ({ model }),
+        Picked: () => ({ model })
       })
   })
 

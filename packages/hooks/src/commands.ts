@@ -10,7 +10,9 @@ export const BrowserMessage = defineMessageUnion({
   Done: {},
   Copied: {},
   CopyFailed: { error: Schema.String },
-  CopyExpired: { generation: Schema.Int }
+  CopyExpired: { generation: Schema.Int },
+  Failed: { error: Schema.String },
+  Picked: { color: Schema.String }
 })
 export type BrowserMessage = typeof BrowserMessage.Type
 
@@ -91,4 +93,42 @@ export const expireCopy = Command.define("ExpireCopy", {
   messages: [BrowserMessage.CopyExpired],
   execute: ({ generation, timeout }) =>
     Effect.sleep(Duration.millis(timeout)).pipe(Effect.as(BrowserMessage.CopyExpired({ generation })))
+})
+
+const toggle = (selector: string): Promise<unknown> =>
+  document.fullscreenElement === null
+    ? Promise.all(
+        Array.from(document.querySelectorAll(selector))
+          .slice(0, 1)
+          .map((element) => element.requestFullscreen())
+      )
+    : document.exitFullscreen()
+
+export const toggleFullscreen = Command.define("ToggleFullscreen", {
+  args: { selector: Schema.String },
+  messages: [BrowserMessage.Done, BrowserMessage.Failed],
+  execute: ({ selector }) =>
+    Effect.tryPromise({ try: () => toggle(selector), catch: String }).pipe(
+      Effect.as(done),
+      Effect.catch((error) => Effect.succeed(BrowserMessage.Failed({ error })))
+    )
+})
+
+const Picked = Schema.Struct({ sRGBHex: Schema.String })
+
+const pick = (): Promise<unknown> => {
+  const dropper: unknown = Reflect.construct(Reflect.get(window, "EyeDropper"), [])
+
+  return Promise.resolve(Reflect.apply(Reflect.get(Object(dropper), "open"), dropper, []))
+}
+
+export const openEyeDropper = Command.define("OpenEyeDropper", {
+  args: {},
+  messages: [BrowserMessage.Picked, BrowserMessage.Failed],
+  execute: () =>
+    Effect.tryPromise({ try: pick, catch: String }).pipe(
+      Effect.flatMap((result) => Schema.decodeUnknownEffect(Picked)(result).pipe(Effect.mapError(String))),
+      Effect.map(({ sRGBHex }) => BrowserMessage.Picked({ color: sRGBHex })),
+      Effect.catch((error) => Effect.succeed(BrowserMessage.Failed({ error })))
+    )
 })

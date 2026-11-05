@@ -21,7 +21,9 @@ const suite = await packageSuite({
     "src/useHash/hash.ts",
     "src/useNetwork/network.ts",
     "src/useWindowScroll/scroll.ts",
-    "src/useClipboard/clipboard.ts"
+    "src/useClipboard/clipboard.ts",
+    "src/useHotkeys/hotkey.ts",
+    "src/useLongPress/longPress.ts"
   ]
 })
 

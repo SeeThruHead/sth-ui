@@ -12,6 +12,9 @@ import { watch } from "./shared/watch.ts"
 import { networkOf } from "./useNetwork/network.ts"
 import type { Network } from "./useNetwork/network.ts"
 import type { ScrollPosition } from "./useWindowScroll/scroll.ts"
+import { hotkeysOn } from "./useHotkeys/hotkey.ts"
+import type { HotkeyItem, HotkeysOptions } from "./useHotkeys/hotkey.ts"
+import { pointOf } from "./useLongPress/longPress.ts"
 import type { ListenerOptions } from "./useWindowEvent/windowEvent.ts"
 
 export const windowEvent = <A extends Event = Event>(type: string, options: ListenerOptions = {}): Stream.Stream<A> =>
@@ -63,3 +66,20 @@ export const network: Stream.Stream<Network> = Stream.suspend(() => {
     () => networkOf(navigator.onLine, connection)
   )
 })
+
+export const hotkeys = (items: ReadonlyArray<HotkeyItem>, options: HotkeysOptions = {}): Stream.Stream<string> =>
+  Stream.suspend(() => hotkeysOn(document.documentElement, items, options))
+
+export const mousePosition: Stream.Stream<{ readonly x: number; readonly y: number }> = Stream.suspend(() =>
+  eventsOf(document, "mousemove").pipe(Stream.map(pointOf))
+)
+
+export const textSelection: Stream.Stream<string> = Stream.suspend(() =>
+  watch([[document, ["selectionchange"]]], () => String(document.getSelection()))
+)
+
+export const fullscreen: Stream.Stream<boolean> = Stream.suspend(() =>
+  watch([[document, ["fullscreenchange", "fullscreenerror"]]], () => document.fullscreenElement !== null)
+)
+
+export const eyeDropperSupported = (): boolean => "EyeDropper" in window && !navigator.userAgent.includes("OPR")
