@@ -19,7 +19,7 @@ const niceStep = (
   max: number,
   ticks: number,
   correction: number
-): { readonly low: number; readonly high: number } => {
+): { readonly low: number; readonly high: number; readonly step: number } => {
   const step = formatStep((max - min) / (ticks - 1), correction)
   const below = Math.ceil(-min / step)
   const above = Math.ceil(max / step)
@@ -27,16 +27,29 @@ const niceStep = (
   if (count > ticks) return niceStep(min, max, ticks, correction + 1)
   const spare = ticks - count
 
-  return max > 0 ? { low: -below * step, high: (above + spare) * step } : { low: -(below + spare) * step, high: 0 }
+  return max > 0
+    ? { low: -below * step, high: (above + spare) * step, step }
+    : { low: -(below + spare) * step, high: 0, step }
+}
+
+const niceScale = (values: ReadonlyArray<number>) => {
+  const min = Math.min(0, ...values)
+  const max = Math.max(0, ...values)
+  if (min === max) return { low: min, high: max + 1, step: 0.25 }
+
+  return niceStep(min, max, 5, 0)
 }
 
 export const niceDomain = (values: ReadonlyArray<number>): readonly [number, number] => {
-  const min = Math.min(0, ...values)
-  const max = Math.max(0, ...values)
-  if (min === max) return [min, max + 1]
-  const { low, high } = niceStep(min, max, 5, 0)
+  const { low, high } = niceScale(values)
 
   return [low, high]
+}
+
+export const niceTicks = (values: ReadonlyArray<number>): ReadonlyArray<number> => {
+  const { low, step } = niceScale(values)
+
+  return Arr.makeBy(5, (index) => Number((low + index * step).toPrecision(12)))
 }
 
 const at = (points: ReadonlyArray<Point>, index: number): Point => Option.getOrThrow(Arr.get(points, index))

@@ -69,7 +69,7 @@ export const Highlighting: StoryObj = {
     const chart = present(legend.parentElement?.parentElement)
     await userEvent.hover(legend)
     await waitFor(() =>
-      expect(segments(chart).map((path) => path.style.fillOpacity)).toEqual(["0.2", "1", "0.2", "0.2"])
+      expect(segments(chart).map((path) => getComputedStyle(path).fillOpacity)).toEqual(["0.2", "1", "0.2", "0.2"])
     )
     await userEvent.hover(present(segments(chart)[2]))
     await waitFor(() => expect(visibleTooltips(chart)).toHaveLength(1))

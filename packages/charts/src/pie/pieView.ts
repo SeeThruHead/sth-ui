@@ -52,7 +52,12 @@ const styles = stylex.create({
   },
   svg: { display: "block", overflow: "visible", outline: "none" },
   label: { fill: colors.text, fontSize: fontSize.sm },
-  segment: { stroke: pieVars.strokeColor, transitionProperty: "fill-opacity", transitionDuration: "150ms" },
+  segment: {
+    stroke: pieVars.strokeColor,
+    fillOpacity: { default: 1, ":is([data-dimmed])": 0.2 },
+    transitionProperty: "fill-opacity",
+    transitionDuration: "150ms"
+  },
   sectorLabel: { fill: pieVars.labelsColor, fontSize: "12px" },
   insideLabel: { fill: colors.text },
   labelLine: { stroke: pieVars.labelsColor, fill: "none" }
@@ -148,7 +153,8 @@ export const pieView = <M>(
                 h.Attribute("d", sector.path),
                 h.Style({ fill: themeColor(sector.cell.color) }),
                 h.Attribute("stroke-width", String(input.strokeWidth ?? 1)),
-                h.DataAttribute("segment", String(sector.index))
+                h.DataAttribute("segment", String(sector.index)),
+                h.DataAttribute("series", String(sector.index))
               ],
               []
             )

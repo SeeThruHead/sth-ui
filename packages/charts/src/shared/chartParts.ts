@@ -5,7 +5,7 @@ import * as Mount from "foldkit/mount"
 import type { GetStyles } from "@sth-ui/core/styles/StylesApi.ts"
 import { sx } from "@sth-ui/core/styles/StylesApi.ts"
 import { palette } from "@sth-ui/core/theme/palette.stylex.ts"
-import { colors, fontSize, radius, shadow, space } from "@sth-ui/core/theme/tokens.stylex.ts"
+import { colors, fontSize, fontWeight, radius, shadow, space } from "@sth-ui/core/theme/tokens.stylex.ts"
 
 export type ChartTooltipPart =
   | "tooltip"
@@ -35,7 +35,15 @@ const styles = stylex.create({
     borderStyle: "solid",
     borderColor: `light-dark(${palette.gray3}, ${palette.dark4})`
   },
+  tooltipLabel: {
+    paddingBlock: space.xs,
+    paddingInline: space.md,
+    fontSize: fontSize.md,
+    fontWeight: fontWeight.medium,
+    color: colors.bright
+  },
   tooltipBody: { paddingBlock: space.sm, paddingInline: space.md },
+  tooltipBodyAfterLabel: { paddingTop: 0 },
   tooltipItem: {
     fontSize: fontSize.sm,
     display: "flex",
@@ -54,6 +62,7 @@ const styles = stylex.create({
     justifyContent: "center",
     paddingTop: space.md
   },
+  legendTop: { justifyContent: "flex-end", paddingTop: 0, paddingBottom: space.md },
   legendItem: {
     display: "flex",
     alignItems: "center",
@@ -78,6 +87,7 @@ export const chartTooltip = <M>(
   getStyles: GetStyles<M, ChartTooltipPart>,
   input: {
     readonly items: ReadonlyArray<ChartItem>
+    readonly label?: string
     readonly key: string
     readonly format: (value: number) => string
   }
@@ -85,8 +95,9 @@ export const chartTooltip = <M>(
   h.div(
     [...getStyles("tooltip", styles.tooltip), h.DataAttribute("chart-tooltip", input.key)],
     [
+      ...(input.label === undefined ? [] : [h.div(getStyles("tooltipLabel", styles.tooltipLabel), [input.label])]),
       h.div(
-        getStyles("tooltipBody", styles.tooltipBody),
+        getStyles("tooltipBody", styles.tooltipBody, input.label !== undefined && styles.tooltipBodyAfterLabel),
         input.items.map((item) =>
           h.div(getStyles("tooltipItem", styles.tooltipItem), [
             h.div(getStyles("tooltipItemBody", styles.tooltipItemBody), [
@@ -103,10 +114,15 @@ export const chartTooltip = <M>(
 export const chartLegend = <M>(
   h: HtmlBuilder<M>,
   getStyles: GetStyles<M, ChartLegendPart>,
-  items: ReadonlyArray<ChartItem>
+  items: ReadonlyArray<ChartItem>,
+  position: "top" | "bottom" = "bottom"
 ): Html =>
   h.div(
-    [...getStyles("legend", styles.legend), h.DataAttribute("centered", ""), h.DataAttribute("position", "bottom")],
+    [
+      ...getStyles("legend", styles.legend, position === "top" && styles.legendTop),
+      ...(position === "bottom" ? [h.DataAttribute("centered", "")] : []),
+      h.DataAttribute("position", position)
+    ],
     items.map((item, index) =>
       h.div(
         [...getStyles("legendItem", styles.legendItem), h.DataAttribute("legend-index", String(index))],
@@ -136,13 +152,10 @@ const show = (root: HTMLElement, key: string, x: number, y: number) =>
   })
 
 const highlight = (root: HTMLElement, index: Option.Option<string>) =>
-  Array.from(root.querySelectorAll<SVGElement>("[data-segment]")).forEach((segment) =>
-    segment.style.setProperty(
-      "fill-opacity",
-      Option.match(index, {
-        onNone: () => "1",
-        onSome: (chosen) => (segment.dataset["segment"] === chosen ? "1" : "0.2")
-      })
+  Array.from(root.querySelectorAll<HTMLElement | SVGElement>("[data-series]")).forEach((element) =>
+    element.toggleAttribute(
+      "data-dimmed",
+      Option.exists(index, (chosen) => element.dataset["series"] !== chosen)
     )
   )
 
@@ -177,3 +190,23 @@ const ChartHover = Mount.defineStream("ChartHover", {
 })
 
 export const chartHover = <M>(h: HtmlBuilder<M>) => h.OnMount(Mount.mapMessage(ChartHover(), Function.absurd<M>))
+
+const listenLegend = (root: HTMLElement) => {
+  const onOver = (event: PointerEvent) => highlight(root, closestIndex(event.target, "data-legend-index"))
+  root.addEventListener("pointerover", onOver)
+
+  return () => root.removeEventListener("pointerover", onOver)
+}
+
+const LegendHover = Mount.defineStream("ChartLegendHover", {
+  messages: [Schema.Never],
+  execute: ({ element }) =>
+    Stream.callback<never>(() =>
+      Effect.acquireRelease(
+        Effect.sync(() => listenLegend(Option.getOrThrow(Option.liftPredicate(element, isHtml)))),
+        (stop) => Effect.sync(stop)
+      ).pipe(Effect.flatMap(() => Effect.never))
+    )
+})
+
+export const legendHover = <M>(h: HtmlBuilder<M>) => h.OnMount(Mount.mapMessage(LegendHover(), Function.absurd<M>))

@@ -26,7 +26,15 @@ export default defineConfig({
       enabled: true,
       provider: "istanbul",
       include: ["src/**"],
-      exclude: ["**/*.stories.ts", "**/demos/**", "**/*.test.ts", "**/*.stylex.ts", "**/geometry.ts", "src/pie/pie.ts"],
+      exclude: [
+        "**/*.stories.ts",
+        "**/demos/**",
+        "**/*.test.ts",
+        "**/*.stylex.ts",
+        "src/shared/geometry.ts",
+        "src/pie/pie.ts",
+        "src/grid/grid.ts"
+      ],
       reporter: ["text-summary", "text", "json"],
       reportsDirectory: "coverage/components",
       thresholds: { lines: 100, branches: 100, functions: 100, statements: 100 }

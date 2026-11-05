@@ -4,11 +4,11 @@ import { setVars, stylesApi, sx, withDefaults } from "@sth-ui/core/styles/Styles
 import type { ComponentConfig, StylesApiProps } from "@sth-ui/core/styles/StylesApi.ts"
 import { themeColor } from "@sth-ui/core/theme/accent.ts"
 import { accent } from "@sth-ui/core/theme/tokens.stylex.ts"
-import { areaPath, linePath, niceDomain, segments, trendColor } from "./geometry.ts"
-import type { CurveType, Point, TrendColors } from "./geometry.ts"
+import { areaPath, linePath, niceDomain, segments, trendColor } from "../shared/geometry.ts"
+import type { CurveType, Point, TrendColors } from "../shared/geometry.ts"
 import { sparklineVars } from "./Sparkline.stylex.ts"
 
-export type { CurveType, TrendColors } from "./geometry.ts"
+export type { CurveType, TrendColors } from "../shared/geometry.ts"
 
 export type SparklineOptions = {
   readonly color?: string

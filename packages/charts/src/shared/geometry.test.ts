@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@effect/vitest"
-import { areaPath, linePath, niceDomain, segments, trendColor } from "./geometry.ts"
+import { areaPath, linePath, niceDomain, niceTicks, segments, trendColor } from "./geometry.ts"
 
 const points = [
   { x: 0, y: 10 },
@@ -15,6 +15,8 @@ describe("Sparkline geometry, as recharts and d3 draw it", () => {
     expect(niceDomain([-10, -2])).toEqual([-12, 0])
     expect(niceDomain([0, 0])).toEqual([0, 1])
     expect(niceDomain([-1, 10])).toEqual([-4, 12])
+    expect(niceTicks([10, 50])).toEqual([0, 15, 30, 45, 60])
+    expect(niceTicks([0])).toEqual([0, 0.25, 0.5, 0.75, 1])
     expect(niceDomain([7, 7, 7])).toEqual([0, 8])
   })
 

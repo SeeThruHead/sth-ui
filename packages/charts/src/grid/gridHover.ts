@@ -1,0 +1,106 @@
+import { Effect, Function, MutableRef, Option, Schema, Stream } from "effect"
+import type { HtmlBuilder } from "foldkit/html"
+import * as Mount from "foldkit/mount"
+import { keptTicks, nearestIndex, xFraction } from "./grid.ts"
+
+const isHtml = (element: Element): element is HTMLElement => element instanceof HTMLElement
+
+const within = (root: HTMLElement, selector: string) => Array.from(root.querySelectorAll<HTMLElement>(selector))
+
+const place = (tooltip: HTMLElement, x: number, width: number) => {
+  tooltip.style.setProperty("left", `${x + 10}px`)
+  tooltip.style.setProperty("top", "0px")
+  const overflows = x + 10 + tooltip.offsetWidth > width
+  if (!overflows) return
+  tooltip.style.setProperty("left", `${x - 10 - tooltip.offsetWidth}px`)
+}
+
+const show = (plot: HTMLElement, index: Option.Option<number>, x: number) => {
+  const count = Number(plot.dataset["count"])
+  const key = Option.map(index, String)
+  within(plot, "[data-cursor]").forEach((cursor) => {
+    cursor.style.setProperty("display", Option.isSome(index) ? "block" : "none")
+    cursor.style.setProperty(
+      "left",
+      `${
+        Option.getOrElse(
+          Option.map(index, (at) => xFraction(at, count)),
+          () => 0
+        ) * 100
+      }%`
+    )
+  })
+  within(plot, "[data-dot-index]").forEach((dot) =>
+    dot.toggleAttribute("data-active", Option.contains(key, String(dot.dataset["dotIndex"])))
+  )
+  within(plot, "[data-chart-tooltip]").forEach((tooltip) => {
+    const shown = Option.contains(key, String(tooltip.dataset["chartTooltip"]))
+    tooltip.style.setProperty("display", shown ? "block" : "none")
+    if (!shown) return
+    place(tooltip, x, plot.getBoundingClientRect().width)
+  })
+}
+
+const follow = (plot: HTMLElement) => {
+  const onMove = (event: PointerEvent) => {
+    const box = plot.getBoundingClientRect()
+    const x = event.clientX - box.left
+    show(plot, Option.some(nearestIndex(x / box.width, Number(plot.dataset["count"]))), x)
+  }
+  const onLeave = () => show(plot, Option.none(), 0)
+  plot.addEventListener("pointermove", onMove)
+  plot.addEventListener("pointerleave", onLeave)
+
+  return () => {
+    plot.removeEventListener("pointermove", onMove)
+    plot.removeEventListener("pointerleave", onLeave)
+  }
+}
+
+const GridHover = Mount.defineStream("ChartGridHover", {
+  messages: [Schema.Never],
+  execute: ({ element }) =>
+    Stream.callback<never>(() =>
+      Effect.acquireRelease(
+        Effect.sync(() => follow(Option.getOrThrow(Option.liftPredicate(element, isHtml)))),
+        (stop) => Effect.sync(stop)
+      ).pipe(Effect.flatMap(() => Effect.never))
+    )
+})
+
+export const gridHover = <M>(h: HtmlBuilder<M>) => h.OnMount(Mount.mapMessage(GridHover(), Function.absurd<M>))
+
+const thin = (row: HTMLElement) => {
+  const ticks = within(row, "[data-x-tick]")
+  const kept = keptTicks(ticks.map((tick) => tick.getBoundingClientRect()))
+  ticks.forEach((tick, index) => tick.style.setProperty("visibility", kept.includes(index) ? "visible" : "hidden"))
+}
+
+const watch = (row: HTMLElement) => {
+  const frame = MutableRef.make(requestAnimationFrame(() => thin(row)))
+  const observer = new ResizeObserver(() =>
+    MutableRef.set(
+      frame,
+      requestAnimationFrame(() => thin(row))
+    )
+  )
+  observer.observe(row)
+
+  return () => {
+    cancelAnimationFrame(MutableRef.get(frame))
+    observer.disconnect()
+  }
+}
+
+const TickThinning = Mount.defineStream("ChartTickThinning", {
+  messages: [Schema.Never],
+  execute: ({ element }) =>
+    Stream.callback<never>(() =>
+      Effect.acquireRelease(
+        Effect.sync(() => watch(Option.getOrThrow(Option.liftPredicate(element, isHtml)))),
+        (stop) => Effect.sync(stop)
+      ).pipe(Effect.flatMap(() => Effect.never))
+    )
+})
+
+export const tickThinning = <M>(h: HtmlBuilder<M>) => h.OnMount(Mount.mapMessage(TickThinning(), Function.absurd<M>))
