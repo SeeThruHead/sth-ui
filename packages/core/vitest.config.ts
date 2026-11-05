@@ -11,6 +11,7 @@ const suite = await packageSuite({
     "src/components/ComboboxPopover/model.ts",
     "src/components/Menubar/model.ts",
     "src/components/Cascader/model.ts",
+    "src/components/NavigationProgress/model.ts",
     "src/components/Splitter/model.ts",
     "src/components/OverflowList/model.ts",
     "src/components/CopyButton/model.ts",
