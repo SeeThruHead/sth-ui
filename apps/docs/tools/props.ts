@@ -51,7 +51,8 @@ const program = Effect.gen(function* () {
   const homes = [
     { prefix: "components", folder: path.join(packages, "core/src/components") },
     { prefix: "charts", folder: path.join(packages, "charts/src") },
-    { prefix: "hooks", folder: path.join(packages, "hooks/src") }
+    { prefix: "hooks", folder: path.join(packages, "hooks/src") },
+    { prefix: "dates", folder: path.join(packages, "dates/src") }
   ]
   const absolute = (file: string) => {
     const home = homes.find((candidate) => file.startsWith(`${candidate.prefix}/`)) ?? homes[0]

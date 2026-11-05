@@ -12,6 +12,8 @@ fileGroups:
     - /packages/charts/src/**/*
     - /packages/hooks/package.json
     - /packages/hooks/src/**/*
+    - /packages/dates/package.json
+    - /packages/dates/src/**/*
 tasks:
   typecheck:
     command: bun run typecheck

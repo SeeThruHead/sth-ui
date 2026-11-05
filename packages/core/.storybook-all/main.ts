@@ -3,7 +3,12 @@ import base from "../.storybook/main.ts"
 
 const config: StorybookConfig = {
   ...base,
-  stories: ["../src/**/*.stories.ts", "../../charts/src/**/*.stories.ts", "../../hooks/src/**/*.stories.ts"],
+  stories: [
+    "../src/**/*.stories.ts",
+    "../../charts/src/**/*.stories.ts",
+    "../../hooks/src/**/*.stories.ts",
+    "../../dates/src/**/*.stories.ts"
+  ],
   staticDirs: ["../.storybook/public"]
 }
 

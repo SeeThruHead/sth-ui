@@ -26,7 +26,7 @@ const program = Effect.gen(function* () {
   const fs = yield* FileSystem.FileSystem
   const path = yield* Path.Path
   const here = import.meta.dirname
-  const homes = ["core", "charts", "hooks"].map((name) => ({
+  const homes = ["core", "charts", "hooks", "dates"].map((name) => ({
     name,
     src: path.join(here, "../../../packages", name, "src")
   }))
