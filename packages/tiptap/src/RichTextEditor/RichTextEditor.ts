@@ -7,7 +7,7 @@ import type { ComponentConfig, GetStyles, StylesApiProps } from "@sth-ui/core/st
 import { sizeValue } from "@sth-ui/core/styles/styleProps.ts"
 import type { StyleValue } from "@sth-ui/core/styles/styleProps.ts"
 import { palette } from "@sth-ui/core/theme/palette.stylex.ts"
-import { accent, colors, radius, space } from "@sth-ui/core/theme/tokens.stylex.ts"
+import { accent, colors, fontSize, radius, space } from "@sth-ui/core/theme/tokens.stylex.ts"
 import { controls } from "../controls.ts"
 import type { ControlName } from "../controls.ts"
 import { richTextEditorLabels } from "../labels.ts"
@@ -27,6 +27,7 @@ import { CheckIcon } from "@sth-ui/icons/icons/CheckIcon.ts"
 import { EyedropperIcon } from "@sth-ui/icons/icons/EyedropperIcon.ts"
 import { PaletteIcon } from "@sth-ui/icons/icons/PaletteIcon.ts"
 import { ProhibitIcon } from "@sth-ui/icons/icons/ProhibitIcon.ts"
+import { TableIcon } from "@sth-ui/icons/icons/TableIcon.ts"
 import { XIcon } from "@sth-ui/icons/icons/XIcon.ts"
 import type { PopoverOptions } from "@sth-ui/core/components/Popover/Popover.ts"
 import { ArrowSquareOutIcon } from "@sth-ui/icons/icons/ArrowSquareOutIcon.ts"
@@ -47,6 +48,10 @@ export type RichTextEditorPart =
   | "linkEditorSave"
   | "linkEditorInput"
   | "linkEditorExternalControl"
+  | "tableInsertDropdown"
+  | "tableInsertGrid"
+  | "tableInsertCell"
+  | "tableInsertLabel"
 
 export type RichTextEditorVariant = "default" | "subtle"
 
@@ -71,6 +76,15 @@ export type RichTextEditorLinkControl = {
 
 export type RichTextEditorSourceCodeControl = { readonly _tag: "RichTextEditorSourceCodeControl"; readonly icon?: Icon }
 
+export type RichTextEditorTableInsertControl = {
+  readonly _tag: "RichTextEditorTableInsertControl"
+  readonly icon?: Icon
+  readonly maxColumns?: number
+  readonly maxRows?: number
+  readonly withHeaderRow?: boolean
+  readonly popoverProps?: PopoverOptions
+}
+
 export type RichTextEditorColorControl = { readonly _tag: "RichTextEditorColorControl"; readonly color: string }
 
 export type RichTextEditorColorPickerControl = {
@@ -86,6 +100,7 @@ export type RichTextEditorItem<M> =
   | RichTextEditorColorControl
   | RichTextEditorColorPickerControl
   | RichTextEditorSourceCodeControl
+  | RichTextEditorTableInsertControl
 
 export type RichTextEditorControlsGroup<M> = {
   readonly _tag: "RichTextEditorControlsGroup"
@@ -119,6 +134,10 @@ export const richTextEditorControlsGroup = <M>(
 export const richTextEditorSourceCodeControl = (
   control: Omit<RichTextEditorSourceCodeControl, "_tag"> = {}
 ): RichTextEditorSourceCodeControl => ({ _tag: "RichTextEditorSourceCodeControl", ...control })
+
+export const richTextEditorTableInsertControl = (
+  control: Omit<RichTextEditorTableInsertControl, "_tag"> = {}
+): RichTextEditorTableInsertControl => ({ _tag: "RichTextEditorTableInsertControl", ...control })
 
 export const richTextEditorColorControl = (color: string): RichTextEditorColorControl => ({
   _tag: "RichTextEditorColorControl",
@@ -267,6 +286,18 @@ const styles = stylex.create({
     color: accent.filled
   },
   linkEditorSave: { borderStartStartRadius: 0, borderEndStartRadius: 0 },
+  tableInsertDropdown: { backgroundColor: colors.body, padding: space.xs },
+  tableInsertGrid: { display: "grid", gap: "3px" },
+  tableInsertCell: {
+    width: "20px",
+    height: "20px",
+    padding: 0,
+    borderWidth: 0,
+    cursor: "pointer",
+    backgroundColor: `light-dark(${palette.gray2}, ${palette.dark5})`
+  },
+  tableInsertCellActive: { backgroundColor: accent.filled },
+  tableInsertLabel: { marginTop: space.xs, textAlign: "center", fontSize: fontSize.sm, color: colors.dimmed },
   iconSubtle: { width: "20px", height: "20px" }
 })
 
@@ -562,11 +593,85 @@ const sourceCodeNode = <M>(context: Context<M>, control: RichTextEditorSourceCod
     []
   )
 
+const tableInsertNode = <M>(
+  context: Context<M>,
+  control: RichTextEditorTableInsertControl,
+  position: Position
+): Html => {
+  const { h, props, getStyles, labels, parts } = context
+  const send = props.toParentMessage
+  const table = props.model.table
+  const maxColumns = control.maxColumns ?? 10
+  const maxRows = control.maxRows ?? 10
+  const withHeaderRow = control.withHeaderRow ?? true
+  const cell = (row: number, column: number) => {
+    const active = column <= table.columns && row <= table.rows
+    const size = send(Message.HoveredTableSize({ columns: column, rows: row }))
+
+    return h.button(
+      [
+        ...getStyles("tableInsertCell", styles.tableInsertCell, active && styles.tableInsertCellActive),
+        h.Type("button"),
+        h.AriaLabel(labels.tableInsertLabel(column, row)),
+        ...(active ? [h.DataAttribute("active", "")] : []),
+        h.OnMouseEnter(size),
+        h.OnFocus(size),
+        h.OnClick(send(Message.InsertedTable({ columns: column, rows: row, withHeaderRow })))
+      ],
+      []
+    )
+  }
+
+  return parts.popover(h, {
+    shadow: "md",
+    position: "bottom-end",
+    withinPortal: true,
+    ...control.popoverProps,
+    model: table.popover,
+    toParentMessage: (message) => send(Message.GotTablePopover({ message })),
+    target: (bind) =>
+      buttonNode(
+        context,
+        {
+          label: labels.tableInsertControlLabel,
+          content: [iconOf(context, control.icon ?? TableIcon)],
+          active: table.popover.isOpen,
+          disabled: props.model.snapshot.disabled.includes("TableInsert"),
+          interactive: true,
+          onClick: undefined
+        },
+        position,
+        bind
+      ),
+    children: [
+      h.div(getStyles("tableInsertDropdown", styles.tableInsertDropdown), [
+        h.div(
+          [
+            ...getStyles(
+              "tableInsertGrid",
+              styles.tableInsertGrid,
+              setStyle(["gridTemplateColumns", `repeat(${maxColumns}, 1fr)`])
+            ),
+            h.OnMouseLeave(send(Message.LeftTableGrid()))
+          ],
+          Array.from({ length: maxRows }, (_, row) =>
+            Array.from({ length: maxColumns }, (__, column) => cell(row + 1, column + 1))
+          ).flat()
+        ),
+        h.div(getStyles("tableInsertLabel", styles.tableInsertLabel), [
+          table.columns > 0 ? `${table.columns} × ${table.rows}` : labels.tableInsertControlLabel
+        ])
+      ])
+    ]
+  })
+}
+
 const groupItemNode = <M>(context: Context<M>, item: RichTextEditorItem<M>, position: Position): Html => {
   if (item._tag === "RichTextEditorLinkControl") return linkNode(context, item, position)
   if (item._tag === "RichTextEditorColorControl") return colorNode(context, item, position)
   if (item._tag === "RichTextEditorColorPickerControl") return colorPickerNode(context, item, position)
   if (item._tag === "RichTextEditorSourceCodeControl") return sourceCodeNode(context, item, position)
+  if (item._tag === "RichTextEditorTableInsertControl") return tableInsertNode(context, item, position)
 
   return controlNode(context, item, position)
 }

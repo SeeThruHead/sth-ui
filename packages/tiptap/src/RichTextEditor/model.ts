@@ -32,7 +32,8 @@ export const Model = Schema.Struct({
   snapshot: Snapshot,
   link: LinkEditor,
   color: ColorEditor,
-  sourceCode: Schema.Boolean
+  sourceCode: Schema.Boolean,
+  table: Schema.Struct({ popover: Popover.Model, columns: Schema.Int, rows: Schema.Int })
 })
 export type Model = typeof Model.Type
 
@@ -51,7 +52,11 @@ export const Message = defineMessageUnion({
   ShowedColorPicker: {},
   ShowedPalette: {},
   ClosedColor: {},
-  ToggledSourceCode: {}
+  ToggledSourceCode: {},
+  GotTablePopover: { message: Popover.Message },
+  HoveredTableSize: { columns: Schema.Int, rows: Schema.Int },
+  LeftTableGrid: {},
+  InsertedTable: { columns: Schema.Int, rows: Schema.Int, withHeaderRow: Schema.Boolean }
 })
 export type Message = typeof Message.Type
 
@@ -82,7 +87,8 @@ export const init = (config: InitConfig): Model => ({
     mode: "palette",
     picker: ColorPicker.init({ id: `${colorPopoverId(config.id)}-picker` })
   },
-  sourceCode: false
+  sourceCode: false,
+  table: { popover: Popover.init({ id: `${config.id}-table` }), columns: 0, rows: 0 }
 })
 
 export const RunControl = Command.define("RichTextEditorRunControl", {
@@ -196,6 +202,26 @@ const withCommand = (result: Result, command: Command.Command<Message>): Result 
   commands: [...result.commands, command]
 })
 
+const tablePopover = (model: Model, result: PopoverResult): Result => ({
+  model: {
+    ...model,
+    table:
+      result.outMessage?._tag === "Closed"
+        ? { popover: result.model, columns: 0, rows: 0 }
+        : { ...model.table, popover: result.model }
+  },
+  commands: (result.commands ?? []).map((command) =>
+    Command.mapMessage(command, (message) => Message.GotTablePopover({ message }))
+  ),
+  outMessages: []
+})
+
+const sized = (model: Model, columns: number, rows: number): Result => ({
+  model: { ...model, table: { ...model.table, columns, rows } },
+  commands: [],
+  outMessages: []
+})
+
 const closeColor = (model: Model): Result => colorPopover(model, Popover.close(model.color.popover))
 
 const runOn = (model: Model, calls: ReadonlyArray<typeof Call.Type>) => RunCalls({ id: model.id, calls })
@@ -254,6 +280,14 @@ export const update = (model: Model, message: Message): Result =>
     ShowedColorPicker: () => showPicker(model),
     ShowedPalette: () => showPalette(model),
     ClosedColor: () => closeColor(model),
+    GotTablePopover: ({ message: inner }) => tablePopover(model, Popover.update(model.table.popover, inner)),
+    HoveredTableSize: ({ columns, rows }) => sized(model, columns, rows),
+    LeftTableGrid: () => sized(model, 0, 0),
+    InsertedTable: ({ columns, rows, withHeaderRow }) =>
+      withCommand(
+        tablePopover(model, Popover.close(model.table.popover)),
+        runOn(model, [{ name: "insertTable", args: [{ rows, cols: columns, withHeaderRow }] }])
+      ),
     ToggledSourceCode: () => ({
       model: { ...model, sourceCode: !model.sourceCode },
       commands: [ToggleSourceCode({ id: model.id, active: !model.sourceCode })],

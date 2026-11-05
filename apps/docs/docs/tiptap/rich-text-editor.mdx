@@ -83,6 +83,18 @@ it. With `InvisibleCharacters`, `richTextEditorControl("InvisibleCharacters")` s
   caption="Source code mode, a collapsible section and invisible characters"
 />
 
+## Tables
+
+With Tiptap's `TableKit`, `richTextEditorTableInsertControl({ maxColumns, maxRows, withHeaderRow })` opens a grid
+(10 × 10 by default) to pick the size of the table to insert, with a header row unless `withHeaderRow` is false. The
+other table controls, from `TableDelete` to `TableSplitCell`, are disabled outside a table.
+
+<Example
+  height={360}
+  story="tiptap-richtexteditor--tables"
+  caption="Insert a table, add a column, toggle the header row, delete it"
+/>
+
 ## Subtle variant, labels and custom controls
 
 `variant="subtle"` draws controls without borders. `labels` replaces any control's label (all of Mantine's label keys
@@ -105,7 +117,7 @@ inline mark its own class, so the HTML it reports stays clean.
 
 ## Not built yet
 
-Image upload and table insert controls are still to come; the Typography and code highlight style switches
+The image upload control is still to come; the Typography and code highlight style switches
 wait on the Typography decision.
 
 ## Differences from Mantine

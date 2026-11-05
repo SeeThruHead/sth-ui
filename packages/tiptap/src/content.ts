@@ -82,6 +82,26 @@ const styles = stylex.create({
     borderRadius: radius.default
   },
   detailsSummary: { fontWeight: 600 },
+  table: {
+    width: "100%",
+    margin: 0,
+    marginBottom: space.sm,
+    borderCollapse: "collapse",
+    tableLayout: "fixed",
+    overflow: "hidden"
+  },
+  cell: {
+    position: "relative",
+    minWidth: "1em",
+    paddingBlock: "7px",
+    paddingInline: space.xs,
+    borderWidth: "1px",
+    borderStyle: "solid",
+    borderColor: `light-dark(${palette.gray3}, ${palette.dark4})`,
+    verticalAlign: "top",
+    boxSizing: "border-box"
+  },
+  headerCell: { textAlign: "start", fontWeight: 700 },
   last: { marginBottom: 0 },
   code: {
     lineHeight: lineHeight.md,
@@ -132,7 +152,10 @@ const blockClasses: Readonly<Record<string, (place: Place) => string>> = {
   codeBlock: (place) => className(styles.codeBlock, endOf(place)),
   horizontalRule: () => className(styles.rule),
   details: (place) => className(styles.details, endOf(place)),
-  detailsSummary: () => className(styles.detailsSummary)
+  detailsSummary: () => className(styles.detailsSummary),
+  table: () => className(styles.table),
+  tableCell: () => className(styles.cell),
+  tableHeader: () => className(styles.cell, styles.headerCell)
 }
 
 const blockClass = (place: Place): string =>

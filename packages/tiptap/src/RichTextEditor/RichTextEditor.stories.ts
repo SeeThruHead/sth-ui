@@ -5,6 +5,7 @@ import { demoApp } from "@sth-ui/core/stories/harness.ts"
 import * as ColorsDemo from "./demos/colors.ts"
 import * as ContentDemo from "./demos/content.ts"
 import * as ExtrasDemo from "./demos/extras.ts"
+import * as TablesDemo from "./demos/tables.ts"
 import * as UsageDemo from "./demos/usage.ts"
 import * as VariantsDemo from "./demos/variants.ts"
 
@@ -44,6 +45,7 @@ export const Variants: StoryObj = {
     await expect(canvas.getByRole("button", { name: "Task list" })).toBeEnabled()
     await waitFor(() => expect(canvas.getByRole("button", { name: "Decrease task level" })).toBeDisabled())
     await expect(canvas.getByRole("button", { name: "Delete table" })).toBeDisabled()
+    await expect(canvas.getByRole("button", { name: "Insert table" })).toBeDisabled()
     await userEvent.click(editor)
     await userEvent.click(canvas.getByRole("button", { name: "Task list" }))
     const star = canvas.getByRole("button", { name: "Star" })
@@ -208,5 +210,38 @@ export const Extras: StoryObj = {
     await userEvent.click(source)
     await expect(await canvas.findByText("Text mode")).toBeVisible()
     await waitFor(() => expect(within(editor).getByText("Some text to fold away").tagName).toBe("P"), { timeout: 3000 })
+  }
+}
+
+export const Tables: StoryObj = {
+  render: demoApp(TablesDemo),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const page = within(document.body)
+    const editor = await canvas.findByRole("textbox")
+    await userEvent.click(within(editor).getByText("Insert a table below"))
+    await waitFor(() => expect(canvas.getByRole("button", { name: "Delete table" })).toBeDisabled(), { timeout: 3000 })
+    await userEvent.click(canvas.getByRole("button", { name: "Insert table" }))
+    const cell = await page.findByRole("button", { name: "Insert 3 × 2 table" })
+    await userEvent.hover(cell)
+    await waitFor(async () => expect(await page.findByText("3 × 2")).toBeVisible())
+    await userEvent.unhover(cell)
+    await userEvent.hover(page.getByRole("button", { name: "Insert 1 × 1 table" }))
+    present(page.getByRole("button", { name: "Insert 1 × 1 table" }).parentElement).dispatchEvent(
+      new MouseEvent("mouseleave")
+    )
+    await waitFor(() => expect(page.getAllByText("Insert table").length).toBeGreaterThan(0))
+    await userEvent.click(page.getByRole("button", { name: "Insert 3 × 2 table" }))
+    await waitFor(() => expect(editor.querySelectorAll("tr")).toHaveLength(2), { timeout: 3000 })
+    await expect(editor.querySelectorAll("th")).toHaveLength(3)
+    await waitFor(() => expect(canvas.getByRole("button", { name: "Add column after" })).toBeEnabled(), {
+      timeout: 3000
+    })
+    await userEvent.click(canvas.getByRole("button", { name: "Add column after" }))
+    await waitFor(() => expect(editor.querySelectorAll("th")).toHaveLength(4), { timeout: 3000 })
+    await userEvent.click(canvas.getByRole("button", { name: "Toggle header row" }))
+    await waitFor(() => expect(editor.querySelectorAll("th")).toHaveLength(0), { timeout: 3000 })
+    await userEvent.click(canvas.getByRole("button", { name: "Delete table" }))
+    await waitFor(() => expect(editor.querySelector("table")).toBeNull(), { timeout: 3000 })
   }
 }

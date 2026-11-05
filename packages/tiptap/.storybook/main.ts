@@ -47,7 +47,8 @@ const config: StorybookConfig = {
         "@tiptap/extension-text-style",
         "@tiptap/extensions",
         "@tiptap/extension-details",
-        "@tiptap/extension-invisible-characters"
+        "@tiptap/extension-invisible-characters",
+        "@tiptap/extension-table"
       ]
     }
   })

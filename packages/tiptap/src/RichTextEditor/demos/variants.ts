@@ -13,6 +13,7 @@ import {
   richTextEditorControlsGroup,
   richTextEditorCustomControl,
   richTextEditorLinkControl,
+  richTextEditorTableInsertControl,
   richTextEditorToolbar
 } from "../RichTextEditor.ts"
 import { tiptap } from "../../Tiptap.ts"
@@ -62,7 +63,8 @@ export const view = (model: Model, h: HtmlBuilder<Message>, _ui: Ui): Html =>
           richTextEditorControlsGroup([
             richTextEditorControl("TaskList"),
             richTextEditorControl("TaskListSink"),
-            richTextEditorControl("TableDelete")
+            richTextEditorControl("TableDelete"),
+            richTextEditorTableInsertControl()
           ]),
           richTextEditorControlsGroup([
             richTextEditorCustomControl({

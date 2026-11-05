@@ -164,6 +164,7 @@ export const controls = {
   ),
   TableMergeCells: guarded(action("tableMergeCellsControlLabel", TableIcon, "mergeCells"), "table"),
   TableSplitCell: guarded(action("tableSplitCellControlLabel", TableIcon, "splitCell"), "table"),
+  TableInsert: guarded(action("tableInsertControlLabel", TableIcon, "insertTable"), "table"),
   Details: details,
   InvisibleCharacters: invisibleCharacters
 } satisfies Readonly<Record<string, ControlSpec>>
