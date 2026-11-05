@@ -1,3 +1,4 @@
+import { Array as Arr, Option } from "effect"
 import { niceTicks } from "../shared/geometry.ts"
 import type { Point } from "../shared/geometry.ts"
 
@@ -74,3 +75,37 @@ export const keptTicks = (spans: ReadonlyArray<Span>): ReadonlyArray<number> => 
     }, [])
     .map((entry) => entry.index)
 }
+
+export type Band = { readonly index: number; readonly low: number; readonly high: number }
+
+export const stackedBands = (
+  data: ReadonlyArray<ChartRow>,
+  series: ReadonlyArray<ChartSeries>,
+  percent: boolean
+): ReadonlyArray<ReadonlyArray<Band>> => {
+  const rows = data.map((row) => {
+    const values = series.map((item) => numberAt(row, item.name) ?? 0)
+    const total = values.reduce((sum, value) => sum + value, 0)
+    const scale = percent && total !== 0 ? 1 / total : 1
+    const tops = values.reduce<ReadonlyArray<number>>(
+      (done, value) => [...done, (done.at(-1) ?? 0) + value * scale],
+      []
+    )
+
+    return tops.map((high, at) => ({ low: tops[at - 1] ?? 0, high }))
+  })
+
+  return series.map((_item, at) => rows.map((bands, index) => ({ index, ...Option.getOrThrow(Arr.get(bands, at)) })))
+}
+
+export const bandPoints = (
+  bands: ReadonlyArray<Band>,
+  count: number,
+  ticks: ReadonlyArray<number>,
+  side: "low" | "high"
+) =>
+  bands.map((band) => ({
+    index: band.index,
+    x: xFraction(band.index, count) * 100,
+    y: yFraction(band[side], ticks) * 100
+  }))

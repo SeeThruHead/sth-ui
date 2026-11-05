@@ -6,6 +6,7 @@ import { themeColor } from "@sth-ui/core/theme/accent.ts"
 import { accent } from "@sth-ui/core/theme/tokens.stylex.ts"
 import { areaPath, linePath, niceDomain, segments, trendColor } from "../shared/geometry.ts"
 import type { CurveType, Point, TrendColors } from "../shared/geometry.ts"
+import { hashOf } from "../shared/ids.ts"
 import { sparklineVars } from "./Sparkline.stylex.ts"
 
 export type { CurveType, TrendColors } from "../shared/geometry.ts"
@@ -32,11 +33,6 @@ const styles = stylex.create({
   plot: { position: "absolute", top: "5px", bottom: "5px", insetInline: "5px" },
   svg: { display: "block", width: "100%", height: "100%", overflow: "visible", outline: "none" }
 })
-
-const hashOf = (text: string): string =>
-  Math.abs(
-    Array.from(text, (character) => character.charCodeAt(0)).reduce((hash, code) => (hash * 31 + code) | 0, 7)
-  ).toString(36)
 
 const chartColor = (props: SparklineProps) => {
   if (props.trendColors !== undefined)

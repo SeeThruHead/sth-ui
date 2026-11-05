@@ -1,5 +1,15 @@
 import { describe, expect, it } from "@effect/vitest"
-import { keptTicks, nearestIndex, numberAt, seriesPoints, valueTicks, xFraction, yFraction } from "./grid.ts"
+import {
+  bandPoints,
+  keptTicks,
+  nearestIndex,
+  stackedBands,
+  numberAt,
+  seriesPoints,
+  valueTicks,
+  xFraction,
+  yFraction
+} from "./grid.ts"
 
 const data = [
   { date: "Mar 22", Apples: 2890, Oranges: 2338 },
@@ -43,5 +53,29 @@ describe("grid chart layout, as recharts lays out a line chart", () => {
     expect(keptTicks([0, 50, 80].map((left) => ({ left, right: left + 40 })))).toEqual([0, 2])
     expect(keptTicks([0, 20].map((left) => ({ left, right: left + 40 })))).toEqual([0, 1])
     expect(keptTicks([])).toEqual([])
+  })
+
+  it("stacks series on one another, or to 100% of each row", () => {
+    const series = [
+      { name: "Apples", color: "indigo.6" },
+      { name: "Oranges", color: "blue.6" }
+    ]
+    const stacked = stackedBands(data, series, false)
+    expect(stacked[1]?.map((band) => [band.low, band.high])).toEqual([
+      [2890, 5228],
+      [2756, 2756],
+      [3322, 5774]
+    ])
+    const percent = stackedBands(
+      [
+        { date: "a", Apples: 1, Oranges: 3 },
+        { date: "b", Apples: 0, Oranges: 0 }
+      ],
+      series,
+      true
+    )
+    expect(percent[0]?.map((band) => band.high)).toEqual([0.25, 0])
+    expect(percent[1]?.map((band) => band.high)).toEqual([1, 0])
+    expect(bandPoints(stacked[0] ?? [], 3, [0, 6000], "high")[2]).toEqual({ index: 2, x: 100, y: 44.63333333333333 })
   })
 })
