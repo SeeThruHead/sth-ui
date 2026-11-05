@@ -57,7 +57,8 @@ export const LineChart =
           )
         ),
       dots: (ticks) =>
-        props.series.map((series) => ({
+        props.series.map((series, index) => ({
+          series: index,
           color: colorOf(series),
           points: seriesPoints(props.data, series.name, ticks, true).flat()
         }))

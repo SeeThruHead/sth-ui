@@ -2,6 +2,8 @@ import { AreaChart } from "./AreaChart/AreaChart.ts"
 import type { AreaChartConfig } from "./AreaChart/AreaChart.ts"
 import { BarChart } from "./BarChart/BarChart.ts"
 import type { BarChartConfig } from "./BarChart/BarChart.ts"
+import { CompositeChart } from "./CompositeChart/CompositeChart.ts"
+import type { CompositeChartConfig } from "./CompositeChart/CompositeChart.ts"
 import { DonutChart } from "./DonutChart/DonutChart.ts"
 import type { DonutChartConfig } from "./DonutChart/DonutChart.ts"
 import { LineChart } from "./LineChart/LineChart.ts"
@@ -18,6 +20,7 @@ export type ChartsComponents = {
   readonly LineChart?: LineChartConfig
   readonly AreaChart?: AreaChartConfig
   readonly BarChart?: BarChartConfig
+  readonly CompositeChart?: CompositeChartConfig
 }
 
 export type ChartsConfig = { readonly components?: ChartsComponents }
@@ -31,7 +34,8 @@ export const createCharts = (config: ChartsConfig = {}) => {
     PieChart: PieChart(components),
     LineChart: LineChart(components),
     AreaChart: AreaChart(components),
-    BarChart: BarChart(components)
+    BarChart: BarChart(components),
+    CompositeChart: CompositeChart(components)
   }
 }
 

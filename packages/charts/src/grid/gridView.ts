@@ -50,9 +50,11 @@ export type GridDrawing = {
   readonly largeDots?: boolean
   readonly band?: boolean
   readonly overlay?: (ticks: ReadonlyArray<number>) => ReadonlyArray<Html>
-  readonly dots?: (
-    ticks: ReadonlyArray<number>
-  ) => ReadonlyArray<{ readonly color: string; readonly points: ReadonlyArray<Point & { readonly index: number }> }>
+  readonly dots?: (ticks: ReadonlyArray<number>) => ReadonlyArray<{
+    readonly series: number
+    readonly color: string
+    readonly points: ReadonlyArray<Point & { readonly index: number }>
+  }>
 }
 
 export const gridStyles = stylex.create({
@@ -246,13 +248,13 @@ export const gridView = <M>(
   const dots =
     props.withDots === false
       ? []
-      : (drawing.dots?.(ticks) ?? []).flatMap(({ color, points }, index) =>
+      : (drawing.dots?.(ticks) ?? []).flatMap(({ series, color, points }) =>
           points.map((point) =>
             h.span(
               [
                 ...sx(h, styles.dot, drawing.largeDots === true ? styles.dotLarge : styles.dotActive),
                 h.Style({ left: `${point.x}%`, top: `${point.y}%`, color }),
-                h.DataAttribute("series", String(index)),
+                h.DataAttribute("series", String(series)),
                 h.DataAttribute("dot-index", String(point.index))
               ],
               []

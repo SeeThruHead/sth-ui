@@ -131,7 +131,8 @@ export const AreaChart =
         )
       ],
       dots: (ticks) =>
-        layers.map(([series, band]) => ({
+        layers.map(([series, band], index) => ({
+          series: index,
           color: colorOf(series),
           points: stacked
             ? bandPoints(band, count, ticks, "high")

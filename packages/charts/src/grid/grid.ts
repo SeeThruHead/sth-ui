@@ -33,12 +33,13 @@ export const seriesPoints = (
   data: ReadonlyArray<ChartRow>,
   name: string,
   ticks: ReadonlyArray<number>,
-  connectNulls: boolean
+  connectNulls: boolean,
+  position: (index: number, count: number) => number = xFraction
 ): ReadonlyArray<ReadonlyArray<Point & { readonly index: number }>> => {
   const present = data.flatMap((row, index) => {
     const value = numberAt(row, name)
 
-    return value === null ? [] : [{ index, x: xFraction(index, data.length) * 100, y: yFraction(value, ticks) * 100 }]
+    return value === null ? [] : [{ index, x: position(index, data.length) * 100, y: yFraction(value, ticks) * 100 }]
   })
   if (connectNulls) return present.length === 0 ? [] : [present]
 
