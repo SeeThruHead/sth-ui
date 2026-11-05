@@ -82,7 +82,7 @@ describe("day view grid math", () => {
 
 const across = (from: string, to: string) =>
   run([
-    Message.StartedDaySelect({ date: from }),
+    Message.StartedDaySelect({ resourceId: Option.none(), date: from }),
     Message.MovedPointer({ resourceId: Option.none(), date: to, minutes: 0 }),
     Message.Released()
   ]).outMessages
@@ -201,9 +201,10 @@ describe("day view interactions, as the drag, resize and slot select hooks", () 
   })
 
   it("resizes an event and reports it", () => {
-    const started = run([Message.StartedResize({ eventId: "a", edge: "end" })])
+    const started = run([Message.StartedResize({ byDay: false, eventId: "a", edge: "end" })])
     expect(started.model.interaction).toEqual({
       _tag: "Resizing",
+      byDay: false,
       eventId: "a",
       edge: "end",
       start: a.start,
@@ -212,13 +213,15 @@ describe("day view interactions, as the drag, resize and slot select hooks", () 
     })
     expect(
       run([
-        Message.StartedResize({ eventId: "a", edge: "end" }),
+        Message.StartedResize({ byDay: false, eventId: "a", edge: "end" }),
         Message.MovedPointer({ resourceId: Option.none(), date: "2025-01-15", minutes: 150 }),
         Message.Released()
       ]).outMessages
     ).toEqual([OutMessage.EventResized({ eventId: "a", newStart: a.start, newEnd: time("10:30:00") })])
-    expect(run([Message.StartedResize({ eventId: "a", edge: "start" }), Message.Released()]).outMessages).toEqual([])
-    expect(run([Message.StartedResize({ eventId: "gone", edge: "end" })]).model).toEqual(init())
+    expect(
+      run([Message.StartedResize({ byDay: false, eventId: "a", edge: "start" }), Message.Released()]).outMessages
+    ).toEqual([])
+    expect(run([Message.StartedResize({ byDay: false, eventId: "gone", edge: "end" })]).model).toEqual(init())
   })
 
   it("rejects resizes that overlap or that the caller refuses", () => {
@@ -226,7 +229,7 @@ describe("day view interactions, as the drag, resize and slot select hooks", () 
     expect(
       run(
         [
-          Message.StartedResize({ eventId: "a", edge: "end" }),
+          Message.StartedResize({ byDay: false, eventId: "a", edge: "end" }),
           Message.MovedPointer({ resourceId: Option.none(), date: "2025-01-15", minutes: 240 }),
           Message.Released()
         ],
@@ -245,7 +248,7 @@ describe("day view interactions, as the drag, resize and slot select hooks", () 
     expect(
       run(
         [
-          Message.StartedResize({ eventId: "a", edge: "end" }),
+          Message.StartedResize({ byDay: false, eventId: "a", edge: "end" }),
           Message.MovedPointer({ resourceId: Option.none(), date: "2025-01-15", minutes: 150 }),
           Message.Released()
         ],
@@ -279,7 +282,7 @@ describe("day view interactions, as the drag, resize and slot select hooks", () 
       }
     }
     const resizing: Model = {
-      interaction: { _tag: "Resizing", eventId: "gone", edge: "end", start: "", end: "", valid: true }
+      interaction: { _tag: "Resizing", byDay: false, eventId: "gone", edge: "end", start: "", end: "", valid: true }
     }
     expect(
       update(dragging, Message.MovedPointer({ resourceId: Option.none(), date: "2025-01-15", minutes: 10 }), context)
@@ -490,5 +493,72 @@ describe("day view interactions, as the drag, resize and slot select hooks", () 
         rooms
       ).model
     ).toEqual(selecting.model)
+  })
+
+  it("resizes by whole days for the month grid", () => {
+    const trip = {
+      id: "trip",
+      title: "Trip",
+      start: time("09:00:00"),
+      end: "2025-01-17 00:00:00",
+      color: "blue",
+      resourceId: "r"
+    }
+    const meeting = {
+      id: "meet",
+      title: "Meet",
+      start: time("09:00:00"),
+      end: time("10:00:00"),
+      color: "red",
+      resourceId: "r"
+    }
+    const days: Dated = { ...context, events: [trip, meeting] }
+    const resize = (eventId: string, edge: "start" | "end", date: string) =>
+      run(
+        [
+          Message.StartedResize({ byDay: true, eventId, edge }),
+          Message.MovedPointer({ resourceId: Option.some("r"), date, minutes: 0 }),
+          Message.Released()
+        ],
+        days
+      ).outMessages
+    expect(resize("trip", "end", "2025-01-18")).toEqual([
+      OutMessage.EventResized({ eventId: "trip", newStart: trip.start, newEnd: "2025-01-19 00:00:00" })
+    ])
+    expect(resize("trip", "end", "2025-01-10")).toEqual([
+      OutMessage.EventResized({ eventId: "trip", newStart: trip.start, newEnd: "2025-01-16 00:00:00" })
+    ])
+    expect(resize("meet", "end", "2025-01-16")).toEqual([
+      OutMessage.EventResized({ eventId: "meet", newStart: meeting.start, newEnd: "2025-01-16 10:00:00" })
+    ])
+    expect(resize("trip", "start", "2025-01-13")).toEqual([
+      OutMessage.EventResized({ eventId: "trip", newStart: "2025-01-13 09:00:00", newEnd: trip.end })
+    ])
+    expect(resize("trip", "start", "2025-01-20")).toEqual([
+      OutMessage.EventResized({ eventId: "trip", newStart: "2025-01-16 09:00:00", newEnd: trip.end })
+    ])
+  })
+
+  it("selects days on one resource", () => {
+    const selecting = run([Message.StartedDaySelect({ resourceId: Option.some("r"), date: "2025-01-13" })])
+    expect(
+      update(
+        selecting.model,
+        Message.MovedPointer({ resourceId: Option.some("s"), date: "2025-01-15", minutes: 0 }),
+        context
+      ).model
+    ).toEqual(selecting.model)
+    const moved = update(
+      selecting.model,
+      Message.MovedPointer({ resourceId: Option.some("r"), date: "2025-01-15", minutes: 0 }),
+      context
+    )
+    expect(update(moved.model, Message.Released(), context).outMessages).toEqual([
+      OutMessage.SlotsSelected({
+        rangeStart: "2025-01-13 00:00:00",
+        rangeEnd: "2025-01-15 23:59:59",
+        resourceId: Option.some("r")
+      })
+    ])
   })
 })

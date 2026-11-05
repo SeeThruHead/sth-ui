@@ -6,6 +6,8 @@ import type { DateTimeString } from "../datetime.ts"
 import { EventId } from "../events.ts"
 import type { ScheduleEvent } from "../events.ts"
 import { validatePlacement } from "../placement.ts"
+import { lastDayOf } from "../weekLayout.ts"
+import { addDays } from "@sth-ui/dates/date/date.ts"
 import type { PreventEventOverlap } from "../placement.ts"
 
 export const DragTarget = Schema.Literals(["slot", "midnight", "sameTime"])
@@ -22,14 +24,14 @@ const Range = { start: Schema.String, end: Schema.String, valid: Schema.Boolean 
 export const Interaction = Schema.Union([
   Schema.TaggedStruct("Idle", {}),
   Schema.TaggedStruct("Dragging", { eventId: EventId, target: DragTarget, resourceId: Resource, ...Range }),
-  Schema.TaggedStruct("Resizing", { eventId: EventId, edge: Edge, ...Range }),
+  Schema.TaggedStruct("Resizing", { eventId: EventId, edge: Edge, byDay: Schema.Boolean, ...Range }),
   Schema.TaggedStruct("Selecting", {
     date: Schema.String,
     resourceId: Resource,
     anchor: Schema.Int,
     current: Schema.Int
   }),
-  Schema.TaggedStruct("SelectingDays", { anchor: Schema.String, current: Schema.String })
+  Schema.TaggedStruct("SelectingDays", { anchor: Schema.String, current: Schema.String, resourceId: Resource })
 ])
 export type Interaction = typeof Interaction.Type
 
@@ -44,8 +46,8 @@ export const Message = defineMessageUnion({
     target: DragTarget,
     resourceId: Resource
   },
-  StartedDaySelect: { date: Schema.String },
-  StartedResize: { eventId: EventId, edge: Edge },
+  StartedDaySelect: { date: Schema.String, resourceId: Resource },
+  StartedResize: { eventId: EventId, edge: Edge, byDay: Schema.Boolean },
   StartedSelect: { date: Schema.String, minutes: Schema.Finite, resourceId: Resource },
   MovedPointer: { date: Schema.String, minutes: Schema.Finite, resourceId: Resource },
   Released: {},
@@ -329,33 +331,66 @@ const dragTo = (
     }
   })
 
+export const dayResizeRange = (
+  event: ScheduleEvent,
+  edge: Edge,
+  date: string
+): { readonly start: DateTimeString; readonly end: DateTimeString } => {
+  if (edge === "start") {
+    const last = lastDayOf(event)
+
+    return { start: `${date < last ? date : last} ${timeOf(event.start)}`, end: event.end }
+  }
+  const day = date > dateOf(event.start) ? date : dateOf(event.start)
+  const midnight = timeOf(event.end) === "00:00:00" && dateOf(event.end) > dateOf(event.start)
+
+  return { start: event.start, end: midnight ? `${addDays(day, 1)} 00:00:00` : `${day} ${timeOf(event.end)}` }
+}
+
 const resizeTo = (
   context: InteractionContext,
-  eventId: EventId,
-  edge: Edge,
+  interaction: Extract<Interaction, { _tag: "Resizing" }>,
+  date: string,
   minutes: number
 ): Option.Option<Interaction> =>
-  Option.map(eventById(context, eventId), (event) => {
-    const range = resizeRange({ ...context, date: dateOf(event.start) }, event, edge, minutes)
+  Option.map(eventById(context, interaction.eventId), (event) => {
+    const { edge } = interaction
+    const range = interaction.byDay
+      ? dayResizeRange(event, edge, date)
+      : resizeRange({ ...context, date: dateOf(event.start) }, event, edge, minutes)
 
     return {
-      _tag: "Resizing",
-      eventId,
-      edge,
+      ...interaction,
       ...range,
       valid: resizePlacement(context, event, edge, range.start, range.end).valid
     }
   })
 
-const startResize = (context: InteractionContext, eventId: EventId, edge: Edge): Option.Option<Interaction> =>
+const startResize = (
+  context: InteractionContext,
+  eventId: EventId,
+  edge: Edge,
+  byDay: boolean
+): Option.Option<Interaction> =>
   Option.map(eventById(context, eventId), (event) => ({
     _tag: "Resizing",
     eventId,
     edge,
+    byDay,
     start: event.start,
     end: event.end,
     valid: true
   }))
+
+const movedDays = (
+  interaction: Extract<Interaction, { _tag: "SelectingDays" }>,
+  date: string,
+  resourceId: Resource
+): Result => {
+  if (!Equal.equals(interaction.resourceId, resourceId)) return stay({ interaction })
+
+  return stay({ interaction: { ...interaction, current: date } })
+}
 
 const moved = (
   model: Model,
@@ -375,13 +410,10 @@ const moved = (
   }
   if (interaction._tag === "Resizing") {
     return stay({
-      interaction: Option.getOrElse(
-        resizeTo(context, interaction.eventId, interaction.edge, minutes),
-        () => interaction
-      )
+      interaction: Option.getOrElse(resizeTo(context, interaction, date, minutes), () => interaction)
     })
   }
-  if (interaction._tag === "SelectingDays") return stay({ interaction: { ...interaction, current: date } })
+  if (interaction._tag === "SelectingDays") return movedDays(interaction, date, resourceId)
   if (interaction._tag !== "Selecting") return stay(model)
   if (interaction.date !== date) return stay(model)
   if (!Equal.equals(interaction.resourceId, resourceId)) return stay(model)
@@ -453,7 +485,7 @@ const releasedDays = (interaction: Extract<Interaction, { _tag: "SelectingDays" 
     OutMessage.SlotsSelected({
       rangeStart: `${first} 00:00:00`,
       rangeEnd: `${last} 23:59:59`,
-      resourceId: Option.none()
+      resourceId: interaction.resourceId
     })
   ])
 }
@@ -476,7 +508,8 @@ const released = (model: Model, context: InteractionContext): Result => {
 
 export const update = (model: Model, message: Message, context: InteractionContext): Result =>
   Message.match(message, {
-    StartedDaySelect: ({ date }) => stay({ interaction: { _tag: "SelectingDays", anchor: date, current: date } }),
+    StartedDaySelect: ({ date, resourceId }) =>
+      stay({ interaction: { _tag: "SelectingDays", anchor: date, current: date, resourceId } }),
     StartedDrag: ({ eventId, date, minutes, target, resourceId }) =>
       stay({
         interaction: Option.getOrElse(
@@ -484,8 +517,8 @@ export const update = (model: Model, message: Message, context: InteractionConte
           () => model.interaction
         )
       }),
-    StartedResize: ({ eventId, edge }) =>
-      stay({ interaction: Option.getOrElse(startResize(context, eventId, edge), () => model.interaction) }),
+    StartedResize: ({ eventId, edge, byDay }) =>
+      stay({ interaction: Option.getOrElse(startResize(context, eventId, edge, byDay), () => model.interaction) }),
     StartedSelect: ({ date, minutes, resourceId }) => {
       const index = slotIndexAt(gridOf({ ...context, date }), minutes)
 

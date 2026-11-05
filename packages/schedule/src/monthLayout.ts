@@ -1,4 +1,12 @@
-import { addDays, dayNumber, endOfMonth, endOfWeek, startOfMonth, startOfWeek } from "@sth-ui/dates/date/date.ts"
+import {
+  addDays,
+  dayNumber,
+  dayOfWeek,
+  endOfMonth,
+  endOfWeek,
+  startOfMonth,
+  startOfWeek
+} from "@sth-ui/dates/date/date.ts"
 import type { DateString, DayOfWeek } from "@sth-ui/dates/date/date.ts"
 import { Array as Arr } from "effect"
 import { dateOf } from "./datetime.ts"
@@ -144,6 +152,42 @@ export const monthWeeks = (
   return Arr.makeBy(count, (index) => weekDays(addDays(first, index * 7), { ...options, firstDayOfWeek }))
 }
 
+export const layoutDays = <Days extends ReadonlyArray<DateString>>(
+  events: ReadonlyArray<ScheduleEvent>,
+  days: Days,
+  shown: ReadonlyArray<DateString>,
+  max: number
+) => {
+  const within = events.filter((event) => coverage(event, shown).covered)
+  const placed = reserveRows(
+    within.filter((event) => event.display !== "background"),
+    days
+  )
+
+  return {
+    days,
+    segments: segmentsOf(compactRows(placed, days.length, max), days),
+    background: within
+      .filter((event) => event.display === "background")
+      .map((event) => {
+        const span = coverage(event, days)
+
+        return {
+          event,
+          offset: (span.first / days.length) * 100,
+          width: ((span.last - span.first + 1) / days.length) * 100
+        }
+      }),
+    dayEvents: days.map((day, index) => {
+      const dayEvents = placed
+        .filter((entry) => entry.first <= index && entry.last >= index)
+        .map((entry) => entry.event)
+
+      return { date: day, events: dayEvents, hidden: Math.max(0, dayEvents.length - max) }
+    })
+  }
+}
+
 export const monthViewEvents = (
   input: MonthOptions & { readonly events: ReadonlyArray<ScheduleEvent>; readonly date: DateString }
 ): Arr.NonEmptyReadonlyArray<MonthWeek> => {
@@ -153,33 +197,22 @@ export const monthViewEvents = (
   const inMonth = (day: DateString) => input.withOutsideDays !== false || (day >= first && day <= last)
   const events = sortEvents(firstOfEach(input.events))
 
-  return Arr.map(monthWeeks(input.date, input), (days) => {
-    const shown = days.filter(inMonth)
-    const within = events.filter((event) => coverage(event, shown).covered)
-    const foreground = within.filter((event) => event.display !== "background")
-    const placed = reserveRows(foreground, days)
-
-    return {
-      days,
-      segments: segmentsOf(compactRows(placed, days.length, max), days),
-      background: within
-        .filter((event) => event.display === "background")
-        .map((event) => {
-          const span = coverage(event, days)
-
-          return {
-            event,
-            offset: (span.first / days.length) * 100,
-            width: ((span.last - span.first + 1) / days.length) * 100
-          }
-        }),
-      dayEvents: days.map((day, index) => {
-        const dayEvents = placed
-          .filter((entry) => entry.first <= index && entry.last >= index)
-          .map((entry) => entry.event)
-
-        return { date: day, events: dayEvents, hidden: Math.max(0, dayEvents.length - max) }
-      })
-    }
-  })
+  return Arr.map(monthWeeks(input.date, input), (days) => layoutDays(events, days, days.filter(inMonth), max))
 }
+
+export const monthDaysOf = (date: DateString, options: MonthOptions = {}): Arr.NonEmptyReadonlyArray<DateString> => {
+  const weekend = options.weekendDays ?? [0, 6]
+  const all = Arr.makeBy(dayNumber(endOfMonth(date)) - dayNumber(startOfMonth(date)) + 1, (index) =>
+    addDays(startOfMonth(date), index)
+  )
+  const workdays = all.filter((day) => !weekend.includes(dayOfWeek(day)))
+  if (options.withWeekendDays !== false) return all
+
+  return Arr.isReadonlyArrayNonEmpty(workdays) ? workdays : all
+}
+
+export const resourcesMonthEvents = (input: {
+  readonly events: ReadonlyArray<ScheduleEvent>
+  readonly days: ReadonlyArray<DateString>
+  readonly maxEventsPerDay?: number
+}) => layoutDays(sortEvents(firstOfEach(input.events)), input.days, input.days, clampMaxEvents(input.maxEventsPerDay))

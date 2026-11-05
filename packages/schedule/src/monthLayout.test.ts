@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@effect/vitest"
 import type { ScheduleEvent } from "./events.ts"
-import { clampMaxEvents, monthViewEvents, monthWeeks } from "./monthLayout.ts"
+import { clampMaxEvents, monthDaysOf, monthViewEvents, monthWeeks, resourcesMonthEvents } from "./monthLayout.ts"
 
 const event = (id: string, start: string, end: string, extra: Partial<ScheduleEvent> = {}): ScheduleEvent => ({
   id,
@@ -118,5 +118,18 @@ describe("month layout, as getMonthViewEvents", () => {
     expect(monthViewEvents({ events: february, date: "2025-01-15" })[5]?.segments).toHaveLength(1)
     const huge = [event("huge", "2024-12-01 00:00:00", "2025-03-01 00:00:00")]
     expect(monthViewEvents({ events: huge, date: "2025-01-15" })[2]?.segments[0]?.hanging).toBe("both")
+  })
+
+  it("lists a month's days and lays a resource's events across them", () => {
+    expect(monthDaysOf("2025-02-10")).toHaveLength(28)
+    expect(monthDaysOf("2025-02-10", { withWeekendDays: false })).toHaveLength(20)
+    expect(monthDaysOf("2025-02-10", { withWeekendDays: false, weekendDays: [0, 1, 2, 3, 4, 5, 6] })).toHaveLength(28)
+    const days = monthDaysOf("2025-01-15")
+    const row = resourcesMonthEvents({ events, days, maxEventsPerDay: 1 })
+    expect(row.segments.map((item) => [item.event.id, item.offset, item.hanging])).toEqual([
+      ["trip", 0, "start"],
+      ["d", (7 / 31) * 100, "none"]
+    ])
+    expect(row.dayEvents[5]).toMatchObject({ date: "2025-01-06", hidden: 2 })
   })
 })

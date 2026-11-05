@@ -83,7 +83,7 @@ const pointAt = (grid: Element, event: MouseEvent) => ({
 
 const cellAt = (root: HTMLElement, event: MouseEvent) =>
   Option.fromNullishOr(Array.from(root.querySelectorAll("[data-day-cell]")).find((cell) => contains(cell, event))).pipe(
-    Option.map((cell) => ({ date: String(cell.getAttribute("data-date")), minutes: 0, resourceId: Option.none() }))
+    Option.map((cell) => ({ date: String(cell.getAttribute("data-date")), minutes: 0, resourceId: resourceOf(cell) }))
   )
 
 const pointOf = (root: HTMLElement, event: MouseEvent) =>
@@ -110,7 +110,12 @@ const pressResize = (root: HTMLElement, event: PointerEvent, offer: Offer) =>
       onSome: (handle) => {
         const edge = handle.getAttribute("data-resize-edge") === "start" ? "start" : "end"
         const eventId = idOf(handle, "data-event-id", "data-event-numeric")
-        activate(root, event, offer, Message.StartedResize({ eventId, edge }))
+        activate(
+          root,
+          event,
+          offer,
+          Message.StartedResize({ eventId, edge, byDay: root.hasAttribute("data-day-resize") })
+        )
 
         return true
       }
@@ -149,7 +154,13 @@ const pressSlot = (root: HTMLElement, event: PointerEvent, offer: Offer) =>
 const pressDay = (root: HTMLElement, event: PointerEvent, offer: Offer) =>
   Option.map(
     closest(event.target, "[data-day-cell]").pipe(Option.filter(() => root.hasAttribute("data-select"))),
-    (cell) => activate(root, event, offer, Message.StartedDaySelect({ date: String(cell.getAttribute("data-date")) }))
+    (cell) =>
+      activate(
+        root,
+        event,
+        offer,
+        Message.StartedDaySelect({ date: String(cell.getAttribute("data-date")), resourceId: resourceOf(cell) })
+      )
   )
 
 const press = (root: HTMLElement, offer: Offer) => (event: PointerEvent) => {
