@@ -1,4 +1,4 @@
-import { Option, Schema } from "effect"
+import { Equal, Option, Schema } from "effect"
 import { defineMessageUnion } from "foldkit/message"
 import { clampIntervalMinutes, timeSeconds } from "../dayLayout.ts"
 import { addMinutes, dateOf, minutesBetween, timeOf } from "../datetime.ts"
@@ -11,6 +11,9 @@ import type { PreventEventOverlap } from "../placement.ts"
 export const DragTarget = Schema.Literals(["slot", "midnight", "sameTime"])
 export type DragTarget = typeof DragTarget.Type
 
+export const Resource = Schema.Option(EventId)
+export type Resource = typeof Resource.Type
+
 export const Edge = Schema.Literals(["start", "end"])
 export type Edge = typeof Edge.Type
 
@@ -18,9 +21,14 @@ const Range = { start: Schema.String, end: Schema.String, valid: Schema.Boolean 
 
 export const Interaction = Schema.Union([
   Schema.TaggedStruct("Idle", {}),
-  Schema.TaggedStruct("Dragging", { eventId: EventId, target: DragTarget, ...Range }),
+  Schema.TaggedStruct("Dragging", { eventId: EventId, target: DragTarget, resourceId: Resource, ...Range }),
   Schema.TaggedStruct("Resizing", { eventId: EventId, edge: Edge, ...Range }),
-  Schema.TaggedStruct("Selecting", { date: Schema.String, anchor: Schema.Int, current: Schema.Int }),
+  Schema.TaggedStruct("Selecting", {
+    date: Schema.String,
+    resourceId: Resource,
+    anchor: Schema.Int,
+    current: Schema.Int
+  }),
   Schema.TaggedStruct("SelectingDays", { anchor: Schema.String, current: Schema.String })
 ])
 export type Interaction = typeof Interaction.Type
@@ -29,14 +37,25 @@ export const Model = Schema.Struct({ interaction: Interaction })
 export type Model = typeof Model.Type
 
 export const Message = defineMessageUnion({
-  StartedDrag: { eventId: EventId, date: Schema.String, minutes: Schema.Finite, target: DragTarget },
+  StartedDrag: {
+    eventId: EventId,
+    date: Schema.String,
+    minutes: Schema.Finite,
+    target: DragTarget,
+    resourceId: Resource
+  },
   StartedDaySelect: { date: Schema.String },
   StartedResize: { eventId: EventId, edge: Edge },
-  StartedSelect: { date: Schema.String, minutes: Schema.Finite },
-  MovedPointer: { date: Schema.String, minutes: Schema.Finite },
+  StartedSelect: { date: Schema.String, minutes: Schema.Finite, resourceId: Resource },
+  MovedPointer: { date: Schema.String, minutes: Schema.Finite, resourceId: Resource },
   Released: {},
   Cancelled: {},
-  DroppedExternal: { date: Schema.String, minutes: Schema.Finite, data: Schema.Record(Schema.String, Schema.String) }
+  DroppedExternal: {
+    date: Schema.String,
+    minutes: Schema.Finite,
+    resourceId: Resource,
+    data: Schema.Record(Schema.String, Schema.String)
+  }
 })
 export type Message = typeof Message.Type
 
@@ -49,11 +68,15 @@ const Rejection = {
 }
 
 export const OutMessage = defineMessageUnion({
-  EventDropped: { eventId: EventId, newStart: Schema.String, newEnd: Schema.String },
+  EventDropped: { eventId: EventId, newStart: Schema.String, newEnd: Schema.String, resourceId: Resource },
   EventResized: { eventId: EventId, newStart: Schema.String, newEnd: Schema.String },
-  SlotsSelected: { rangeStart: Schema.String, rangeEnd: Schema.String },
-  ExternalEventDropped: { data: Schema.Record(Schema.String, Schema.String), start: Schema.String },
-  DropRejected: Rejection,
+  SlotsSelected: { rangeStart: Schema.String, rangeEnd: Schema.String, resourceId: Resource },
+  ExternalEventDropped: {
+    data: Schema.Record(Schema.String, Schema.String),
+    start: Schema.String,
+    resourceId: Resource
+  },
+  DropRejected: { ...Rejection, resourceId: Resource },
   ResizeRejected: { ...Rejection, edge: Edge }
 })
 export type OutMessage = typeof OutMessage.Type
@@ -70,10 +93,12 @@ export type InteractionContext = {
     readonly event: ScheduleEvent
     readonly start: DateTimeString
     readonly end: DateTimeString
+    readonly resourceId: Resource
   }) => boolean
   readonly canDropExternalEvent?: (data: {
     readonly data: Readonly<Record<string, string>>
     readonly start: DateTimeString
+    readonly resourceId: Resource
   }) => boolean
   readonly canResizeEventTo?: (data: {
     readonly event: ScheduleEvent
@@ -212,6 +237,7 @@ const placementFor = (
   event: ScheduleEvent,
   start: DateTimeString,
   end: DateTimeString,
+  resourceId: Resource,
   allow: () => boolean
 ) =>
   validatePlacement({
@@ -220,11 +246,25 @@ const placementFor = (
     end,
     events: context.events,
     allow,
+    ...Option.match(resourceId, { onNone: () => ({}), onSome: (id) => ({ resourceId: id }) }),
     ...(context.preventEventOverlap === undefined ? {} : { preventEventOverlap: context.preventEventOverlap })
   })
 
-const dropPlacement = (context: InteractionContext, event: ScheduleEvent, start: DateTimeString, end: DateTimeString) =>
-  placementFor(context, event, start, end, () => context.canDropEvent?.({ event, start, end }) ?? true)
+const dropPlacement = (
+  context: InteractionContext,
+  event: ScheduleEvent,
+  start: DateTimeString,
+  end: DateTimeString,
+  resourceId: Resource
+) =>
+  placementFor(
+    context,
+    event,
+    start,
+    end,
+    resourceId,
+    () => context.canDropEvent?.({ event, start, end, resourceId }) ?? true
+  )
 
 const resizePlacement = (
   context: InteractionContext,
@@ -232,7 +272,18 @@ const resizePlacement = (
   edge: Edge,
   start: DateTimeString,
   end: DateTimeString
-) => placementFor(context, event, start, end, () => context.canResizeEventTo?.({ event, start, end, edge }) ?? true)
+) =>
+  placementFor(
+    context,
+    event,
+    start,
+    end,
+    Option.fromNullishOr(event.resourceId),
+    () => context.canResizeEventTo?.({ event, start, end, edge }) ?? true
+  )
+
+const sameResource = (event: ScheduleEvent, resourceId: Resource) =>
+  Option.match(resourceId, { onNone: () => true, onSome: (id) => id === event.resourceId })
 
 const idle = (outMessages: ReadonlyArray<OutMessage> = []): Result => ({ model: init(), outMessages })
 
@@ -262,7 +313,8 @@ const dragTo = (
   eventId: EventId,
   date: string,
   minutes: number,
-  target: DragTarget
+  target: DragTarget,
+  resourceId: Resource
 ): Option.Option<Interaction> =>
   Option.map(eventById(context, eventId), (event) => {
     const range = rangeFor(context, event, date, minutes, target)
@@ -271,8 +323,9 @@ const dragTo = (
       _tag: "Dragging",
       eventId,
       target,
+      resourceId,
       ...range,
-      valid: dropPlacement(context, event, range.start, range.end).valid
+      valid: dropPlacement(context, event, range.start, range.end, resourceId).valid
     }
   })
 
@@ -304,12 +357,18 @@ const startResize = (context: InteractionContext, eventId: EventId, edge: Edge):
     valid: true
   }))
 
-const moved = (model: Model, context: InteractionContext, date: string, minutes: number): Result => {
+const moved = (
+  model: Model,
+  context: InteractionContext,
+  date: string,
+  minutes: number,
+  resourceId: Resource
+): Result => {
   const interaction = model.interaction
   if (interaction._tag === "Dragging") {
     return stay({
       interaction: Option.getOrElse(
-        dragTo(context, interaction.eventId, date, minutes, interaction.target),
+        dragTo(context, interaction.eventId, date, minutes, interaction.target, resourceId),
         () => interaction
       )
     })
@@ -325,6 +384,7 @@ const moved = (model: Model, context: InteractionContext, date: string, minutes:
   if (interaction._tag === "SelectingDays") return stay({ interaction: { ...interaction, current: date } })
   if (interaction._tag !== "Selecting") return stay(model)
   if (interaction.date !== date) return stay(model)
+  if (!Equal.equals(interaction.resourceId, resourceId)) return stay(model)
 
   return stay({ interaction: { ...interaction, current: slotIndexAt(gridOf({ ...context, date }), minutes) } })
 }
@@ -333,8 +393,8 @@ const dropped = (context: InteractionContext, interaction: Extract<Interaction, 
   Option.match(eventById(context, interaction.eventId), {
     onNone: () => idle(),
     onSome: (event) => {
-      if (event.start === interaction.start) return idle()
-      const placement = dropPlacement(context, event, interaction.start, interaction.end)
+      if (event.start === interaction.start && sameResource(event, interaction.resourceId)) return idle()
+      const placement = dropPlacement(context, event, interaction.start, interaction.end, interaction.resourceId)
       if (!placement.valid) {
         return idle([
           OutMessage.DropRejected({
@@ -342,13 +402,19 @@ const dropped = (context: InteractionContext, interaction: Extract<Interaction, 
             start: interaction.start,
             end: interaction.end,
             conflicts: placement.conflicts.map((conflict) => conflict.id),
-            reason: placement.reason
+            reason: placement.reason,
+            resourceId: interaction.resourceId
           })
         ])
       }
 
       return idle([
-        OutMessage.EventDropped({ eventId: event.id, newStart: interaction.start, newEnd: interaction.end })
+        OutMessage.EventDropped({
+          eventId: event.id,
+          newStart: interaction.start,
+          newEnd: interaction.end,
+          resourceId: interaction.resourceId
+        })
       ])
     }
   })
@@ -383,7 +449,13 @@ const releasedDays = (interaction: Extract<Interaction, { _tag: "SelectingDays" 
   const first = interaction.anchor < interaction.current ? interaction.anchor : interaction.current
   const last = interaction.anchor < interaction.current ? interaction.current : interaction.anchor
 
-  return idle([OutMessage.SlotsSelected({ rangeStart: `${first} 00:00:00`, rangeEnd: `${last} 23:59:59` })])
+  return idle([
+    OutMessage.SlotsSelected({
+      rangeStart: `${first} 00:00:00`,
+      rangeEnd: `${last} 23:59:59`,
+      resourceId: Option.none()
+    })
+  ])
 }
 
 const released = (model: Model, context: InteractionContext): Result => {
@@ -395,34 +467,38 @@ const released = (model: Model, context: InteractionContext): Result => {
   if (interaction.anchor === interaction.current) return idle()
 
   return idle([
-    OutMessage.SlotsSelected(
-      selectionRange({ ...context, date: interaction.date }, interaction.anchor, interaction.current)
-    )
+    OutMessage.SlotsSelected({
+      ...selectionRange({ ...context, date: interaction.date }, interaction.anchor, interaction.current),
+      resourceId: interaction.resourceId
+    })
   ])
 }
 
 export const update = (model: Model, message: Message, context: InteractionContext): Result =>
   Message.match(message, {
     StartedDaySelect: ({ date }) => stay({ interaction: { _tag: "SelectingDays", anchor: date, current: date } }),
-    StartedDrag: ({ eventId, date, minutes, target }) =>
+    StartedDrag: ({ eventId, date, minutes, target, resourceId }) =>
       stay({
-        interaction: Option.getOrElse(dragTo(context, eventId, date, minutes, target), () => model.interaction)
+        interaction: Option.getOrElse(
+          dragTo(context, eventId, date, minutes, target, resourceId),
+          () => model.interaction
+        )
       }),
     StartedResize: ({ eventId, edge }) =>
       stay({ interaction: Option.getOrElse(startResize(context, eventId, edge), () => model.interaction) }),
-    StartedSelect: ({ date, minutes }) => {
+    StartedSelect: ({ date, minutes, resourceId }) => {
       const index = slotIndexAt(gridOf({ ...context, date }), minutes)
 
-      return stay({ interaction: { _tag: "Selecting", date, anchor: index, current: index } })
+      return stay({ interaction: { _tag: "Selecting", date, resourceId, anchor: index, current: index } })
     },
-    MovedPointer: ({ date, minutes }) => moved(model, context, date, minutes),
+    MovedPointer: ({ date, minutes, resourceId }) => moved(model, context, date, minutes, resourceId),
     Released: () => released(model, context),
     Cancelled: () => idle(),
-    DroppedExternal: ({ date, minutes, data }) => {
+    DroppedExternal: ({ date, minutes, data, resourceId }) => {
       const grid = gridOf({ ...context, date })
       const start = at(grid, slotIndexAt(grid, minutes) * grid.interval)
-      if (context.canDropExternalEvent?.({ data, start }) === false) return idle()
+      if (context.canDropExternalEvent?.({ data, start, resourceId }) === false) return idle()
 
-      return idle([OutMessage.ExternalEventDropped({ data, start })])
+      return idle([OutMessage.ExternalEventDropped({ data, start, resourceId })])
     }
   })

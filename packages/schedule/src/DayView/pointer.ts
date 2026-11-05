@@ -2,6 +2,7 @@ import { Cause, Effect, Option, Queue, Schema, Stream } from "effect"
 import * as Mount from "foldkit/mount"
 import type { EventId } from "../events.ts"
 import { DragTarget, Message } from "./interaction.ts"
+import type { Resource } from "./interaction.ts"
 
 const Gesture = Schema.Union([
   Message.StartedDrag,
@@ -44,18 +45,33 @@ const idOf = (element: Element, name: string, numeric: string): EventId => {
 const gridsOf = (root: HTMLElement): ReadonlyArray<HTMLElement> =>
   Array.from(root.querySelectorAll("[data-time-grid]")).filter(isHtmlElement)
 
-const gridAt = (root: HTMLElement, clientX: number): Option.Option<HTMLElement> => {
+const gridAt = (root: HTMLElement, event: MouseEvent): Option.Option<HTMLElement> => {
   const grids = gridsOf(root)
+  const before = root.hasAttribute("data-horizontal")
+    ? (grid: HTMLElement) => event.clientY < grid.getBoundingClientRect().bottom
+    : (grid: HTMLElement) => event.clientX < grid.getBoundingClientRect().right
 
-  return Option.fromNullishOr(grids.find((grid) => clientX < grid.getBoundingClientRect().right) ?? grids.at(-1))
+  return Option.fromNullishOr(grids.find(before) ?? grids.at(-1))
 }
 
-const pointAt = (grid: Element, clientY: number) => {
+const resourceOf = (grid: Element): Resource =>
+  grid.hasAttribute("data-resource-id")
+    ? Option.some(idOf(grid, "data-resource-id", "data-resource-numeric"))
+    : Option.none()
+
+const ratioAt = (grid: Element, event: MouseEvent) => {
   const box = grid.getBoundingClientRect()
-  const ratio = Math.min(1, Math.max(0, (clientY - box.top) / Math.max(1, box.height)))
+  const horizontal = grid.hasAttribute("data-horizontal")
+  const offset = horizontal ? event.clientX - box.left : event.clientY - box.top
 
-  return { date: String(grid.getAttribute("data-date")), minutes: ratio * numberAt(grid, "data-grid-minutes") }
+  return Math.min(1, Math.max(0, offset / Math.max(1, horizontal ? box.width : box.height)))
 }
+
+const pointAt = (grid: Element, event: MouseEvent) => ({
+  date: String(grid.getAttribute("data-date")),
+  minutes: ratioAt(grid, event) * numberAt(grid, "data-grid-minutes"),
+  resourceId: resourceOf(grid)
+})
 
 const contains = (element: Element, event: MouseEvent) => {
   const box = element.getBoundingClientRect()
@@ -67,13 +83,11 @@ const contains = (element: Element, event: MouseEvent) => {
 
 const cellAt = (root: HTMLElement, event: MouseEvent) =>
   Option.fromNullishOr(Array.from(root.querySelectorAll("[data-day-cell]")).find((cell) => contains(cell, event))).pipe(
-    Option.map((cell) => ({ date: String(cell.getAttribute("data-date")), minutes: 0 }))
+    Option.map((cell) => ({ date: String(cell.getAttribute("data-date")), minutes: 0, resourceId: Option.none() }))
   )
 
 const pointOf = (root: HTMLElement, event: MouseEvent) =>
-  Option.orElse(cellAt(root, event), () =>
-    Option.map(gridAt(root, event.clientX), (grid) => pointAt(grid, event.clientY))
-  )
+  Option.orElse(cellAt(root, event), () => Option.map(gridAt(root, event), (grid) => pointAt(grid, event)))
 
 const begin = (root: HTMLElement, event: PointerEvent) => {
   root.setAttribute("data-press-x", String(event.clientX))
@@ -125,7 +139,7 @@ const pressSlot = (root: HTMLElement, event: PointerEvent, offer: Offer) =>
     {
       onNone: () => false,
       onSome: (grid) => {
-        activate(root, event, offer, Message.StartedSelect(pointAt(grid, event.clientY)))
+        activate(root, event, offer, Message.StartedSelect(pointAt(grid, event)))
 
         return true
       }

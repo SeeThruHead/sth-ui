@@ -26,6 +26,7 @@ export type ScheduleEventProps<M> = StylesApiProps<ScheduleEventPart> & {
   readonly nowrap?: boolean
   readonly hanging?: "start" | "end" | "both" | "none"
   readonly clipStart?: boolean
+  readonly resizeAxis?: "vertical" | "horizontal"
   readonly clipEnd?: boolean
   readonly size?: "sm" | "md"
   readonly cascade?: boolean
@@ -71,6 +72,9 @@ const styles = stylex.create({
   },
   handleStart: { top: 0 },
   handleEnd: { bottom: 0 },
+  handleSide: { insetInline: "auto", insetBlock: "4px", width: "6px", height: "auto", cursor: "ew-resize" },
+  handleLeft: { insetInlineStart: 0 },
+  handleRight: { insetInlineEnd: 0 },
   inner: {
     backgroundColor: { default: accent.light, ":hover": accent.lightHover },
     color: accent.lightColor,
@@ -148,7 +152,13 @@ const handle = <M>(
     ? [
         h.div(
           [
-            ...getStyles("eventResizeHandle", styles.handle, edge === "start" ? styles.handleStart : styles.handleEnd),
+            ...getStyles(
+              "eventResizeHandle",
+              styles.handle,
+              edge === "start" ? styles.handleStart : styles.handleEnd,
+              props.resizeAxis === "horizontal" && styles.handleSide,
+              props.resizeAxis === "horizontal" && (edge === "start" ? styles.handleLeft : styles.handleRight)
+            ),
             h.DataAttribute("resize-edge", edge),
             h.DataAttribute("event-id", String(props.event.id)),
             ...(typeof props.event.id === "number" ? [h.DataAttribute("event-numeric", "")] : []),

@@ -1,3 +1,4 @@
+import { Option } from "effect"
 import { describe, expect, it } from "@effect/vitest"
 import * as Popover from "@foldkit/ui/popover"
 import * as Interaction from "./interaction.ts"
@@ -15,13 +16,24 @@ describe("day view model", () => {
     const started = update(
       init({ id: "day" }),
       gotInteraction(
-        Interaction.Message.StartedDrag({ date: "2025-01-15", target: "slot", eventId: "a", minutes: 125 })
+        Interaction.Message.StartedDrag({
+          resourceId: Option.none(),
+          date: "2025-01-15",
+          target: "slot",
+          eventId: "a",
+          minutes: 125
+        })
       ),
       context
     )
     const done = update(started.model, gotInteraction(Interaction.Message.Released()), context)
     expect(done.outMessages).toEqual([
-      OutMessage.EventDropped({ eventId: "a", newStart: "2025-01-15 10:00:00", newEnd: "2025-01-15 11:00:00" })
+      OutMessage.EventDropped({
+        resourceId: Option.none(),
+        eventId: "a",
+        newStart: "2025-01-15 10:00:00",
+        newEnd: "2025-01-15 11:00:00"
+      })
     ])
     expect(done.commands).toEqual([])
   })

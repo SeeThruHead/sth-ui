@@ -81,44 +81,89 @@ describe("day view grid math", () => {
 })
 
 const across = (from: string, to: string) =>
-  run([Message.StartedDaySelect({ date: from }), Message.MovedPointer({ date: to, minutes: 0 }), Message.Released()])
-    .outMessages
+  run([
+    Message.StartedDaySelect({ date: from }),
+    Message.MovedPointer({ resourceId: Option.none(), date: to, minutes: 0 }),
+    Message.Released()
+  ]).outMessages
 
 describe("day view interactions, as the drag, resize and slot select hooks", () => {
   it("drags an event and drops it", () => {
-    const dragging = run([Message.StartedDrag({ date: "2025-01-15", target: "slot", eventId: "a", minutes: 125 })])
+    const dragging = run([
+      Message.StartedDrag({ resourceId: Option.none(), date: "2025-01-15", target: "slot", eventId: "a", minutes: 125 })
+    ])
     expect(dragging.model.interaction).toEqual({
       _tag: "Dragging",
       eventId: "a",
       target: "slot",
+      resourceId: Option.none(),
       start: time("10:00:00"),
       end: time("11:00:00"),
       valid: true
     })
     const done = run([
-      Message.StartedDrag({ date: "2025-01-15", target: "slot", eventId: "a", minutes: 125 }),
-      Message.MovedPointer({ date: "2025-01-15", minutes: 245 }),
+      Message.StartedDrag({
+        resourceId: Option.none(),
+        date: "2025-01-15",
+        target: "slot",
+        eventId: "a",
+        minutes: 125
+      }),
+      Message.MovedPointer({ resourceId: Option.none(), date: "2025-01-15", minutes: 245 }),
       Message.Released()
     ])
     expect(done.model).toEqual(init())
     expect(done.outMessages).toEqual([
-      OutMessage.EventDropped({ eventId: "a", newStart: time("12:00:00"), newEnd: time("13:00:00") })
+      OutMessage.EventDropped({
+        resourceId: Option.none(),
+        eventId: "a",
+        newStart: time("12:00:00"),
+        newEnd: time("13:00:00")
+      })
     ])
     expect(
-      run([Message.StartedDrag({ date: "2025-01-15", target: "slot", eventId: "a", minutes: 70 }), Message.Released()])
-        .outMessages
+      run([
+        Message.StartedDrag({
+          resourceId: Option.none(),
+          date: "2025-01-15",
+          target: "slot",
+          eventId: "a",
+          minutes: 70
+        }),
+        Message.Released()
+      ]).outMessages
     ).toEqual([])
     expect(
-      run([Message.StartedDrag({ date: "2025-01-15", target: "slot", eventId: "gone", minutes: 70 })]).model
+      run([
+        Message.StartedDrag({
+          resourceId: Option.none(),
+          date: "2025-01-15",
+          target: "slot",
+          eventId: "gone",
+          minutes: 70
+        })
+      ]).model
     ).toEqual(init())
   })
 
   it("rejects drops that overlap or that the caller refuses", () => {
     const strict = { ...context, preventEventOverlap: true }
-    const over = run([Message.StartedDrag({ date: "2025-01-15", target: "slot", eventId: "a", minutes: 185 })], strict)
+    const over = run(
+      [
+        Message.StartedDrag({
+          resourceId: Option.none(),
+          date: "2025-01-15",
+          target: "slot",
+          eventId: "a",
+          minutes: 185
+        })
+      ],
+      strict
+    )
     expect(over.model.interaction).toMatchObject({ valid: false })
     expect(update(over.model, Message.Released(), strict).outMessages).toEqual([
       OutMessage.DropRejected({
+        resourceId: Option.none(),
         eventId: "a",
         start: time("11:00:00"),
         end: time("12:00:00"),
@@ -128,7 +173,16 @@ describe("day view interactions, as the drag, resize and slot select hooks", () 
     ])
     expect(
       run(
-        [Message.StartedDrag({ date: "2025-01-15", target: "slot", eventId: "a", minutes: 125 }), Message.Released()],
+        [
+          Message.StartedDrag({
+            resourceId: Option.none(),
+            date: "2025-01-15",
+            target: "slot",
+            eventId: "a",
+            minutes: 125
+          }),
+          Message.Released()
+        ],
         {
           ...context,
           canDropEvent: () => false
@@ -136,6 +190,7 @@ describe("day view interactions, as the drag, resize and slot select hooks", () 
       ).outMessages
     ).toEqual([
       OutMessage.DropRejected({
+        resourceId: Option.none(),
         eventId: "a",
         start: time("10:00:00"),
         end: time("11:00:00"),
@@ -158,7 +213,7 @@ describe("day view interactions, as the drag, resize and slot select hooks", () 
     expect(
       run([
         Message.StartedResize({ eventId: "a", edge: "end" }),
-        Message.MovedPointer({ date: "2025-01-15", minutes: 150 }),
+        Message.MovedPointer({ resourceId: Option.none(), date: "2025-01-15", minutes: 150 }),
         Message.Released()
       ]).outMessages
     ).toEqual([OutMessage.EventResized({ eventId: "a", newStart: a.start, newEnd: time("10:30:00") })])
@@ -172,7 +227,7 @@ describe("day view interactions, as the drag, resize and slot select hooks", () 
       run(
         [
           Message.StartedResize({ eventId: "a", edge: "end" }),
-          Message.MovedPointer({ date: "2025-01-15", minutes: 240 }),
+          Message.MovedPointer({ resourceId: Option.none(), date: "2025-01-15", minutes: 240 }),
           Message.Released()
         ],
         strict
@@ -191,7 +246,7 @@ describe("day view interactions, as the drag, resize and slot select hooks", () 
       run(
         [
           Message.StartedResize({ eventId: "a", edge: "end" }),
-          Message.MovedPointer({ date: "2025-01-15", minutes: 150 }),
+          Message.MovedPointer({ resourceId: Option.none(), date: "2025-01-15", minutes: 150 }),
           Message.Released()
         ],
         {
@@ -213,45 +268,67 @@ describe("day view interactions, as the drag, resize and slot select hooks", () 
 
   it("keeps an interaction whose event disappeared, then ends it quietly", () => {
     const dragging: Model = {
-      interaction: { _tag: "Dragging", eventId: "gone", target: "slot", start: "", end: "", valid: true }
+      interaction: {
+        _tag: "Dragging",
+        resourceId: Option.none(),
+        eventId: "gone",
+        target: "slot",
+        start: "",
+        end: "",
+        valid: true
+      }
     }
     const resizing: Model = {
       interaction: { _tag: "Resizing", eventId: "gone", edge: "end", start: "", end: "", valid: true }
     }
-    expect(update(dragging, Message.MovedPointer({ date: "2025-01-15", minutes: 10 }), context).model).toEqual(dragging)
-    expect(update(resizing, Message.MovedPointer({ date: "2025-01-15", minutes: 10 }), context).model).toEqual(resizing)
+    expect(
+      update(dragging, Message.MovedPointer({ resourceId: Option.none(), date: "2025-01-15", minutes: 10 }), context)
+        .model
+    ).toEqual(dragging)
+    expect(
+      update(resizing, Message.MovedPointer({ resourceId: Option.none(), date: "2025-01-15", minutes: 10 }), context)
+        .model
+    ).toEqual(resizing)
     expect(update(dragging, Message.Released(), context)).toEqual({ model: init(), outMessages: [] })
     expect(update(resizing, Message.Released(), context)).toEqual({ model: init(), outMessages: [] })
   })
 
   it("selects slots by dragging across them", () => {
     const selecting = run([
-      Message.StartedSelect({ date: "2025-01-15", minutes: 35 }),
-      Message.MovedPointer({ date: "2025-01-15", minutes: 80 })
+      Message.StartedSelect({ resourceId: Option.none(), date: "2025-01-15", minutes: 35 }),
+      Message.MovedPointer({ resourceId: Option.none(), date: "2025-01-15", minutes: 80 })
     ])
     expect(selectedSlots(selecting.model)).toEqual(Option.some({ date: "2025-01-15", first: 2, last: 5 }))
     expect(selectedSlots(init())).toEqual(Option.none())
-    expect(update(selecting.model, Message.MovedPointer({ date: "2025-01-16", minutes: 300 }), context).model).toEqual(
-      selecting.model
-    )
+    expect(
+      update(
+        selecting.model,
+        Message.MovedPointer({ resourceId: Option.none(), date: "2025-01-16", minutes: 300 }),
+        context
+      ).model
+    ).toEqual(selecting.model)
     expect(update(selecting.model, Message.Released(), context).outMessages).toEqual([
-      OutMessage.SlotsSelected({ rangeStart: time("08:30:00"), rangeEnd: time("09:30:00") })
+      OutMessage.SlotsSelected({ resourceId: Option.none(), rangeStart: time("08:30:00"), rangeEnd: time("09:30:00") })
     ])
   })
 
   it("ignores moves and releases while idle, and cancels anything", () => {
-    expect(run([Message.MovedPointer({ date: "2025-01-15", minutes: 10 }), Message.Released()])).toEqual({
+    expect(
+      run([Message.MovedPointer({ resourceId: Option.none(), date: "2025-01-15", minutes: 10 }), Message.Released()])
+    ).toEqual({
       model: init(),
       outMessages: []
     })
-    expect(run([Message.StartedSelect({ date: "2025-01-15", minutes: 35 }), Message.Cancelled()])).toEqual({
+    expect(
+      run([Message.StartedSelect({ resourceId: Option.none(), date: "2025-01-15", minutes: 35 }), Message.Cancelled()])
+    ).toEqual({
       model: init(),
       outMessages: []
     })
     expect(
       run([
-        Message.StartedSelect({ date: "2025-01-15", minutes: 35 }),
-        Message.MovedPointer({ date: "2025-01-15", minutes: 40 }),
+        Message.StartedSelect({ resourceId: Option.none(), date: "2025-01-15", minutes: 35 }),
+        Message.MovedPointer({ resourceId: Option.none(), date: "2025-01-15", minutes: 40 }),
         Message.Released()
       ])
     ).toEqual({ model: init(), outMessages: [] })
@@ -259,17 +336,17 @@ describe("day view interactions, as the drag, resize and slot select hooks", () 
 
   it("reports items dropped from outside at the slot they land on", () => {
     const data = { "text/plain": "Call Sam" }
-    expect(run([Message.DroppedExternal({ date: "2025-01-15", minutes: 70, data })]).outMessages).toEqual([
-      OutMessage.ExternalEventDropped({ data, start: time("09:00:00") })
-    ])
     expect(
-      run([Message.DroppedExternal({ date: "2025-01-15", minutes: 70, data })], {
+      run([Message.DroppedExternal({ resourceId: Option.none(), date: "2025-01-15", minutes: 70, data })]).outMessages
+    ).toEqual([OutMessage.ExternalEventDropped({ resourceId: Option.none(), data, start: time("09:00:00") })])
+    expect(
+      run([Message.DroppedExternal({ resourceId: Option.none(), date: "2025-01-15", minutes: 70, data })], {
         ...context,
         canDropExternalEvent: () => false
       }).outMessages
     ).toEqual([])
     expect(
-      run([Message.DroppedExternal({ date: "2025-01-15", minutes: 70, data })], {
+      run([Message.DroppedExternal({ resourceId: Option.none(), date: "2025-01-15", minutes: 70, data })], {
         ...context,
         canDropExternalEvent: () => true
       }).outMessages
@@ -280,8 +357,14 @@ describe("day view interactions, as the drag, resize and slot select hooks", () 
     const trip = { id: "trip", title: "Trip", start: "2025-01-15 00:00:00", end: "2025-01-17 00:00:00", color: "blue" }
     const dragging = run(
       [
-        Message.StartedDrag({ date: "2025-01-16", target: "midnight", eventId: "trip", minutes: 0 }),
-        Message.MovedPointer({ date: "2025-01-18", minutes: 300 })
+        Message.StartedDrag({
+          resourceId: Option.none(),
+          date: "2025-01-16",
+          target: "midnight",
+          eventId: "trip",
+          minutes: 0
+        }),
+        Message.MovedPointer({ resourceId: Option.none(), date: "2025-01-18", minutes: 300 })
       ],
       { ...context, events: [trip] }
     )
@@ -294,21 +377,118 @@ describe("day view interactions, as the drag, resize and slot select hooks", () 
 
   it("drags month events to the same time on another day", () => {
     const moved = run([
-      Message.StartedDrag({ date: "2025-01-20", target: "sameTime", eventId: "a", minutes: 0 }),
+      Message.StartedDrag({
+        resourceId: Option.none(),
+        date: "2025-01-20",
+        target: "sameTime",
+        eventId: "a",
+        minutes: 0
+      }),
       Message.Released()
     ])
     expect(moved.outMessages).toEqual([
-      OutMessage.EventDropped({ eventId: "a", newStart: "2025-01-20 09:00:00", newEnd: "2025-01-20 10:00:00" })
+      OutMessage.EventDropped({
+        resourceId: Option.none(),
+        eventId: "a",
+        newStart: "2025-01-20 09:00:00",
+        newEnd: "2025-01-20 10:00:00"
+      })
     ])
   })
 
   it("selects whole days by dragging across them", () => {
     expect(across("2025-01-15", "2025-01-13")).toEqual([
-      OutMessage.SlotsSelected({ rangeStart: "2025-01-13 00:00:00", rangeEnd: "2025-01-15 23:59:59" })
+      OutMessage.SlotsSelected({
+        resourceId: Option.none(),
+        rangeStart: "2025-01-13 00:00:00",
+        rangeEnd: "2025-01-15 23:59:59"
+      })
     ])
     expect(across("2025-01-13", "2025-01-16")).toEqual([
-      OutMessage.SlotsSelected({ rangeStart: "2025-01-13 00:00:00", rangeEnd: "2025-01-16 23:59:59" })
+      OutMessage.SlotsSelected({
+        resourceId: Option.none(),
+        rangeStart: "2025-01-13 00:00:00",
+        rangeEnd: "2025-01-16 23:59:59"
+      })
     ])
     expect(across("2025-01-13", "2025-01-13")).toEqual([])
+  })
+
+  it("moves events between resources, checking overlaps on the resource they land on", () => {
+    const roomA = {
+      id: "ra",
+      title: "A",
+      start: time("09:00:00"),
+      end: time("10:00:00"),
+      color: "blue",
+      resourceId: "room-a"
+    }
+    const roomB = {
+      id: "rb",
+      title: "B",
+      start: time("09:00:00"),
+      end: time("10:00:00"),
+      color: "red",
+      resourceId: "room-b"
+    }
+    const rooms: Dated = { ...context, events: [roomA, roomB], preventEventOverlap: true }
+    const toB = (minutes: number) =>
+      run(
+        [
+          Message.StartedDrag({
+            resourceId: Option.some("room-b"),
+            date: "2025-01-15",
+            eventId: "ra",
+            minutes,
+            target: "slot"
+          }),
+          Message.Released()
+        ],
+        rooms
+      ).outMessages
+    expect(toB(185)).toEqual([
+      OutMessage.EventDropped({
+        eventId: "ra",
+        newStart: time("11:00:00"),
+        newEnd: time("12:00:00"),
+        resourceId: Option.some("room-b")
+      })
+    ])
+    expect(toB(65)).toEqual([
+      OutMessage.DropRejected({
+        eventId: "ra",
+        start: time("09:00:00"),
+        end: time("10:00:00"),
+        conflicts: ["rb"],
+        reason: "overlap",
+        resourceId: Option.some("room-b")
+      })
+    ])
+    expect(
+      run(
+        [
+          Message.StartedDrag({
+            resourceId: Option.some("room-a"),
+            date: "2025-01-15",
+            eventId: "ra",
+            minutes: 65,
+            target: "slot"
+          }),
+          Message.Released()
+        ],
+        rooms
+      ).outMessages
+    ).toEqual([])
+    const selecting = run(
+      [Message.StartedSelect({ resourceId: Option.some("room-a"), date: "2025-01-15", minutes: 5 })],
+      rooms
+    )
+    expect(
+      update(
+        selecting.model,
+        Message.MovedPointer({ resourceId: Option.some("room-b"), date: "2025-01-15", minutes: 95 }),
+        rooms
+      ).model
+    ).toEqual(selecting.model)
   })
 })

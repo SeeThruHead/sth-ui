@@ -134,13 +134,14 @@ const transpose = <A>(rows: ReadonlyArray<ReadonlyArray<A>>): ReadonlyArray<Read
     rows.flatMap((row) => row.slice(column, column + 1))
   )
 
-type Layout = "columns" | "rows" | "flow"
+type Layout = "columns" | "rows" | "flow" | "timeline"
 
 type Cell = { readonly group: number; readonly item: number }
 
 const groupsFor = (container: Element, layout: Layout): ReadonlyArray<ReadonlyArray<HTMLButtonElement>> => {
   if (layout === "rows") return transpose(groupsOf(container, "[data-month-week]", "[data-day-cell]"))
   if (layout === "flow") return groupsOf(container, "[data-day-row]", "[data-day-cell]")
+  if (layout === "timeline") return transpose(groupsOf(container, "[data-time-grid]", "[data-time-slot]"))
 
   return groupsOf(container, "[data-time-grid]", "[data-time-slot]")
 }
@@ -195,13 +196,15 @@ const scrollToTime = (element: Element, startScrollTime: string) => {
   const slots = Array.from(element.querySelectorAll("[data-slot-start]"))
   const target = slots.find((slot) => String(slot.getAttribute("data-slot-start")) >= startScrollTime)
   if (target === undefined) return
-  element.scrollTo({
-    top: target.getBoundingClientRect().top - element.getBoundingClientRect().top + element.scrollTop
-  })
+  element.scrollTo(
+    element.hasAttribute("data-horizontal")
+      ? { left: target.getBoundingClientRect().left - element.getBoundingClientRect().left + element.scrollLeft }
+      : { top: target.getBoundingClientRect().top - element.getBoundingClientRect().top + element.scrollTop }
+  )
 }
 
 export const GridBehaviour = Mount.defineStream("ScheduleGridBehaviour", {
-  args: { startScrollTime: Schema.String, layout: Schema.Literals(["columns", "rows", "flow"]) },
+  args: { startScrollTime: Schema.String, layout: Schema.Literals(["columns", "rows", "flow", "timeline"]) },
   messages: [Schema.Never],
   execute: ({ element, startScrollTime, layout }) =>
     Stream.callback<never>(() =>

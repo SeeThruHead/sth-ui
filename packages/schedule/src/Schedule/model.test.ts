@@ -1,3 +1,4 @@
+import { Option } from "effect"
 import { describe, expect, it } from "@effect/vitest"
 import * as Interaction from "../DayView/interaction.ts"
 import { Change, gotView, init, Message, update } from "./model.ts"
@@ -32,7 +33,13 @@ describe("schedule state, as Schedule's uncontrolled date and view", () => {
       Message.GotView({
         message: {
           _tag: "GotInteraction",
-          message: Interaction.Message.StartedDrag({ eventId: "a", date: "2025-01-15", minutes: 125, target: "slot" })
+          message: Interaction.Message.StartedDrag({
+            resourceId: Option.none(),
+            eventId: "a",
+            date: "2025-01-15",
+            minutes: 125,
+            target: "slot"
+          })
         }
       }),
       context
@@ -44,6 +51,7 @@ describe("schedule state, as Schedule's uncontrolled date and view", () => {
     )
     expect(dropped.outMessages).toEqual([
       Interaction.OutMessage.EventDropped({
+        resourceId: Option.none(),
         eventId: "a",
         newStart: "2025-01-15 10:00:00",
         newEnd: "2025-01-15 11:00:00"
