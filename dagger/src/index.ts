@@ -2,13 +2,20 @@ import { dag, Container, Directory, Secret, object, func } from "@dagger.io/dagg
 
 const chromeSandboxNeedsNamespacesSeccompBlocks = { insecureRootCapabilities: true }
 
-const browserTasks = ["core:test-components", "charts:test-components", "hooks:test-components", "dates:test-components"]
+const browserTasks = [
+  "core:test-components",
+  "charts:test-components",
+  "hooks:test-components",
+  "dates:test-components",
+  "code-highlight:test-components"
+]
 
 const logicTasks = [
   "core:test-logic",
   "charts:test-logic",
   "hooks:test-logic",
   "dates:test-logic",
+  "code-highlight:test-logic",
   "icons:test",
   "lint:test",
   "testing:test",
