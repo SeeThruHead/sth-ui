@@ -39,6 +39,7 @@ const replaced = "sth-story-replaced"
 export type StoryApp<AppModel, AppMessage extends { readonly _tag: string }> = {
   readonly Model: Schema.Codec<AppModel, unknown>
   readonly init: () => AppModel
+  readonly initCommands?: () => ReadonlyArray<Command.Command<AppMessage>>
   readonly update: (
     model: AppModel,
     message: AppMessage
@@ -107,7 +108,7 @@ export const app =
       const handle = Runtime.embed(
         Runtime.makeElement({
           Model: build.Model,
-          init: () => ({ model: build.init() }),
+          init: () => ({ model: build.init(), commands: build.initCommands?.() ?? [] }),
           update: build.update,
           ...(build.subscriptions === undefined ? {} : { subscriptions: build.subscriptions }),
           view: (model: AppModel, h: HtmlBuilder<AppMessage>) =>

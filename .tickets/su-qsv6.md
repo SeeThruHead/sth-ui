@@ -1,6 +1,6 @@
 ---
 id: su-qsv6
-status: open
+status: closed
 deps: [su-mrcn, su-m6hw]
 links: []
 created: 2026-11-03T03:51:16Z
@@ -18,3 +18,9 @@ Port Mantine's useOs (~/tmp/investigations/sth-ui/source/mantine/packages/@manti
 
 Tested to 100% (pure logic with property tests where it has laws; DOM pieces through a story with a play function); documented on the docs site.
 
+
+## Notes
+
+**2026-11-05T14:07:30Z**
+
+Ported as osOf(userAgent, touch) (Mantine's patterns and order, touch Macs as iOS; tests for every OS) and detectOs, a Command sending DetectedOs { os } with the Os schema. Story harness gained initCommands so demos can run a Command at start. Docs page.
