@@ -41,7 +41,14 @@ export default defineConfig({
         "src/useColorScheme/colorScheme.ts",
         "src/useOrientation/orientation.ts",
         "src/useIdle/idle.ts",
-        "src/useWindowEvent/windowEvent.ts"
+        "src/useWindowEvent/windowEvent.ts",
+        "src/shared/watch.ts",
+        "src/useDocumentTitle/title.ts",
+        "src/useFavicon/favicon.ts",
+        "src/useHash/hash.ts",
+        "src/useNetwork/network.ts",
+        "src/useWindowScroll/scroll.ts",
+        "src/useClipboard/clipboard.ts"
       ],
       reporter: ["text-summary", "text", "json"],
       reportsDirectory: "coverage/components",

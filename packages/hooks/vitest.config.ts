@@ -14,7 +14,14 @@ const suite = await packageSuite({
     "src/useColorScheme/colorScheme.ts",
     "src/useOrientation/orientation.ts",
     "src/useIdle/idle.ts",
-    "src/useWindowEvent/windowEvent.ts"
+    "src/useWindowEvent/windowEvent.ts",
+    "src/shared/watch.ts",
+    "src/useDocumentTitle/title.ts",
+    "src/useFavicon/favicon.ts",
+    "src/useHash/hash.ts",
+    "src/useNetwork/network.ts",
+    "src/useWindowScroll/scroll.ts",
+    "src/useClipboard/clipboard.ts"
   ]
 })
 
