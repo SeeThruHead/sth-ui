@@ -132,6 +132,8 @@ import type { ColorSwatchConfig } from "./components/ColorSwatch/ColorSwatch.ts"
 import { EmptyState } from "./components/EmptyState/EmptyState.ts"
 import type { EmptyStateConfig } from "./components/EmptyState/EmptyState.ts"
 import { Combobox } from "./components/Combobox/Combobox.ts"
+import { Divider } from "./components/Divider/Divider.ts"
+import type { DividerConfig } from "./components/Divider/Divider.ts"
 import { TableOfContents } from "./components/TableOfContents/TableOfContents.ts"
 import type { TableOfContentsConfig } from "./components/TableOfContents/TableOfContents.ts"
 import { Stepper } from "./components/Stepper/Stepper.ts"
@@ -319,6 +321,7 @@ export type Components = {
   readonly ColorPicker?: ColorPickerConfig
   readonly ColorSwatch?: ColorSwatchConfig
   readonly Combobox?: ComboboxConfig
+  readonly Divider?: DividerConfig
   readonly TableOfContents?: TableOfContentsConfig
   readonly Stepper?: StepperConfig
   readonly NumberFormatter?: NumberFormatterConfig
@@ -454,6 +457,7 @@ export const createUi = (config: UiConfig = {}) => {
     ColorPicker: ColorPicker(components),
     ColorSwatch: ColorSwatch(components),
     Combobox: Combobox(components),
+    Divider: Divider(components),
     TableOfContents: TableOfContents(components),
     Stepper: Stepper(components),
     NumberFormatter: NumberFormatter(components),
