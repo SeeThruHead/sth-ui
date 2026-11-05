@@ -54,7 +54,8 @@ export default defineConfig({
         "src/usePagination/pagination.ts",
         "src/useHeadroom/headroom.ts",
         "src/useLocalStorage/storage.ts",
-        "src/useMove/scrub.ts"
+        "src/useMove/scrub.ts",
+        "src/useDrag/drag.ts"
       ],
       reporter: ["text-summary", "text", "json"],
       reportsDirectory: "coverage/components",

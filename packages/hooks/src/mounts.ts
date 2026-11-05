@@ -6,6 +6,8 @@ import { hotkeysOn } from "./useHotkeys/hotkey.ts"
 import { longPressOn, pointOf } from "./useLongPress/longPress.ts"
 import { movePosition, normalizeRadialValue, radialAngle, scrubOn } from "./useMove/scrub.ts"
 import type { Point, Scrub } from "./useMove/scrub.ts"
+import { dragOn } from "./useDrag/drag.ts"
+import type { DragEvent } from "./useDrag/drag.ts"
 
 export const ElementMessage = defineMessageUnion({
   HotkeyPressed: { hotkey: Schema.String },
@@ -28,7 +30,22 @@ export const ElementMessage = defineMessageUnion({
   ScrubEnded: {},
   Moved: { x: Schema.Finite, y: Schema.Finite },
   Turned: { value: Schema.Finite },
-  TurnEnded: { value: Schema.Finite }
+  TurnEnded: { value: Schema.Finite },
+  Dragged: {
+    xy: Schema.Tuple([Schema.Finite, Schema.Finite]),
+    initial: Schema.Tuple([Schema.Finite, Schema.Finite]),
+    movement: Schema.Tuple([Schema.Finite, Schema.Finite]),
+    delta: Schema.Tuple([Schema.Finite, Schema.Finite]),
+    distance: Schema.Tuple([Schema.Finite, Schema.Finite]),
+    direction: Schema.Tuple([Schema.Finite, Schema.Finite]),
+    velocity: Schema.Tuple([Schema.Finite, Schema.Finite]),
+    elapsedTime: Schema.Finite,
+    first: Schema.Boolean,
+    last: Schema.Boolean,
+    active: Schema.Boolean,
+    tap: Schema.Boolean,
+    canceled: Schema.Boolean
+  }
 })
 export type ElementMessage = typeof ElementMessage.Type
 
@@ -285,3 +302,32 @@ const RadialMoveMount = Mount.defineStream("RadialMove", {
 })
 
 export const radialMove = (options: { readonly step?: number }) => RadialMoveMount({ step: 0.01, ...options })
+
+const selectable = (event: DragEvent) =>
+  event.active
+    ? document.body.style.setProperty("user-select", "none")
+    : document.body.style.removeProperty("user-select")
+
+const DragMount = Mount.defineStream("Drag", {
+  args: {
+    axis: Schema.Literals(["x", "y", "lock", "both"]),
+    axisThreshold: Schema.Finite,
+    filterTaps: Schema.Boolean,
+    tapThreshold: Schema.Finite,
+    threshold: Schema.Tuple([Schema.Finite, Schema.Finite])
+  },
+  messages: [ElementMessage.Dragged],
+  execute: ({ element, axis, ...options }) =>
+    dragOn(element, document, { ...options, axis }).pipe(
+      Stream.tap((event) => Effect.sync(() => selectable(event))),
+      Stream.map((event) => ElementMessage.Dragged(event))
+    )
+})
+
+export const drag = (options: {
+  readonly axis?: "x" | "y" | "lock" | "both"
+  readonly axisThreshold?: number
+  readonly filterTaps?: boolean
+  readonly tapThreshold?: number
+  readonly threshold?: readonly [number, number]
+}) => DragMount({ axis: "both", axisThreshold: 1, filterTaps: false, tapThreshold: 3, threshold: [0, 0], ...options })

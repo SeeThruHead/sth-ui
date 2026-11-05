@@ -27,7 +27,8 @@ const suite = await packageSuite({
     "src/usePagination/pagination.ts",
     "src/useHeadroom/headroom.ts",
     "src/useLocalStorage/storage.ts",
-    "src/useMove/scrub.ts"
+    "src/useMove/scrub.ts",
+    "src/useDrag/drag.ts"
   ]
 })
 
