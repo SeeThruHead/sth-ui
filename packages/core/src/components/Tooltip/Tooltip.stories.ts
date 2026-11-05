@@ -5,6 +5,9 @@ import { demoApp } from "../../stories/harness.ts"
 import * as ArrowDemo from "./demos/arrow.ts"
 import * as ColorDemo from "./demos/color.ts"
 import * as DelayDemo from "./demos/delay.ts"
+import * as FloatingDemo from "./demos/floating.ts"
+import * as GroupDemo from "./demos/group.ts"
+import * as InteractiveDemo from "./demos/interactive.ts"
 import * as MultilineDemo from "./demos/multiline.ts"
 import * as OffsetDemo from "./demos/offset.ts"
 import * as OptionsDemo from "./demos/options.ts"
@@ -160,6 +163,24 @@ export const Delaying: StoryObj = {
   }
 }
 
+export const DelayingClose: StoryObj = {
+  render: demoApp(DelayDemo, { centered: "spacious" }),
+  play: async ({ canvasElement }) => {
+    const late = await within(canvasElement).findByRole("button", { name: "Delay close - 500ms" })
+    await userEvent.hover(late)
+    await expect(await body.findByRole("tooltip")).toHaveTextContent("Closes after 500ms")
+    const started = performance.now()
+    await userEvent.unhover(late)
+    await waitFor(() => expect(body.queryByRole("tooltip")).toBeNull(), settled)
+    await expect(performance.now() - started).toBeGreaterThanOrEqual(450)
+    await userEvent.hover(late)
+    await body.findByRole("tooltip")
+    await userEvent.unhover(late)
+    await userEvent.hover(late)
+    await expect(waitFor(() => expect(body.queryByRole("tooltip")).toBeNull(), { timeout: 700 })).rejects.toThrow()
+  }
+}
+
 export const Dark: StoryObj = {
   globals: { scheme: "dark" },
   render: demoApp(ArrowDemo, { centered: "spacious" }),
@@ -239,5 +260,112 @@ export const Options: StoryObj = {
     await placed(end, "top")
     const endArrow = present(end.querySelector("[aria-hidden='true']"))
     await expect(Number.parseFloat(css(endArrow).left)).toBeCloseTo(box(end).width - 9, 1)
+  }
+}
+
+export const Group: StoryObj = {
+  render: demoApp(GroupDemo, { centered: "spacious" }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(await canvas.findAllByRole("button", { name: /Button/ })).toHaveLength(3)
+  }
+}
+
+export const MovingThroughGroup: StoryObj = {
+  render: demoApp(GroupDemo, { centered: "spacious" }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const first = await canvas.findByRole("button", { name: "Button 1" })
+    await userEvent.hover(first)
+    await expect(await body.findByRole("tooltip", {}, { timeout: 3000 })).toHaveTextContent("Tooltip 1")
+    await userEvent.unhover(first)
+    const started = performance.now()
+    await userEvent.hover(canvas.getByRole("button", { name: "Button 2" }))
+    await waitFor(() => expect(body.getByRole("tooltip")).toHaveTextContent("Tooltip 2"))
+    await expect(performance.now() - started).toBeLessThan(400)
+    await expect(body.getAllByRole("tooltip")).toHaveLength(1)
+  }
+}
+
+export const Floating: StoryObj = {
+  render: demoApp(FloatingDemo, { centered: "spacious" }),
+  play: async ({ canvasElement }) => {
+    await expect(await within(canvasElement).findByText("Hover over the box to see tooltip")).toBeVisible()
+    await expect(body.queryByRole("tooltip")).toBeNull()
+  }
+}
+
+const placements = [
+  { position: "top", x: 60, y: 20, anchor: (rect: DOMRect) => [rect.left + rect.width / 2, rect.bottom] },
+  { position: "bottom", x: 60, y: 40, anchor: (rect: DOMRect) => [rect.left + rect.width / 2, rect.top] },
+  { position: "left", x: 50, y: 30, anchor: (rect: DOMRect) => [rect.right, rect.top + rect.height / 2] }
+]
+
+export const FollowingPointer: StoryObj = {
+  render: demoApp(FloatingDemo, { centered: "spacious" }),
+  play: async ({ canvasElement }) => {
+    const target = present((await within(canvasElement).findByText("Hover over the box to see tooltip")).parentElement)
+    const area = box(target)
+    const user = userEvent.setup()
+    await user.pointer({ target, coords: { clientX: area.left + 20, clientY: area.top + 20 } })
+    const tooltip = await body.findByRole("tooltip")
+    await waitFor(() => expect(tooltip).toHaveStyle({ visibility: "visible" }))
+    await expect(tooltip).toHaveTextContent("Tooltip")
+    await waitFor(() => expect(Math.round(box(tooltip).left)).toBe(Math.round(area.left + 30)))
+    await user.pointer({ target, coords: { clientX: area.left + 60, clientY: area.top + 30 } })
+    await waitFor(() => expect(Math.round(box(tooltip).left)).toBe(Math.round(area.left + 70)))
+    await expect(Math.round(box(tooltip).top + box(tooltip).height / 2)).toBe(Math.round(area.top + 30))
+    await userEvent.unhover(target)
+    await waitFor(() => expect(body.queryByRole("tooltip")).toBeNull())
+    await placements.reduce(async (previous, expected) => {
+      await previous
+      await user.click(within(canvasElement).getByRole("button", { name: expected.position }))
+      await user.pointer({ target, coords: { clientX: area.left + 60, clientY: area.top + 30 } })
+      const shown = await body.findByRole("tooltip")
+      await waitFor(() =>
+        expect(expected.anchor(box(shown)).map(Math.round)).toEqual([
+          Math.round(area.left + expected.x),
+          Math.round(area.top + expected.y)
+        ])
+      )
+      await userEvent.unhover(target)
+      await waitFor(() => expect(body.queryByRole("tooltip")).toBeNull())
+    }, Promise.resolve())
+    const second = present(within(canvasElement).getByText("Coloured, multiline, offset 20").parentElement)
+    await userEvent.hover(second)
+    await expect(await body.findByRole("tooltip")).toHaveTextContent("A coloured tooltip")
+    await userEvent.unhover(second)
+    const disable = within(canvasElement).getByRole("checkbox", { name: "Disable the second" })
+    await user.click(disable)
+    await waitFor(() => expect(disable).toBeChecked())
+    await userEvent.hover(second)
+    await expect(waitFor(() => expect(body.getByRole("tooltip")).toBeVisible(), { timeout: 300 })).rejects.toThrow()
+  }
+}
+
+export const Interactive: StoryObj = {
+  render: demoApp(InteractiveDemo, { centered: "spacious" }),
+  play: async ({ canvasElement }) => {
+    const button = await within(canvasElement).findByRole("button", { name: "Interactive tooltip" })
+    const tooltip = await tooltipOf(button)
+    await expect(tooltip).not.toBeVisible()
+    await expect(css(tooltip).animationDuration).toBe("0.3s")
+  }
+}
+
+export const UsingInteractive: StoryObj = {
+  render: demoApp(InteractiveDemo, { centered: "spacious" }),
+  play: async ({ canvasElement }) => {
+    const button = await within(canvasElement).findByRole("button", { name: "Interactive tooltip" })
+    await userEvent.hover(button)
+    const tooltip = await tooltipOf(button)
+    await waitFor(() => expect(tooltip).toBeVisible(), settled)
+    await userEvent.unhover(button)
+    await userEvent.hover(tooltip)
+    await expect(css(tooltip).pointerEvents).toBe("auto")
+    await expect(waitFor(() => expect(tooltip).not.toBeVisible(), { timeout: 400 })).rejects.toThrow()
+    await expect(within(tooltip).getByRole("link", { name: "A link inside the tooltip" })).toBeVisible()
+    await userEvent.unhover(tooltip)
+    await waitFor(() => expect(tooltip).not.toBeVisible(), settled)
   }
 }

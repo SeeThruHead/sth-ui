@@ -225,6 +225,8 @@ import { Toolbar } from "./components/Toolbar/Toolbar.ts"
 import type { ToolbarConfig } from "./components/Toolbar/Toolbar.ts"
 import { Tooltip } from "./components/Tooltip/Tooltip.ts"
 import type { TooltipConfig } from "./components/Tooltip/Tooltip.ts"
+import { TooltipFloating } from "./components/Tooltip/TooltipFloating.ts"
+import type { TooltipFloatingConfig } from "./components/Tooltip/TooltipFloating.ts"
 import { Portal } from "./components/Portal/Portal.ts"
 import type { PortalConfig } from "./components/Portal/Portal.ts"
 import { SimpleGrid } from "./components/SimpleGrid/SimpleGrid.ts"
@@ -325,6 +327,7 @@ export type Components = {
   readonly Popover?: PopoverConfig
   readonly Toolbar?: ToolbarConfig
   readonly Tooltip?: TooltipConfig
+  readonly TooltipFloating?: TooltipFloatingConfig
   readonly Marquee?: MarqueeConfig
   readonly Menu?: MenuConfig
   readonly Checkbox?: CheckboxConfig
@@ -478,6 +481,7 @@ export const createUi = (config: UiConfig = {}) => {
     Popover: Popover(components),
     Toolbar: Toolbar(components),
     Tooltip: Tooltip(components),
+    TooltipFloating: TooltipFloating(components),
     Marquee: Marquee(components),
     Menu: Menu(components),
     Checkbox: Checkbox(components),

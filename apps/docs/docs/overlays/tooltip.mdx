@@ -60,9 +60,41 @@ The label stays on one line unless `multiline` lets it wrap; give the tooltip a 
 
 ## Close and open delay
 
-`openDelay` goes to `Tooltip.init({ id, openDelay })`, in milliseconds or as a Duration (default 0, as Mantine's).
+`Tooltip.init({ id, openDelay, closeDelay })` sets how long the pointer must stay on the target before the tooltip
+opens, and how long it stays open after the pointer leaves. Coming back before the close delay ends keeps it open.
 
-<Example height={160} story="overlays-tooltip--delay" caption="Hover each button: one opens at once, one after 500ms" />
+<Example height={160} story="overlays-tooltip--delay" caption="No delay, a 500ms open delay and a 500ms close delay" />
+
+## Tooltip.Group
+
+`Tooltip.updateGroup(models, index, message, { openDelay, closeDelay })` updates a list of tooltips that share their
+delays: the first waits for `openDelay`, and moving to another tooltip of the group while one is open shows the next at
+once and closes the last.
+
+<Example height={160} story="overlays-tooltip--group" caption="Hover Button 1, then move to Button 2" />
+
+## Interactive, keepMounted and transition
+
+`interactive: true` in `Tooltip.init` lets the pointer move onto the tooltip (its links and buttons work) without it
+closing. `keepMounted` keeps the tooltip in the DOM, hidden, while it is closed. `transitionProps.duration` sets how
+long it fades in.
+
+<Example
+  height={160}
+  story="overlays-tooltip--interactive"
+  caption="An interactive tooltip with a link, kept mounted, fading in over 300ms"
+/>
+
+## Tooltip.Floating
+
+`ui.TooltipFloating` follows the pointer while it is over the target, placed by `position` (default `right`) at
+`offset` (default 10) from it. Its state is `TooltipFloating.initFloating`, `FloatingMessage` and `updateFloating`.
+
+<Example
+  height={260}
+  story="overlays-tooltip--floating"
+  caption="Hover the boxes: the first follows the chosen position, the second is coloured and multiline"
+/>
 
 ## Accessibility
 
@@ -76,7 +108,9 @@ in a [Popover](/overlays/popover) instead.
 - State lives in your model (`Tooltip.Model`), as with every stateful sth-ui component.
 - It shows on keyboard focus as well as on hover, which Mantine leaves off by default (`events.focus`); `events`
   is not configurable.
-- `closeDelay`, `interactive`, `inline`, `keepMounted`, `transitionProps` (it fades in over 100ms) and
-  `arrowPosition: "merge"` are not ported yet, nor `Tooltip.Floating` and `Tooltip.Group`.
+- `inline` and `arrowPosition: "merge"` are not ported. `transitionProps` takes only a duration (it fades in).
+- `Tooltip.Group` is a function over your list of tooltip models, `Tooltip.updateGroup`, rather than a wrapping
+  component, and an interactive tooltip stays open for at least 100ms after the pointer leaves the target, the time
+  to cross the gap to the tooltip (Mantine uses a safe polygon).
 - `arrowPosition: "center"` centres the arrow on the tooltip, not on the target, so it can sit off the target's
   centre when the tooltip is shifted to stay on screen.

@@ -1,6 +1,5 @@
 import * as stylex from "@stylexjs/stylex"
 import * as FoldkitTooltip from "@foldkit/ui/tooltip"
-import type { Duration } from "effect"
 import type { ChildAttribute, Html, HtmlBuilder } from "foldkit/html"
 import type { Child } from "../../content.ts"
 import { radiusValue } from "../../styles/styleProps.ts"
@@ -13,25 +12,24 @@ import { palette } from "../../theme/palette.stylex.ts"
 import { accent, fontSize, radius, space } from "../../theme/tokens.stylex.ts"
 import { arrowStyles, arrowVars } from "../Floating/FloatingArrow.ts"
 import type { FloatingPlacement } from "../Floating/FloatingArrow.ts"
+import { Message } from "./model.ts"
+import type { Model } from "./model.ts"
 import { tooltipVars } from "./Tooltip.stylex.ts"
 
-export const { Message, OutMessage, update, triggerId } = FoldkitTooltip
+export const { triggerId } = FoldkitTooltip
 
-export const Model = FoldkitTooltip.Model
-
-export type Model = FoldkitTooltip.Model
-
-export type Message = FoldkitTooltip.Message
-
-export type OutMessage = FoldkitTooltip.OutMessage
-
-export type InitConfig = {
-  readonly id: string
-  readonly openDelay?: Duration.Input
-}
-
-export const init = (config: InitConfig): Model =>
-  FoldkitTooltip.init({ id: config.id, showDelay: config.openDelay ?? 0 })
+export {
+  init,
+  interactiveGrace,
+  isOpen,
+  Message,
+  Model,
+  OutMessage,
+  update,
+  updateGroup,
+  WaitBeforeClosing
+} from "./model.ts"
+export type { GroupDelays, InitConfig, Result } from "./model.ts"
 
 export type TooltipPart = "tooltip" | "arrow"
 
@@ -49,6 +47,8 @@ export type TooltipOptions = {
   readonly arrowPosition?: "side" | "center"
   readonly withinPortal?: boolean
   readonly zIndex?: number | string
+  readonly keepMounted?: boolean
+  readonly transitionProps?: { readonly duration?: number }
 }
 
 export type TooltipProps<M> = TooltipOptions &
@@ -84,7 +84,8 @@ const styles = stylex.create({
   },
   colored: { backgroundColor: accent.filled, color: palette.white },
   contrast: { color: accent.contrast },
-  multiline: { whiteSpace: "normal" }
+  multiline: { whiteSpace: "normal" },
+  hidden: { display: "none" }
 })
 
 export const Tooltip =
@@ -97,10 +98,16 @@ export const Tooltip =
     const position = props.position ?? "top"
     const colored = props.color !== undefined
     const multiline = props.multiline === true
-    const panel = (attributes: ReadonlyArray<ChildAttribute>): Html =>
+    const panel = (attributes: ReadonlyArray<ChildAttribute>, visible: boolean): Html =>
       h.div(
         [
           ...attributes,
+          ...(interactive
+            ? [
+                h.OnMouseEnter(props.toParentMessage(Message.EnteredPanel())),
+                h.OnMouseLeave(props.toParentMessage(Message.LeftPanel()))
+              ]
+            : []),
           ...getStyles(
             "tooltip",
             styles.tooltip,
@@ -108,6 +115,7 @@ export const Tooltip =
             colored && styles.colored,
             colored && props.autoContrast === true && styles.contrast,
             multiline && styles.multiline,
+            !visible && styles.hidden,
             stylex.defaultMarker(),
             setVars([tooltipVars.zIndex, String(props.zIndex ?? 300)]),
             arrowVars({
@@ -118,7 +126,11 @@ export const Tooltip =
               arrowPosition: props.arrowPosition ?? "side",
               centre: "self"
             }),
-            setDefinedStyle(["borderRadius", mapDefined(props.radius, radiusValue)])
+            setDefinedStyle(
+              ["borderRadius", mapDefined(props.radius, radiusValue)],
+              ["animationDuration", mapDefined(props.transitionProps?.duration, (duration) => `${duration}ms`)],
+              ["pointerEvents", interactive ? "auto" : undefined]
+            )
           ),
           ...(multiline ? [h.DataAttribute("multiline", "")] : [])
         ],
@@ -129,13 +141,21 @@ export const Tooltip =
             : [])
         ]
       )
-    const model = props.opened === undefined ? props.model : { ...props.model, isOpen: props.opened }
+    const tooltip = props.opened === undefined ? props.model.tooltip : { ...props.model.tooltip, isOpen: props.opened }
+    const interactive = props.model.interactive
+    const shown = (render: { readonly panel: ReadonlyArray<ChildAttribute>; readonly isVisible: boolean }) => {
+      if (props.disabled === true) return []
+      if (render.isVisible) return [panel(render.panel, true)]
+      if (props.keepMounted === true) return [panel(render.panel, false)]
+
+      return []
+    }
 
     return h.submodel({
-      slotId: model.id,
-      model,
+      slotId: tooltip.id,
+      model: tooltip,
       view: FoldkitTooltip.view,
-      toParentMessage: props.toParentMessage,
+      toParentMessage: (message: FoldkitTooltip.Message) => props.toParentMessage(Message.GotTooltip({ message })),
       viewInputs: {
         anchor: {
           placement: position,
@@ -143,11 +163,7 @@ export const Tooltip =
           portal: props.withinPortal ?? true
         },
         isDisabled: props.disabled === true,
-        toView: (render) =>
-          h.div(sx(h, styles.frame), [
-            props.target(render.trigger),
-            ...(render.isVisible && props.disabled !== true ? [panel(render.panel)] : [])
-          ])
+        toView: (render) => h.div(sx(h, styles.frame), [props.target(render.trigger), ...shown(render)])
       }
     })
   }

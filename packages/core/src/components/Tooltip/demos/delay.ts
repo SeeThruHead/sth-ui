@@ -12,12 +12,15 @@ export const Message = defineMessageUnion({ GotTooltip: { index: Schema.Int, mes
 export type Message = typeof Message.Type
 
 const tooltips = [
-  { id: "fast", openDelay: 0, label: "Opens at once", button: "No delay" },
-  { id: "slow", openDelay: 500, label: "Opened after 500ms", button: "Delay open - 500ms" }
+  { id: "fast", openDelay: 0, closeDelay: 0, label: "Opens at once", button: "No delay" },
+  { id: "slow", openDelay: 500, closeDelay: 0, label: "Opened after 500ms", button: "Delay open - 500ms" },
+  { id: "late", openDelay: 0, closeDelay: 500, label: "Closes after 500ms", button: "Delay close - 500ms" }
 ] as const
 
 export const init = (): Model => ({
-  tooltips: tooltips.map((tooltip) => Tooltip.init({ id: tooltip.id, openDelay: tooltip.openDelay }))
+  tooltips: tooltips.map((tooltip) =>
+    Tooltip.init({ id: tooltip.id, openDelay: tooltip.openDelay, closeDelay: tooltip.closeDelay })
+  )
 })
 
 export const update = (
