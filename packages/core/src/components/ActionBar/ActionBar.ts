@@ -12,7 +12,7 @@ import { colors, space } from "../../theme/tokens.stylex.ts"
 import { Affix } from "../Affix/Affix.ts"
 import type { AffixConfig, AffixPosition } from "../Affix/Affix.ts"
 import { CloseButton } from "../CloseButton/CloseButton.ts"
-import type { CloseButtonConfig } from "../CloseButton/CloseButton.ts"
+import type { CloseButtonConfig, CloseButtonProps } from "../CloseButton/CloseButton.ts"
 import { Paper } from "../Paper/Paper.ts"
 import type { PaperConfig } from "../Paper/Paper.ts"
 import type { PortalConfig } from "../Portal/Portal.ts"
@@ -27,7 +27,7 @@ export const Message = defineMessageUnion({ GotTransition: { message: Transition
 
 export type Message = typeof Message.Type
 
-export const OutMessage = defineMessageUnion({ Opened: {}, Closed: {} })
+export const OutMessage = defineMessageUnion({ Opened: {}, Closed: {}, CloseRequested: {} })
 
 export type OutMessage = typeof OutMessage.Type
 
@@ -63,7 +63,7 @@ export const setOpened = (model: Model, opened: boolean): Result => (opened ? op
 export const update = (model: Model, message: Message): Result =>
   Message.match(message, {
     GotTransition: ({ message: inner }) => lifted(Transition.update(model, inner)),
-    RequestedClose: () => close(model)
+    RequestedClose: () => ({ model, commands: [], outMessages: [OutMessage.CloseRequested()] })
   })
 
 const closesOnEscape = (event: KeyboardEvent): boolean => event.key === "Escape" && !event.isComposing
@@ -178,12 +178,17 @@ export const ActionBarDivider =
   <M>(h: HtmlBuilder<M>, input: StylesApiProps<"root"> = {}): Html => {
     const getStyles = stylesApi<M, "root">(h, input, config.ActionBarDivider, "root")
 
-    return h.div([...getStyles("root", styles.divider), h.Role("separator"), h.AriaOrientation("vertical")], [])
+    return h.div([h.Role("separator"), h.AriaOrientation("vertical"), ...getStyles("root", styles.divider)], [])
   }
+
+export type ActionBarCloseButtonProps<M> = Omit<CloseButtonProps<M>, "onClick" | "label"> & {
+  readonly onClose: M
+  readonly label?: string
+}
 
 export const ActionBarCloseButton = (config: { readonly CloseButton?: CloseButtonConfig }) => {
   const closeButton = CloseButton(config)
 
-  return <M>(h: HtmlBuilder<M>, input: { readonly onClose: M; readonly label?: string }): Html =>
-    closeButton(h, { label: input.label ?? "Close", onClick: input.onClose })
+  return <M>(h: HtmlBuilder<M>, input: ActionBarCloseButtonProps<M>): Html =>
+    closeButton(h, { ...Struct.omit(input, ["onClose"]), label: input.label ?? "Close", onClick: input.onClose })
 }

@@ -28,10 +28,7 @@ export const init = (): Model => ({ bar: ActionBar.init({ id: "close-on-escape" 
 type Update = { readonly model: Model; readonly commands: ReadonlyArray<Command.Command<Message>> }
 
 const lift = (result: ActionBar.Result, selection: ReadonlyArray<number>): Update => ({
-  model: {
-    bar: result.model,
-    selection: result.outMessages.some((out) => out._tag === "Closed") ? [] : selection
-  },
+  model: { bar: result.model, selection },
   commands: result.commands.map((command) => Command.mapMessage(command, (message) => Message.GotBar({ message })))
 })
 
@@ -49,7 +46,12 @@ export const update = (model: Model, message: Message): Update =>
       ),
     ToggledAll: () =>
       select(model, model.selection.length === elements.length ? [] : elements.map((element) => element.position)),
-    GotBar: ({ message: inner }) => lift(ActionBar.update(model.bar, inner), model.selection)
+    GotBar: ({ message: inner }) => {
+      const result = ActionBar.update(model.bar, inner)
+      const next = lift(result, model.selection)
+
+      return result.outMessages.some((out) => out._tag === "CloseRequested") ? select(next.model, []) : next
+    }
   })
 
 const close = Message.GotBar({ message: ActionBar.Message.RequestedClose() })

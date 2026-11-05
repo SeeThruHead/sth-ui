@@ -1,7 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, userEvent, waitFor, within } from "storybook/test"
 import { present } from "../../stories/dom.ts"
-import { demoApp } from "../../stories/harness.ts"
+import { demoApp, story } from "../../stories/harness.ts"
+import * as ActionBar from "./ActionBar.ts"
 import * as CloseOnEscapeDemo from "./demos/close-on-escape.ts"
 import * as PlacementDemo from "./demos/placement.ts"
 import * as UsageDemo from "./demos/usage.ts"
@@ -145,4 +146,42 @@ export const Placement: StoryObj = {
 export const CloseOnEscape: StoryObj = {
   render: demoApp(CloseOnEscapeDemo),
   play: async ({ canvasElement }) => showsList(canvasElement)
+}
+
+export const KeptMounted: StoryObj = {
+  render: story(({ h, ui, log }) =>
+    ui.ActionBar(h, {
+      model: ActionBar.init({ id: "kept" }),
+      toParentMessage: (message) => log(message._tag),
+      keepMounted: true,
+      children: [
+        ui.Text(h, { children: ["Kept in the page"] }),
+        ui.ActionBarDivider(h, { attributes: { root: { role: "presentation" } } }),
+        ui.ActionBarCloseButton(h, { onClose: log("close"), unstyled: true })
+      ]
+    })
+  ),
+  play: async () => {
+    const kept = await page.findByText("Kept in the page")
+    await expect(kept).not.toBeVisible()
+    await expect(page.queryByRole("separator")).toBeNull()
+  }
+}
+
+export const ClosingFromParent: StoryObj = {
+  render: story(({ h, ui, log }) =>
+    ui.ActionBar(h, {
+      model: ActionBar.init({ id: "opened", opened: true }),
+      toParentMessage: (message) => log(message._tag),
+      ariaLabel: "Bulk actions",
+      attributes: { root: { role: "toolbar" } },
+      children: [ui.ActionBarCloseButton(h, { onClose: log("close requested") })]
+    })
+  ),
+  play: async ({ canvasElement }) => {
+    const opened = await page.findByRole("toolbar", { name: "Bulk actions" })
+    await userEvent.setup().click(within(opened).getByRole("button", { name: "Close" }))
+    await expect(await within(canvasElement).findByText(/close requested/)).toBeVisible()
+    await expect(page.getByRole("toolbar", { name: "Bulk actions" })).toBeVisible()
+  }
 }

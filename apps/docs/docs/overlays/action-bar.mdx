@@ -16,8 +16,10 @@ ActionBar is a bar fixed to the bottom of the screen that appears when items are
 selection. It is built from Affix, Transition and Paper. Keep `ActionBar.Model` (from `ActionBar.init({ id })`) in
 your model, call `ActionBar.setOpened(model, selection.length > 0)` when the selection changes and pass its
 messages through `ActionBar.update`. Its content can be anything: `ui.ActionBarDivider` adds a vertical divider
-and `ui.ActionBarCloseButton({ onClose })` a close button (send it `ActionBar.Message.RequestedClose()`). The bar
-sends the `Closed` out message when it closes, which is where you clear the selection.
+and `ui.ActionBarCloseButton({ onClose })` a close button. Like Mantine's `onClose`, the close button and Escape
+only ask: give the close button `ActionBar.Message.RequestedClose()` and the bar sends the `CloseRequested` out
+message; clear the selection there and the bar closes because `opened` follows it. `Opened` and `Closed` report
+the transition.
 
 The root has `role="group"`, named "Actions" unless you set `ariaLabel`.
 
@@ -51,5 +53,6 @@ ActionBar's part is `root` (the Paper); the divider and close button are their o
 
 ## Differences from Mantine
 
-- The open state lives in your model (`setOpened`), and the close button is given the message to send.
+- The open state lives in your model (`setOpened`), and the close button is given the message to send. Mantine
+  calls the close button's own `onClick` before `onClose`; here a click sends one message.
 - `ActionBar.Divider` and `ActionBar.CloseButton` are `ui.ActionBarDivider` and `ui.ActionBarCloseButton`.
