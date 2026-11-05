@@ -13,7 +13,8 @@ const suite = await packageSuite({
     "src/picker/inputModel.ts",
     "src/picker/format.ts",
     "src/date/parse.ts",
-    "src/DateInput/model.ts"
+    "src/DateInput/model.ts",
+    "src/time/time.ts"
   ]
 })
 
