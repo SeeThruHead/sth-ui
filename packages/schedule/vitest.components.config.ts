@@ -39,7 +39,8 @@ export default defineConfig({
         "src/format.ts",
         "src/businessHours.ts",
         "src/placement.ts",
-        "src/DayView/interaction.ts"
+        "src/DayView/interaction.ts",
+        "src/DayView/model.ts"
       ],
       reporter: ["text-summary", "text", "json"],
       reportsDirectory: "coverage/components",

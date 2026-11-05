@@ -28,6 +28,12 @@ Messages. Arrow up and down move between time slots.
   caption="A working day with a recurring standup, overlapping events and lunch as a background event"
 />
 
+## All-day events and scrolling
+
+The all-day row shows two events; with more, it shows one and a "+N more" button whose popover lists them all (it
+opens when the view has its `model`). `startScrollTime` scrolls the grid to that time when it first shows.
+`withInteractiveBackgroundEvents` makes background events clickable through `onEventClick`.
+
 ## Time range and slots
 
 `startTime` and `endTime` (`00:00:00` to `23:59:59`) bound the day; `intervalMinutes` (15) sizes each slot and
@@ -49,9 +55,10 @@ is false. `eventOverlapMode="cascade"` stacks overlapping events instead of plac
 
 ## Dragging, resizing and selecting
 
-`withEventsDragAndDrop`, `withEventResize` and `withDragSlotSelect` turn on the three pointer interactions. Their
-state is a submodel: keep `Interaction.init()` in your model, pass it as `interaction` with `onInteraction` wrapping its
-Messages, and route those through `Interaction.update(model, message, context)`. The context repeats the day's `date`,
+`withEventsDragAndDrop`, `withEventResize` and `withDragSlotSelect` turn on the three pointer interactions. The
+view's state is a submodel: keep `DayView.init({ id })` (from `DayView/model.ts`) in your model, pass it as `model`
+with `toParentMessage` wrapping its Messages, and route those through `DayView.update(model, message, context)`, mapping
+the Commands it returns. The context repeats the day's `date`,
 `events` and time range, plus `eventDragInterval` and `eventResizeInterval` (snapping finer than the grid),
 `preventEventOverlap`, `canDropEvent` and `canResizeEventTo`. `update` reports `EventDropped`, `EventResized`,
 `SlotsSelected` (only when more than one slot is covered), `DropRejected` or `ResizeRejected`; Escape cancels.
@@ -77,5 +84,5 @@ the texts, such as `today`, `allDay` or `timeSlot`. `mode="static"` turns off ev
   outside the schedule (`onExternalEventDrop`) are not supported yet.
 - Interaction callbacks (`onEventDrop`, `onEventResize`, `onSlotDragEnd`, `onEventPlacementRejected`) are out messages
   of the interaction submodel, and they carry event ids rather than event objects.
-- `startScrollTime`, the all-day row's "+N more" overflow, `withInteractiveBackgroundEvents`, `renderEvent`,
-  `getTimeSlotProps`, the per-control props and `withAgenda` are not built yet.
+- `renderEvent`, `getTimeSlotProps`, `scrollAreaProps`, `moreEventsProps`, the per-control props and `withAgenda` are
+  not built yet, and the "+N more" dropdown has no Styles API part of its own.

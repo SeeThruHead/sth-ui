@@ -1,22 +1,23 @@
 import { Schema } from "effect"
-import type * as Command from "foldkit/command"
+import * as Command from "foldkit/command"
 import type { Html, HtmlBuilder } from "foldkit/html"
 import { defineMessageUnion } from "foldkit/message"
 import type { Ui } from "@sth-ui/core/Ui.ts"
 import { ScheduleEvent } from "../../events.ts"
 import { schedule } from "../../Schedule.ts"
 import * as Interaction from "../interaction.ts"
+import * as DayView from "../model.ts"
 import type { InteractionContext } from "../interaction.ts"
 import { day } from "./events.ts"
 
 export const Model = Schema.Struct({
   events: Schema.Array(ScheduleEvent),
-  interaction: Interaction.Model,
+  day: DayView.Model,
   log: Schema.String
 })
 export type Model = typeof Model.Type
 
-export const Message = defineMessageUnion({ GotInteraction: { message: Interaction.Message } })
+export const Message = defineMessageUnion({ GotDayView: { message: DayView.Message } })
 export type Message = typeof Message.Type
 
 const settings = { startTime: "08:00:00", endTime: "14:00:00", intervalMinutes: 30 } as const
@@ -27,7 +28,7 @@ export const init = (): Model => ({
     { id: 7, title: "Interview", start: `${day} 11:00:00`, end: `${day} 12:00:00`, color: "orange" },
     { id: "locked", title: "Locked", start: `${day} 12:30:00`, end: `${day} 13:30:00`, color: "gray" }
   ],
-  interaction: Interaction.init(),
+  day: DayView.init({ id: "dragging" }),
   log: "Drag, resize or select"
 })
 
@@ -69,9 +70,14 @@ export const update = (
   model: Model,
   message: Message
 ): { readonly model: Model; readonly commands: ReadonlyArray<Command.Command<Message>> } => {
-  const result = Interaction.update(model.interaction, message.message, context(model))
+  const result = DayView.update(model.day, message.message, context(model))
 
-  return { model: result.outMessages.reduce(apply, { ...model, interaction: result.model }), commands: [] }
+  return {
+    model: result.outMessages.reduce(apply, { ...model, day: result.model }),
+    commands: result.commands.map((command) =>
+      Command.mapMessage(command, (inner) => Message.GotDayView({ message: inner }))
+    )
+  }
 }
 
 export const view = (model: Model, h: HtmlBuilder<Message>, ui: Ui): Html =>
@@ -90,8 +96,8 @@ export const view = (model: Model, h: HtmlBuilder<Message>, ui: Ui): Html =>
         eventOverlapRaiseDelay: 300,
         canDragEvent: (event) => event.id !== "locked",
         canResizeEvent: (event) => event.id !== "locked",
-        interaction: model.interaction,
-        onInteraction: (message) => Message.GotInteraction({ message })
+        model: model.day,
+        toParentMessage: (message) => Message.GotDayView({ message })
       }),
       ui.Text(h, { size: "sm", children: [model.log] })
     ]

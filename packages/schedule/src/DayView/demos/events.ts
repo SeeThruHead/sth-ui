@@ -10,6 +10,8 @@ export const dayEvents: ReadonlyArray<ScheduleEvent> = [
     end: "2025-01-16 00:00:00",
     color: "grape"
   },
+  { id: "holiday", title: "Office holiday", start: `${day} 00:00:00`, end: `${day} 23:59:59`, color: "green" },
+  { id: "deadline", title: "Release deadline", start: `${day} 00:00:00`, end: `${day} 23:59:59`, color: "red" },
   {
     id: "standup",
     title: "Standup",

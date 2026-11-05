@@ -16,6 +16,7 @@ export type ScheduleEventProps<M> = StylesApiProps<ScheduleEventPart> & {
   readonly onClick?: M
   readonly renderEventBody?: ((event: EventData) => Child) | undefined
   readonly nowrap?: boolean
+  readonly size?: "sm" | "md"
   readonly cascade?: boolean
   readonly static?: boolean
   readonly draggable?: boolean
@@ -79,6 +80,7 @@ const styles = stylex.create({
     display: "block"
   },
   filled: { backgroundColor: { default: accent.filled, ":hover": accent.filledHover }, color: accent.contrast },
+  md: { fontSize: "14px", padding: "4px 6px" },
   nowrap: { whiteSpace: "nowrap", textOverflow: "ellipsis", lineHeight: 1.25 },
   still: { cursor: "default", pointerEvents: "none" },
   cascadeInner: { boxShadow: "0 0 0 1px var(--sth-color-body, white)" }
@@ -140,6 +142,7 @@ export const ScheduleEvent = <M>(h: HtmlBuilder<M>, props: ScheduleEventProps<M>
             styles.inner,
             variant === "filled" && styles.filled,
             props.nowrap === true && styles.nowrap,
+            props.size === "md" && styles.md,
             props.static === true && styles.still,
             props.cascade === true && styles.cascadeInner,
             props.draggable === true && styles.grab,

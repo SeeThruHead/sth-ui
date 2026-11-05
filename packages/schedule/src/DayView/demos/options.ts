@@ -56,6 +56,6 @@ export const view = (_model: Model, h: HtmlBuilder<Message>, ui: Ui): Html =>
         locale: "en",
         recurrenceExpansionLimit: 10
       }),
-      schedule.DayView(h, { date: day, withHeader: false, maxHeight: 200 })
+      schedule.DayView(h, { date: day, withHeader: false, maxHeight: 200, startScrollTime: "23:59:00" })
     ]
   })
