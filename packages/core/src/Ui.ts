@@ -103,6 +103,8 @@ import { Modal, ModalRoot } from "./components/Modal/Modal.ts"
 import { ModalsManager } from "./components/ModalsManager/ModalsManager.ts"
 import { Notifications } from "./components/Notifications/Notifications.ts"
 import type { NotificationsConfig } from "./components/Notifications/Notifications.ts"
+import { Spotlight } from "./components/Spotlight/Spotlight.ts"
+import type { SpotlightConfig } from "./components/Spotlight/Spotlight.ts"
 import type { ModalConfig } from "./components/Modal/Modal.ts"
 import { NavLink } from "./components/NavLink/NavLink.ts"
 import type { NavLinkConfig } from "./components/NavLink/NavLink.ts"
@@ -324,6 +326,7 @@ export type Components = {
   readonly LoadingOverlay?: LoadingOverlayConfig
   readonly Modal?: ModalConfig
   readonly Notifications?: NotificationsConfig
+  readonly Spotlight?: SpotlightConfig
   readonly NavLink?: NavLinkConfig
   readonly Overlay?: OverlayConfig
   readonly Pagination?: PaginationConfig
@@ -480,6 +483,7 @@ export const createUi = (config: UiConfig = {}) => {
     Modal: Modal(components),
     ModalsManager: ModalsManager(components),
     Notifications: Notifications(components),
+    Spotlight: Spotlight(components),
     ModalRoot: ModalRoot(components),
     NavLink: NavLink(components),
     Overlay: Overlay(components),

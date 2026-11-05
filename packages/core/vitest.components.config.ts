@@ -33,6 +33,8 @@ export default defineConfig({
         "**/*.stylex.ts",
         "**/model.ts",
         "src/components/Notifications/queue.ts",
+        "src/hooks/hotkey.ts",
+        "src/components/Spotlight/filter.ts",
         "**/initials.ts",
         "**/Tabs/keyboard.ts",
         "**/Toolbar/navigation.ts",

@@ -49,7 +49,6 @@ export default defineConfig({
         "src/useNetwork/network.ts",
         "src/useWindowScroll/scroll.ts",
         "src/useClipboard/clipboard.ts",
-        "src/useHotkeys/hotkey.ts",
         "src/useLongPress/longPress.ts",
         "src/usePagination/pagination.ts",
         "src/useHeadroom/headroom.ts",
