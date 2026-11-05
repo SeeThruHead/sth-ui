@@ -2,6 +2,8 @@ import { AreaChart } from "./AreaChart/AreaChart.ts"
 import type { AreaChartConfig } from "./AreaChart/AreaChart.ts"
 import { BarChart } from "./BarChart/BarChart.ts"
 import type { BarChartConfig } from "./BarChart/BarChart.ts"
+import { BarsList } from "./BarsList/BarsList.ts"
+import type { BarsListConfig } from "./BarsList/BarsList.ts"
 import { BubbleChart } from "./BubbleChart/BubbleChart.ts"
 import type { BubbleChartConfig } from "./BubbleChart/BubbleChart.ts"
 import { BulletChart } from "./BulletChart/BulletChart.ts"
@@ -51,6 +53,7 @@ export type ChartsComponents = {
   readonly WaffleChart?: WaffleChartConfig
   readonly BulletChart?: BulletChartConfig
   readonly MatrixChart?: MatrixChartConfig
+  readonly BarsList?: BarsListConfig
 }
 
 export type ChartsConfig = { readonly components?: ChartsComponents }
@@ -75,7 +78,8 @@ export const createCharts = (config: ChartsConfig = {}) => {
     Heatmap: Heatmap(components),
     WaffleChart: WaffleChart(components),
     BulletChart: BulletChart(components),
-    MatrixChart: MatrixChart(components)
+    MatrixChart: MatrixChart(components),
+    BarsList: BarsList(components)
   }
 }
 
