@@ -1,11 +1,10 @@
 import * as stylex from "@stylexjs/stylex"
-import { Array as Arr, DateTime, Effect, Function, Option, Schema, Stream } from "effect"
+import { Array as Arr, DateTime } from "effect"
 import type { Html, HtmlBuilder } from "foldkit/html"
-import * as Mount from "foldkit/mount"
-import { stylesApi, sx, withDefaults } from "@sth-ui/core/styles/StylesApi.ts"
+import { stylesApi, withDefaults } from "@sth-ui/core/styles/StylesApi.ts"
 import type { ComponentConfig, StylesApiProps } from "@sth-ui/core/styles/StylesApi.ts"
 import { palette } from "@sth-ui/core/theme/palette.stylex.ts"
-import { colors as tokens, fontSize, radius, space } from "@sth-ui/core/theme/tokens.stylex.ts"
+import { colors as tokens } from "@sth-ui/core/theme/tokens.stylex.ts"
 import {
   boundaries,
   firstMonthColumn,
@@ -18,6 +17,7 @@ import {
   toUtcMidnight
 } from "./calendar.ts"
 import type { HeatmapDate } from "./calendar.ts"
+import { withFloatingLabel } from "../shared/floatingLabel.ts"
 import { heatmapVars } from "./heatmap.stylex.ts"
 
 export type { HeatmapDate } from "./calendar.ts"
@@ -72,65 +72,12 @@ const styles = stylex.create({
     [heatmapVars.level4]: "light-dark(rgba(43, 138, 62, 1), rgba(81, 207, 102, 1))",
     [heatmapVars.empty]: `light-dark(${palette.gray2}, ${palette.dark5})`
   },
-  wrapper: { position: "relative", width: "fit-content" },
   rect: { strokeWidth: "1px" },
   empty: { fill: heatmapVars.empty },
-  label: { cursor: "default", userSelect: "none", fill: tokens.dimmed },
-  tooltip: {
-    position: "absolute",
-    zIndex: 300,
-    display: "none",
-    pointerEvents: "none",
-    whiteSpace: "nowrap",
-    transform: "translate(-50%, -100%)",
-    paddingBlock: `calc(${space.xs} / 2)`,
-    paddingInline: space.xs,
-    fontSize: fontSize.sm,
-    borderRadius: radius.default,
-    backgroundColor: `light-dark(${palette.gray9}, ${palette.gray2})`,
-    color: `light-dark(${palette.white}, ${palette.black})`
-  }
+  label: { cursor: "default", userSelect: "none", fill: tokens.dimmed }
 })
 
 const levels = [heatmapVars.level1, heatmapVars.level2, heatmapVars.level3, heatmapVars.level4].map(String)
-
-const isHtml = (element: Element): element is HTMLElement => element instanceof HTMLElement
-
-const isElement = (target: EventTarget | null): target is Element => target instanceof Element
-
-const follow = (wrapper: HTMLElement) => {
-  const tooltip = Option.getOrThrow(Option.fromNullishOr(wrapper.querySelector<HTMLElement>("[data-heatmap-tooltip]")))
-  const onMove = (event: PointerEvent) => {
-    const label = Option.flatMap(Option.liftPredicate(event.target, isElement), (target) =>
-      Option.fromNullishOr(target.getAttribute("data-label"))
-    )
-    if (Option.isNone(label)) return tooltip.style.setProperty("display", "none")
-    const box = wrapper.getBoundingClientRect()
-    tooltip.replaceChildren(label.value)
-    tooltip.style.setProperty("display", "block")
-    tooltip.style.setProperty("left", `${event.clientX - box.left}px`)
-    tooltip.style.setProperty("top", `${event.clientY - box.top - 10}px`)
-  }
-  const onLeave = () => tooltip.style.setProperty("display", "none")
-  wrapper.addEventListener("pointermove", onMove)
-  wrapper.addEventListener("pointerleave", onLeave)
-
-  return () => {
-    wrapper.removeEventListener("pointermove", onMove)
-    wrapper.removeEventListener("pointerleave", onLeave)
-  }
-}
-
-const HeatmapTooltip = Mount.defineStream("HeatmapTooltip", {
-  messages: [Schema.Never],
-  execute: ({ element }) =>
-    Stream.callback<never>(() =>
-      Effect.acquireRelease(
-        Effect.sync(() => follow(Option.getOrThrow(Option.liftPredicate(element, isHtml)))),
-        (stop) => Effect.sync(stop)
-      ).pipe(Effect.flatMap(() => Effect.never))
-    )
-})
 
 export const Heatmap =
   (config: { readonly Heatmap?: HeatmapConfig }) =>
@@ -277,10 +224,5 @@ export const Heatmap =
       [...rects, ...weekdayNodes, ...monthNodes, ...legend]
     )
 
-    return withTooltip
-      ? h.div(
-          [...sx(h, styles.wrapper), h.OnMount(Mount.mapMessage(HeatmapTooltip(), Function.absurd<M>))],
-          [svg, h.div([...sx(h, styles.tooltip), h.DataAttribute("heatmap-tooltip", "")], [])]
-        )
-      : svg
+    return withTooltip ? withFloatingLabel(h, svg) : svg
   }

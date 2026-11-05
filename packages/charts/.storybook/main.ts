@@ -24,7 +24,19 @@ const config: StorybookConfig = {
         "foldkit/mount",
         "foldkit/schema",
         "foldkit/subscription",
-        "storybook/test"
+        "storybook/test",
+        "@foldkit/ui/checkbox",
+        "@foldkit/ui/combobox",
+        "@foldkit/ui/hoverIntent",
+        "@foldkit/ui/menu",
+        "@foldkit/ui/popover",
+        "@foldkit/ui/radioGroup",
+        "@foldkit/ui/slider",
+        "@foldkit/ui/switch",
+        "@foldkit/ui/tooltip",
+        "effect/Function",
+        "foldkit/dom",
+        "foldkit/file"
       ]
     }
   })

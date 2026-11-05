@@ -53,7 +53,7 @@ export const Hovering: StoryObj = {
     const [labelled] = await svgs(canvasElement, 3)
     const day = present(present(labelled).querySelector<SVGRectElement>("rect[data-date='2024-03-05']"))
     await userEvent.hover(day)
-    const tooltip = present(canvasElement.querySelector<HTMLElement>("[data-heatmap-tooltip]"))
+    const tooltip = present(canvasElement.querySelector<HTMLElement>("[data-floating-label]"))
     await waitFor(() => expect(tooltip.style.display).toBe("block"))
     await expect(tooltip).toHaveTextContent(/^2024-03-05 – .* contributions$/)
     await userEvent.hover(present(labelled))

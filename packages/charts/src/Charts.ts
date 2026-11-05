@@ -24,6 +24,8 @@ import { RadarChart } from "./RadarChart/RadarChart.ts"
 import type { RadarChartConfig } from "./RadarChart/RadarChart.ts"
 import { ScatterChart } from "./ScatterChart/ScatterChart.ts"
 import type { ScatterChartConfig } from "./ScatterChart/ScatterChart.ts"
+import { WaffleChart } from "./WaffleChart/WaffleChart.ts"
+import type { WaffleChartConfig } from "./WaffleChart/WaffleChart.ts"
 import { Sparkline } from "./Sparkline/Sparkline.ts"
 import type { SparklineConfig } from "./Sparkline/Sparkline.ts"
 
@@ -42,6 +44,7 @@ export type ChartsComponents = {
   readonly BubbleChart?: BubbleChartConfig
   readonly GaugeChart?: GaugeChartConfig
   readonly Heatmap?: HeatmapConfig
+  readonly WaffleChart?: WaffleChartConfig
 }
 
 export type ChartsConfig = { readonly components?: ChartsComponents }
@@ -63,7 +66,8 @@ export const createCharts = (config: ChartsConfig = {}) => {
     ScatterChart: ScatterChart(components),
     BubbleChart: BubbleChart(components),
     GaugeChart: GaugeChart(components),
-    Heatmap: Heatmap(components)
+    Heatmap: Heatmap(components),
+    WaffleChart: WaffleChart(components)
   }
 }
 

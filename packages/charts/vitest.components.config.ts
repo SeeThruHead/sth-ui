@@ -39,7 +39,8 @@ export default defineConfig({
         "src/RadialBarChart/radial.ts",
         "src/BubbleChart/bubble.ts",
         "src/GaugeChart/gauge.ts",
-        "src/Heatmap/calendar.ts"
+        "src/Heatmap/calendar.ts",
+        "src/WaffleChart/waffle.ts"
       ],
       reporter: ["text-summary", "text", "json"],
       reportsDirectory: "coverage/components",

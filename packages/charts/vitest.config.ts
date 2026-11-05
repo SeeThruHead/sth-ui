@@ -12,7 +12,8 @@ const suite = await packageSuite({
     "src/RadialBarChart/radial.ts",
     "src/BubbleChart/bubble.ts",
     "src/GaugeChart/gauge.ts",
-    "src/Heatmap/calendar.ts"
+    "src/Heatmap/calendar.ts",
+    "src/WaffleChart/waffle.ts"
   ]
 })
 
