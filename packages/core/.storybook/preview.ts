@@ -1,5 +1,6 @@
 import type { Preview } from "@storybook/html-vite"
 import "./preview.css"
+import "../src/theme/breakpoints.stylex.ts"
 
 const preview: Preview = {
   parameters: {
