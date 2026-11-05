@@ -2,6 +2,8 @@ import { AgendaView } from "./AgendaView/AgendaView.ts"
 import type { AgendaViewConfig } from "./AgendaView/AgendaView.ts"
 import { DayView } from "./DayView/DayView.ts"
 import type { DayViewConfig } from "./DayView/DayView.ts"
+import { MobileMonthView } from "./MobileMonthView/MobileMonthView.ts"
+import type { MobileMonthViewConfig } from "./MobileMonthView/MobileMonthView.ts"
 import { MonthView } from "./MonthView/MonthView.ts"
 import type { MonthViewConfig } from "./MonthView/MonthView.ts"
 import { ScheduleEvent } from "./ScheduleEvent/ScheduleEvent.ts"
@@ -17,6 +19,7 @@ export type ScheduleComponents = {
   readonly WeekView?: WeekViewConfig
   readonly MonthView?: MonthViewConfig
   readonly YearView?: YearViewConfig
+  readonly MobileMonthView?: MobileMonthViewConfig
 }
 
 export type ScheduleConfig = { readonly components?: ScheduleComponents }
@@ -30,6 +33,7 @@ export const createSchedule = (config: ScheduleConfig = {}) => {
     WeekView: WeekView(components),
     MonthView: MonthView(components),
     YearView: YearView(components),
+    MobileMonthView: MobileMonthView(components),
     ScheduleEvent,
     ScheduleHeader
   }
