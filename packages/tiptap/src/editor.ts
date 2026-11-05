@@ -9,6 +9,7 @@ export type LinkAttributes = typeof LinkAttributes.Type
 export const Snapshot = Schema.Struct({
   html: Schema.String,
   link: LinkAttributes,
+  color: Schema.String,
   empty: Schema.Boolean,
   focused: Schema.Boolean,
   active: Schema.Array(Schema.String),
@@ -19,6 +20,7 @@ export type Snapshot = typeof Snapshot.Type
 export const emptySnapshot: Snapshot = {
   html: "",
   link: { href: "", external: false },
+  color: "",
   empty: true,
   focused: false,
   active: [],
@@ -63,9 +65,16 @@ const linkOf = (editor: Editor): LinkAttributes => {
   return { href: typeof href === "string" ? href : "", external: attributes["target"] === "_blank" }
 }
 
+const colorOf = (editor: Editor): string => {
+  const color = editor.getAttributes("textStyle")["color"]
+
+  return typeof color === "string" ? color : ""
+}
+
 export const snapshotOf = (editor: Editor): Snapshot => ({
   html: editor.getHTML(),
   link: linkOf(editor),
+  color: colorOf(editor),
   empty: editor.isEmpty,
   focused: editor.isFocused,
   active: controlNames.filter((name) => isActive(editor, controls[name])),

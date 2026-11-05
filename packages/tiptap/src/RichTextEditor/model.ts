@@ -6,7 +6,9 @@ import { defineMessageUnion } from "foldkit/message"
 import * as Mount from "foldkit/mount"
 import { ContentStyles, editorClass } from "../content.ts"
 import { controlNames } from "../controls.ts"
+import * as ColorPicker from "@sth-ui/core/components/ColorPicker/ColorPicker.ts"
 import * as Popover from "@sth-ui/core/components/Popover/Popover.ts"
+import * as Subscription from "foldkit/subscription"
 import { contentId, editorOf, emptySnapshot, linkCalls, runCalls, runControl, snapshotOf, Snapshot } from "../editor.ts"
 
 export const ControlName = Schema.Literals(controlNames)
@@ -18,7 +20,19 @@ export const LinkEditor = Schema.Struct({
   initialExternal: Schema.Boolean
 })
 
-export const Model = Schema.Struct({ id: Schema.String, content: Schema.String, snapshot: Snapshot, link: LinkEditor })
+export const ColorEditor = Schema.Struct({
+  popover: Popover.Model,
+  mode: Schema.Literals(["palette", "colorPicker"]),
+  picker: ColorPicker.Model
+})
+
+export const Model = Schema.Struct({
+  id: Schema.String,
+  content: Schema.String,
+  snapshot: Snapshot,
+  link: LinkEditor,
+  color: ColorEditor
+})
 export type Model = typeof Model.Type
 
 export const Message = defineMessageUnion({
@@ -28,7 +42,14 @@ export const Message = defineMessageUnion({
   GotLinkPopover: { message: Popover.Message },
   ChangedLinkUrl: { url: Schema.String },
   ToggledLinkExternal: {},
-  SavedLink: {}
+  SavedLink: {},
+  GotColorPopover: { message: Popover.Message },
+  GotColorPicker: { message: ColorPicker.Message },
+  PickedColor: { color: Schema.String },
+  ClearedColor: {},
+  ShowedColorPicker: {},
+  ShowedPalette: {},
+  ClosedColor: {}
 })
 export type Message = typeof Message.Type
 
@@ -39,6 +60,8 @@ export type InitConfig = { readonly id: string; readonly content?: string; reado
 
 export const linkPopoverId = (id: string): string => `${id}-link`
 
+export const colorPopoverId = (id: string): string => `${id}-color`
+
 export const init = (config: InitConfig): Model => ({
   id: config.id,
   content: config.content ?? "",
@@ -48,6 +71,11 @@ export const init = (config: InitConfig): Model => ({
     url: "",
     external: config.initialExternal === true,
     initialExternal: config.initialExternal === true
+  },
+  color: {
+    popover: Popover.init({ id: colorPopoverId(config.id) }),
+    mode: "palette",
+    picker: ColorPicker.init({ id: `${colorPopoverId(config.id)}-picker` })
   }
 })
 
@@ -84,6 +112,19 @@ export const SetLink = Command.define("RichTextEditorSetLink", {
     })
 })
 
+const Call = Schema.Struct({ name: Schema.String, args: Schema.optional(Schema.Array(Schema.Unknown)) })
+
+export const RunCalls = Command.define("RichTextEditorRunCalls", {
+  args: { id: Schema.String, calls: Schema.Array(Call) },
+  messages: [Message.Ran],
+  execute: ({ id, calls }) =>
+    Effect.sync(() => {
+      Option.map(editorOf(id), (editor) => runCalls(editor, calls))
+
+      return Message.Ran()
+    })
+})
+
 export type Result = {
   readonly model: Model
   readonly commands: ReadonlyArray<Command.Command<Message>>
@@ -113,6 +154,52 @@ const linkPopover = (model: Model, result: PopoverResult): Result => ({
   outMessages: []
 })
 
+const colorPopover = (model: Model, result: PopoverResult): Result => ({
+  model: {
+    ...model,
+    color: {
+      ...model.color,
+      popover: result.model,
+      mode: result.outMessage?._tag === "Closed" ? "palette" : model.color.mode
+    }
+  },
+  commands: (result.commands ?? []).map((command) =>
+    Command.mapMessage(command, (message) => Message.GotColorPopover({ message }))
+  ),
+  outMessages: []
+})
+
+const withCommand = (result: Result, command: Command.Command<Message>): Result => ({
+  ...result,
+  commands: [...result.commands, command]
+})
+
+const closeColor = (model: Model): Result => colorPopover(model, Popover.close(model.color.popover))
+
+const runOn = (model: Model, calls: ReadonlyArray<typeof Call.Type>) => RunCalls({ id: model.id, calls })
+
+const showPicker = (model: Model): Result => ({
+  model: {
+    ...model,
+    color: {
+      ...model.color,
+      mode: "colorPicker",
+      picker: ColorPicker.init({
+        id: model.color.picker.id,
+        value: model.snapshot.color === "" ? "#000000" : model.snapshot.color
+      })
+    }
+  },
+  commands: [],
+  outMessages: []
+})
+
+const showPalette = (model: Model): Result => ({
+  model: { ...model, color: { ...model.color, mode: "palette" } },
+  commands: [],
+  outMessages: []
+})
+
 export const update = (model: Model, message: Message): Result =>
   Message.match(message, {
     Changed: ({ snapshot }) => ({
@@ -129,6 +216,22 @@ export const update = (model: Model, message: Message): Result =>
       commands: [],
       outMessages: []
     }),
+    GotColorPopover: ({ message: inner }) => colorPopover(model, Popover.update(model.color.popover, inner)),
+    GotColorPicker: ({ message: inner }) => {
+      const result = ColorPicker.update(model.color.picker, inner, { format: "hex" })
+      const changed = result.outMessages.flatMap((out) => (out._tag === "Changed" ? [out.value] : []))
+
+      return {
+        model: { ...model, color: { ...model.color, picker: result.model } },
+        commands: changed.map((color) => runOn(model, [{ name: "setColor", args: [color] }])),
+        outMessages: []
+      }
+    },
+    PickedColor: ({ color }) => withCommand(closeColor(model), runOn(model, [{ name: "setColor", args: [color] }])),
+    ClearedColor: () => withCommand(closeColor(model), runOn(model, [{ name: "unsetColor" }])),
+    ShowedColorPicker: () => showPicker(model),
+    ShowedPalette: () => showPalette(model),
+    ClosedColor: () => closeColor(model),
     SavedLink: () => {
       const closed = linkPopover(model, Popover.close(model.link.popover))
 
@@ -143,6 +246,11 @@ export const setContent = (model: Model, html: string): Result => ({
   model,
   commands: [SetContent({ id: model.id, html })],
   outMessages: []
+})
+
+export const subscriptions = Subscription.lift(ColorPicker.subscriptions)<Model, Message>({
+  read: (model) => Option.some(model.color.picker),
+  toParentMessage: (message) => Message.GotColorPicker({ message })
 })
 
 export type EditorConfig = { readonly extensions: ReadonlyArray<AnyExtension>; readonly editable?: boolean }

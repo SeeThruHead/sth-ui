@@ -15,7 +15,18 @@ import type { RichTextEditorLabels } from "../labels.ts"
 import { Option } from "effect"
 import { Button } from "@sth-ui/core/components/Button/Button.ts"
 import { TextInput } from "@sth-ui/core/components/Input/InputBase.ts"
+import { ActionIcon } from "@sth-ui/core/components/ActionIcon/ActionIcon.ts"
+import { ColorPicker } from "@sth-ui/core/components/ColorPicker/ColorPicker.ts"
+import type { ColorPickerOptions } from "@sth-ui/core/components/ColorPicker/ColorPicker.ts"
+import { ColorSwatch } from "@sth-ui/core/components/ColorSwatch/ColorSwatch.ts"
+import { Group } from "@sth-ui/core/components/Group/Group.ts"
 import { Popover } from "@sth-ui/core/components/Popover/Popover.ts"
+import { SimpleGrid } from "@sth-ui/core/components/SimpleGrid/SimpleGrid.ts"
+import { CheckIcon } from "@sth-ui/icons/icons/CheckIcon.ts"
+import { EyedropperIcon } from "@sth-ui/icons/icons/EyedropperIcon.ts"
+import { PaletteIcon } from "@sth-ui/icons/icons/PaletteIcon.ts"
+import { ProhibitIcon } from "@sth-ui/icons/icons/ProhibitIcon.ts"
+import { XIcon } from "@sth-ui/icons/icons/XIcon.ts"
 import type { PopoverOptions } from "@sth-ui/core/components/Popover/Popover.ts"
 import { ArrowSquareOutIcon } from "@sth-ui/icons/icons/ArrowSquareOutIcon.ts"
 import type { Icon } from "@sth-ui/icons/Icon.ts"
@@ -57,18 +68,31 @@ export type RichTextEditorLinkControl = {
   readonly popoverProps?: PopoverOptions
 }
 
+export type RichTextEditorColorControl = { readonly _tag: "RichTextEditorColorControl"; readonly color: string }
+
+export type RichTextEditorColorPickerControl = {
+  readonly _tag: "RichTextEditorColorPickerControl"
+  readonly colors: ReadonlyArray<string>
+  readonly popoverProps?: PopoverOptions
+  readonly colorPickerProps?: ColorPickerOptions
+}
+
+export type RichTextEditorItem<M> =
+  | RichTextEditorControlItem<M>
+  | RichTextEditorLinkControl
+  | RichTextEditorColorControl
+  | RichTextEditorColorPickerControl
+
 export type RichTextEditorControlsGroup<M> = {
   readonly _tag: "RichTextEditorControlsGroup"
-  readonly children: ReadonlyArray<RichTextEditorControlItem<M> | RichTextEditorLinkControl>
+  readonly children: ReadonlyArray<RichTextEditorItem<M>>
 }
 
 export type RichTextEditorToolbar<M> = {
   readonly _tag: "RichTextEditorToolbar"
   readonly sticky?: boolean
   readonly stickyOffset?: StyleValue
-  readonly children: ReadonlyArray<
-    RichTextEditorControlsGroup<M> | RichTextEditorControlItem<M> | RichTextEditorLinkControl
-  >
+  readonly children: ReadonlyArray<RichTextEditorControlsGroup<M> | RichTextEditorItem<M>>
 }
 
 export type RichTextEditorContent = { readonly _tag: "RichTextEditorContent" }
@@ -85,8 +109,17 @@ export const richTextEditorCustomControl = <M>(
 ): RichTextEditorControlItem<M> => ({ _tag: "RichTextEditorControl", ...control })
 
 export const richTextEditorControlsGroup = <M>(
-  children: ReadonlyArray<RichTextEditorControlItem<M> | RichTextEditorLinkControl>
+  children: ReadonlyArray<RichTextEditorItem<M>>
 ): RichTextEditorControlsGroup<M> => ({ _tag: "RichTextEditorControlsGroup", children })
+
+export const richTextEditorColorControl = (color: string): RichTextEditorColorControl => ({
+  _tag: "RichTextEditorColorControl",
+  color
+})
+
+export const richTextEditorColorPickerControl = (
+  control: Omit<RichTextEditorColorPickerControl, "_tag">
+): RichTextEditorColorPickerControl => ({ _tag: "RichTextEditorColorPickerControl", ...control })
 
 export const richTextEditorLinkControl = (
   control: Omit<RichTextEditorLinkControl, "_tag"> = {}
@@ -117,7 +150,12 @@ export type RichTextEditorComponents = { readonly RichTextEditor?: RichTextEdito
   typeof Popover
 >[0] &
   Parameters<typeof TextInput>[0] &
-  Parameters<typeof Button>[0]
+  Parameters<typeof Button>[0] &
+  Parameters<typeof ActionIcon>[0] &
+  Parameters<typeof ColorPicker>[0] &
+  Parameters<typeof ColorSwatch>[0] &
+  Parameters<typeof Group>[0] &
+  Parameters<typeof SimpleGrid>[0]
 
 const border = `light-dark(${palette.gray4}, ${palette.dark4})`
 
@@ -232,6 +270,11 @@ type Context<M> = {
     readonly popover: ReturnType<typeof Popover>
     readonly textInput: ReturnType<typeof TextInput>
     readonly button: ReturnType<typeof Button>
+    readonly actionIcon: ReturnType<typeof ActionIcon>
+    readonly colorPicker: ReturnType<typeof ColorPicker>
+    readonly colorSwatch: ReturnType<typeof ColorSwatch>
+    readonly group: ReturnType<typeof Group>
+    readonly simpleGrid: ReturnType<typeof SimpleGrid>
   }
   readonly props: RichTextEditorProps<M>
   readonly getStyles: GetStyles<M, RichTextEditorPart>
@@ -397,12 +440,112 @@ const linkNode = <M>(context: Context<M>, control: RichTextEditorLinkControl, po
   })
 }
 
-const groupItemNode = <M>(
+const swatch = <M>(context: Context<M>, color: string): Child =>
+  context.parts.colorSwatch(context.h, { color, size: 14 })
+
+const colorNode = <M>(context: Context<M>, control: RichTextEditorColorControl, position: Position): Html =>
+  buttonNode(
+    context,
+    {
+      label: context.labels.colorControlLabel(control.color),
+      content: [swatch(context, control.color)],
+      active: context.props.model.snapshot.color === control.color,
+      disabled: false,
+      interactive: true,
+      onClick: context.props.toParentMessage(Message.PickedColor({ color: control.color }))
+    },
+    position,
+    []
+  )
+
+const colorAction = <M>(context: Context<M>, label: string, icon: Icon, message: Message): Html =>
+  context.parts.actionIcon(context.h, {
+    variant: "default",
+    label,
+    attributes: { root: { title: label } },
+    onClick: context.props.toParentMessage(message),
+    children: [icon(context.h, { size: 16 })]
+  })
+
+const colorPickerNode = <M>(
   context: Context<M>,
-  item: RichTextEditorControlItem<M> | RichTextEditorLinkControl,
+  control: RichTextEditorColorPickerControl,
   position: Position
-): Html =>
-  item._tag === "RichTextEditorLinkControl" ? linkNode(context, item, position) : controlNode(context, item, position)
+): Html => {
+  const { h, props, getStyles, labels, parts } = context
+  const send = props.toParentMessage
+  const color = props.model.color
+  const showsPalette = color.mode === "palette"
+  const current = props.model.snapshot.color === "" ? colors.text : props.model.snapshot.color
+
+  return parts.popover(h, {
+    withinPortal: true,
+    ...control.popoverProps,
+    model: color.popover,
+    toParentMessage: (message) => send(Message.GotColorPopover({ message })),
+    target: (bind) =>
+      buttonNode(
+        context,
+        {
+          label: labels.colorPickerControlLabel,
+          content: [swatch(context, current)],
+          active: false,
+          disabled: false,
+          interactive: true,
+          onClick: undefined
+        },
+        position,
+        bind
+      ),
+    children: [
+      h.div(getStyles("linkEditorDropdown", styles.linkEditorDropdown), [
+        showsPalette
+          ? parts.simpleGrid(h, {
+              cols: 7,
+              spacing: 2,
+              children: control.colors.map((value) =>
+                parts.colorSwatch(h, {
+                  component: "button",
+                  color: value,
+                  size: 26,
+                  radius: "xs",
+                  ariaLabel: labels.colorPickerColorLabel(value),
+                  attributes: { root: { title: labels.colorPickerColorLabel(value) } },
+                  onClick: send(Message.PickedColor({ color: value }))
+                })
+              )
+            })
+          : parts.colorPicker(h, {
+              ...control.colorPickerProps,
+              model: color.picker,
+              value: current,
+              toParentMessage: (message) => send(Message.GotColorPicker({ message }))
+            }),
+        parts.group(h, {
+          justify: "flex-end",
+          gap: "xs",
+          mt: "sm",
+          children: [
+            ...(showsPalette ? [colorAction(context, labels.colorPickerCancel, XIcon, Message.ClosedColor())] : []),
+            colorAction(context, labels.colorPickerClear, ProhibitIcon, Message.ClearedColor()),
+            showsPalette
+              ? colorAction(context, labels.colorPickerColorPicker, EyedropperIcon, Message.ShowedColorPicker())
+              : colorAction(context, labels.colorPickerPalette, PaletteIcon, Message.ShowedPalette()),
+            ...(showsPalette ? [] : [colorAction(context, labels.colorPickerSave, CheckIcon, Message.ClosedColor())])
+          ]
+        })
+      ])
+    ]
+  })
+}
+
+const groupItemNode = <M>(context: Context<M>, item: RichTextEditorItem<M>, position: Position): Html => {
+  if (item._tag === "RichTextEditorLinkControl") return linkNode(context, item, position)
+  if (item._tag === "RichTextEditorColorControl") return colorNode(context, item, position)
+  if (item._tag === "RichTextEditorColorPickerControl") return colorPickerNode(context, item, position)
+
+  return controlNode(context, item, position)
+}
 
 const groupNode = <M>(context: Context<M>, group: RichTextEditorControlsGroup<M>): Html =>
   context.h.div(
@@ -450,7 +593,16 @@ const hasStickyToolbar = <M>(slot: RichTextEditorSlot<M>): boolean =>
   slot._tag === "RichTextEditorToolbar" && slot.sticky === true
 
 export const RichTextEditor = (config: RichTextEditorComponents) => {
-  const parts = { popover: Popover(config), textInput: TextInput(config), button: Button(config) }
+  const parts = {
+    popover: Popover(config),
+    textInput: TextInput(config),
+    button: Button(config),
+    actionIcon: ActionIcon(config),
+    colorPicker: ColorPicker(config),
+    colorSwatch: ColorSwatch(config),
+    group: Group(config),
+    simpleGrid: SimpleGrid(config)
+  }
 
   return <M>(h: HtmlBuilder<M>, input: RichTextEditorProps<M>): Html => {
     const props = withDefaults(config.RichTextEditor, input)

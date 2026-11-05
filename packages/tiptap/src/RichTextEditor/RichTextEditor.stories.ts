@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, userEvent, waitFor, within } from "storybook/test"
+import { present } from "@sth-ui/core/stories/dom.ts"
 import { demoApp } from "@sth-ui/core/stories/harness.ts"
+import * as ColorsDemo from "./demos/colors.ts"
 import * as ContentDemo from "./demos/content.ts"
 import * as UsageDemo from "./demos/usage.ts"
 import * as VariantsDemo from "./demos/variants.ts"
@@ -122,5 +124,60 @@ export const Linking: StoryObj = {
     await userEvent.clear(last)
     await userEvent.click(page.getByRole("button", { name: "Save" }))
     await waitFor(() => expect(within(editor).getByText("Headings (h1-h6)").closest("a")).toBeNull(), { timeout: 3000 })
+  }
+}
+
+export const Colors: StoryObj = {
+  render: demoApp(ColorsDemo),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const page = within(document.body)
+    const editor = await canvas.findByRole("textbox")
+    const text = () => within(editor).getByText("Apply some colors to this text")
+    await userEvent.click(text())
+    await userEvent.keyboard("{Control>}a{/Control}")
+    await userEvent.click(canvas.getByRole("button", { name: "Text color" }))
+    await userEvent.click(await page.findByRole("button", { name: "Color picker" }))
+    await waitFor(async () => expect((await page.findAllByRole("slider"))[0]).toBeVisible())
+    await userEvent.keyboard("{Escape}")
+    await waitFor(() => expect(page.queryAllByRole("slider")).toHaveLength(0), { timeout: 3000 })
+    await userEvent.click(text())
+    await userEvent.keyboard("{Control>}a{/Control}")
+    const red = canvas.getByRole("button", { name: "Set text color #F03E3E" })
+    await userEvent.click(red)
+    await waitFor(() => expect(red).toHaveAttribute("data-active"), { timeout: 3000 })
+    await expect(text().closest(`span[style*="color"]`)).toHaveStyle({ color: "rgb(240, 62, 62)" })
+    const picker = canvas.getByRole("button", { name: "Text color" })
+    await userEvent.click(picker)
+    await userEvent.click(await page.findByRole("button", { name: "Set text color #228be6" }))
+    await waitFor(() => expect(text().closest(`span[style*="color"]`)).toHaveStyle({ color: "rgb(34, 139, 230)" }), {
+      timeout: 3000
+    })
+    await waitFor(() => expect(page.queryByRole("button", { name: "Cancel" })).toBeNull(), { timeout: 3000 })
+    await userEvent.click(picker)
+    await userEvent.click(await page.findByRole("button", { name: "Color picker" }))
+    const [saturation, hue] = await page.findAllByRole("slider")
+    await waitFor(() => expect(saturation).toBeVisible())
+    await userEvent.click(present(hue))
+    await waitFor(
+      () => expect(text().closest(`span[style*="color"]`)).not.toHaveStyle({ color: "rgb(34, 139, 230)" }),
+      {
+        timeout: 3000
+      }
+    )
+    await userEvent.click(page.getByRole("button", { name: "Color palette" }))
+    await waitFor(async () => expect(await page.findByRole("button", { name: "Cancel" })).toBeVisible())
+    await userEvent.click(page.getByRole("button", { name: "Color picker" }))
+    await userEvent.click(await page.findByRole("button", { name: "Save" }))
+    await waitFor(() => expect(page.queryAllByRole("slider")).toHaveLength(0), { timeout: 3000 })
+    await userEvent.click(picker)
+    await userEvent.click(await page.findByRole("button", { name: "Clear color" }))
+    await waitFor(() => expect(text().closest(`span[style*="color"]`)).toBeNull(), { timeout: 3000 })
+    await userEvent.click(picker)
+    await userEvent.click(await page.findByRole("button", { name: "Cancel" }))
+    await waitFor(() => expect(page.queryByRole("button", { name: "Cancel" })).toBeNull(), { timeout: 3000 })
+    await userEvent.click(red)
+    await userEvent.click(canvas.getByRole("button", { name: "Unset color" }))
+    await waitFor(() => expect(text().closest(`span[style*="color"]`)).toBeNull(), { timeout: 3000 })
   }
 }

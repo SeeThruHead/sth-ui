@@ -56,6 +56,20 @@ initialExternal })` sets whether a new link opens in a new tab. The Link extensi
   caption="Link the selection, switch it to the same tab, then remove it"
 />
 
+## Text color
+
+With Tiptap's `TextStyle` and `Color` extensions, `richTextEditorColorControl(color)` sets one color and shows as active
+while the selection has it, and `richTextEditorControl("UnsetColor")` removes the color.
+`richTextEditorColorPickerControl({ colors, popoverProps, colorPickerProps })` opens a palette of `colors`, with
+buttons to cancel, clear the color or switch to a [ColorPicker](/inputs/color-picker); colors chosen in the picker apply
+as you drag. The picker drags through subscriptions, so lift `RichTextEditor.subscriptions` into your app's.
+
+<Example
+  height={300}
+  story="tiptap-richtexteditor--colors"
+  caption="A palette, a color picker, preset colors and unset"
+/>
+
 ## Subtle variant, labels and custom controls
 
 `variant="subtle"` draws controls without borders. `labels` replaces any control's label (all of Mantine's label keys
@@ -78,7 +92,7 @@ inline mark its own class, so the HTML it reports stays clean.
 
 ## Not built yet
 
-The color picker and color controls, source code mode, image upload, table
+Source code mode, image upload, table
 insert, details and invisible characters controls are still to come; the Typography and code highlight style switches
 wait on the Typography decision.
 

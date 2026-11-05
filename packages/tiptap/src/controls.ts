@@ -43,7 +43,7 @@ type TextLabel = {
   readonly [Key in keyof RichTextEditorLabels]: RichTextEditorLabels[Key] extends string ? Key : never
 }[keyof RichTextEditorLabels]
 
-export type Call = { readonly name: string; readonly args?: ReadonlyArray<unknown> }
+export type Call = { readonly name: string; readonly args?: ReadonlyArray<unknown> | undefined }
 
 export type ControlSpec = {
   readonly label: TextLabel
