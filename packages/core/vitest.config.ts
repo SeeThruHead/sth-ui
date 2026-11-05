@@ -25,6 +25,7 @@ const suite = await packageSuite({
     "src/components/Scroller/model.ts",
     "src/components/AngleSlider/model.ts",
     "src/components/NumberFormatter/format.ts",
+    "src/components/TableOfContents/model.ts",
     "src/components/Avatar/initials.ts",
     "src/components/Tabs/keyboard.ts",
     "tools/color.ts",
