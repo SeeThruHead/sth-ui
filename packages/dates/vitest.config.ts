@@ -20,7 +20,8 @@ const suite = await packageSuite({
     "src/TimePicker/model.ts",
     "src/time/datetime.ts",
     "src/InlineDateTimePicker/model.ts",
-    "src/DateTimePicker/model.ts"
+    "src/DateTimePicker/model.ts",
+    "src/time/grid.ts"
   ]
 })
 

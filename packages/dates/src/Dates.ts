@@ -39,6 +39,8 @@ import { InlineDateTimePicker } from "./InlineDateTimePicker/InlineDateTimePicke
 import type { InlineDateTimePickerConfig } from "./InlineDateTimePicker/InlineDateTimePicker.ts"
 import { DateTimePicker } from "./DateTimePicker/DateTimePicker.ts"
 import type { DateTimePickerConfig } from "./DateTimePicker/DateTimePicker.ts"
+import { TimeGrid } from "./TimeGrid/TimeGrid.ts"
+import type { TimeGridConfig } from "./TimeGrid/TimeGrid.ts"
 
 export type DatesComponents = {
   readonly Day?: DayConfig
@@ -61,6 +63,7 @@ export type DatesComponents = {
   readonly TimePicker?: TimePickerConfig
   readonly InlineDateTimePicker?: InlineDateTimePickerConfig
   readonly DateTimePicker?: DateTimePickerConfig
+  readonly TimeGrid?: TimeGridConfig
 }
 
 export type DatesConfig = { readonly components?: DatesComponents }
@@ -89,7 +92,8 @@ export const createDates = (config: DatesConfig = {}) => {
     TimeValue: TimeValue(components),
     TimePicker: TimePicker(components),
     InlineDateTimePicker: InlineDateTimePicker(components),
-    DateTimePicker: DateTimePicker(components)
+    DateTimePicker: DateTimePicker(components),
+    TimeGrid: TimeGrid(components)
   }
 }
 

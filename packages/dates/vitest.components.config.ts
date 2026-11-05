@@ -47,7 +47,8 @@ export default defineConfig({
         "src/TimePicker/model.ts",
         "src/time/datetime.ts",
         "src/InlineDateTimePicker/model.ts",
-        "src/DateTimePicker/model.ts"
+        "src/DateTimePicker/model.ts",
+        "src/time/grid.ts"
       ],
       reporter: ["text-summary", "text", "json"],
       reportsDirectory: "coverage/components",
