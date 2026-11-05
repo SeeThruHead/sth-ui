@@ -53,7 +53,11 @@ export const Choosing: StoryObj = {
     await waitFor(() => expect(input).toHaveValue("Vue"))
     await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull())
     await userEvent.click(input)
-    await openList()
+    const reopened = await openList()
+    const highlighted = () => reopened.querySelector("[data-combobox-selected]")?.textContent
+    await waitFor(() => expect(highlighted()).toBe("Vue"))
+    await userEvent.keyboard("{ArrowDown}")
+    await waitFor(() => expect(highlighted()).not.toBe("Vue"))
     await userEvent.click(input)
     await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull())
   }

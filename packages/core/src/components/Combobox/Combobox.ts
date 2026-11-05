@@ -311,6 +311,14 @@ export const checkIconPath = checkPath
 
 export const emptyItem = empty
 
+const atChosen = (isOpen: boolean, chosen: Option.Option<number>, fallback: Message): Message =>
+  isOpen
+    ? fallback
+    : Option.match(chosen, {
+        onNone: () => fallback,
+        onSome: (index) => Message.Opened({ maybeActiveItemIndex: Option.some(index) })
+      })
+
 export const comboboxWith = (
   own: ComboboxConfig | undefined,
   config: { readonly InputWrapper?: InputWrapperConfig }
@@ -333,8 +341,19 @@ export const comboboxWith = (
     const withButton = withChevron || props.clearMessage !== undefined
     const searchable = props.searchable !== false
     const interactive = props.disabled !== true && props.readOnly !== true
+    const list = listInputs(h, props, getStyles, {
+      query,
+      showAll: !freeText && query === resting,
+      isChosen: (value) => value === chosen,
+      pointer: props.model.activationTrigger === "Pointer"
+    })
+    const chosenIndex = Arr.findFirstIndex(list.items, (value) => value === chosen)
     const toggle = props.toParentMessage(
-      Message.PressedToggleButton({ restingInputValue: resting, isClearable: false })
+      atChosen(
+        props.model.isOpen,
+        chosenIndex,
+        Message.PressedToggleButton({ restingInputValue: resting, isClearable: false })
+      )
     )
     const button = (clear: M | undefined) =>
       clear === undefined
@@ -366,14 +385,12 @@ export const comboboxWith = (
           slotId: props.model.id,
           model: props.model,
           view: bundle.view,
-          toParentMessage: props.toParentMessage,
+          toParentMessage: (message: Message) =>
+            props.toParentMessage(
+              message._tag === "Opened" ? atChosen(props.model.isOpen, chosenIndex, message) : message
+            ),
           viewInputs: {
-            ...listInputs(h, props, getStyles, {
-              query,
-              showAll: !freeText && query === resting,
-              isChosen: (value) => value === chosen,
-              pointer: props.model.activationTrigger === "Pointer"
-            }),
+            ...list,
             maybeSelectedValue: Option.map(selected, (item) => item.value),
             restingInputValue: resting,
             ...(props.placeholder === undefined ? {} : { inputPlaceholder: props.placeholder }),

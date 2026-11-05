@@ -23,3 +23,7 @@ From Select (su-u8cl): clear button and chevron shown together (clearSectionMode
 **2026-11-05T11:48:07Z**
 
 Done: pointer-activated options are tinted gray and only keyboard-active ones blue with data-combobox-selected (Combobox, Select, MultiSelect via listInputs pointer flag); hiddenDropdown. Still open: chosen option active on open (needs the item order in update, e.g. an updateWith(model, message, {items, value}) for Select/MultiSelect), header/footer and Combobox.Search inside the dropdown (@foldkit/ui combobox has no slot for children around the items; ComboboxPopover covers search), ScrollArea list, viewport-fitted height, controlled opened, virtualization.
+
+**2026-11-05T21:44:12Z**
+
+Done: the chosen option is active when the list opens by focus, click or arrow key (the chevron button still opens with none, since foldkit's toggle also focuses the input). Still open: header/footer and Combobox.Search inside the dropdown (no slot in @foldkit/ui combobox), ScrollArea list, viewport-fitted height, virtualization.

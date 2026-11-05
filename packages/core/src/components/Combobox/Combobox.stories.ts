@@ -49,12 +49,16 @@ export const Choosing: StoryObj = {
     const reopened = await screen.findByRole("listbox")
     const checked = within(reopened).getByRole("option", { name: "🍌 Bananas" })
     await expect(checked).toHaveAttribute("aria-selected", "true")
-    await expect(css(present(checked.querySelector("svg"))).opacity).toBe("0.4")
+    await waitFor(() => expect(input).toHaveAttribute("aria-activedescendant", "grocery-item-1"))
+    await expect(css(present(checked.querySelector("svg"))).opacity).toBe("1")
     await expect(within(reopened).getByRole("option", { name: "🍎 Apples" }).querySelector("svg")).toBeNull()
+    await userEvent.keyboard("{ArrowUp}")
     await waitFor(() => expect(input).toHaveAttribute("aria-activedescendant", "grocery-item-0"))
+    await expect(css(present(checked.querySelector("svg"))).opacity).toBe("0.4")
     await userEvent.keyboard("{ArrowDown}")
     await waitFor(() => expect(input).toHaveAttribute("aria-activedescendant", "grocery-item-1"))
     await userEvent.keyboard("{ArrowDown}")
+    await waitFor(() => expect(input).toHaveAttribute("aria-activedescendant", "grocery-item-2"))
     await waitFor(() =>
       expect(css(present(screen.getByRole("option", { name: "🥦 Broccoli" }).firstElementChild)).backgroundColor).toBe(
         "rgb(34, 139, 230)"

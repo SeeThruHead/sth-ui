@@ -58,9 +58,9 @@ The input is a `role="combobox"` named by its `label` (or `ariaLabel`), controll
 - Mantine's Combobox is a set of parts (`Combobox.Target`, `Combobox.Dropdown`, `Combobox.Option`) driven by a
   `useCombobox` store, for building your own select. Here it is one component with the store in your model; the
   options are rendered from `data`.
-- Opening the list makes the first option active rather than the chosen one. As in Mantine, the option the keys
-  reach is blue (`data-combobox-selected`) and an option under the pointer is only tinted gray, though Enter still
-  picks the option under the pointer.
+- As in Mantine, opening the list (by focus, click or arrow key) makes the chosen option active, the option the keys
+  reach is blue (`data-combobox-selected`), and an option under the pointer is only tinted gray, though Enter still
+  picks the option under the pointer. Opening with the chevron button starts with no active option.
 - `hiddenDropdown` hides the list while keeping the field's keyboard handling.
 - `Combobox.Search`, header and footer, the ScrollArea list, viewport-fitted height and virtualization are not
   ported yet.
