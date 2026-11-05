@@ -41,7 +41,7 @@ type Configs = CalendarComponents & {
   readonly Popover?: PopoverConfig
 }
 
-const pickerOnly = [
+export const pickerOnly = [
   "presets",
   "numberOfColumns",
   "columnsToScroll",
