@@ -71,7 +71,10 @@ const none = (model: Model): Result => ({ model, commands: [], outMessages: [] }
 
 const measured = (model: Model, layout: typeof Layout.Type, context: CarouselContext): Result => {
   const engine = engineOf(layout, context)
-  const index = normalizeIndex(engine, Option.isNone(model.layout) ? (context.initialSlide ?? 0) : model.index)
+  const index = normalizeIndex(
+    engine,
+    Option.isNone(model.layout) ? (context.initialSlide ?? model.index) : model.index
+  )
 
   return none({
     ...model,

@@ -38,6 +38,7 @@ export default defineConfig({
         "src/components/Dropzone/validate.ts",
         "src/components/Dropzone/mimeTypes.ts",
         "src/components/Carousel/engine.ts",
+        "src/components/Lightbox/zoom.ts",
         "**/initials.ts",
         "**/Tabs/keyboard.ts",
         "**/Toolbar/navigation.ts",

@@ -73,7 +73,7 @@ const createLock = (): void => {
   document.head.append(lock)
 }
 
-const syncPageLock = (): void => {
+export const syncPageLock = (): void => {
   if (!pageWantsLock()) return Option.match(heldLock(), { onNone: () => undefined, onSome: (lock) => lock.remove() })
   if (Option.isNone(heldLock())) createLock()
 }

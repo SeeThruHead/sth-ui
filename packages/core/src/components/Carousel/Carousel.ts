@@ -53,6 +53,9 @@ export type CarouselProps<M> = CarouselOptions &
     readonly previousControlIcon?: Child
     readonly nextControlLabel?: string
     readonly previousControlLabel?: string
+    readonly statusLabel?: (index: number, count: number) => string
+    readonly slideLabel?: (index: number, count: number) => string
+    readonly ariaLabel?: string
   }
 
 export type CarouselConfig = ComponentConfig<CarouselOptions, CarouselPart>
@@ -132,6 +135,10 @@ const varsFor = (group: "size" | "gap", value: Responsive<StyleValue>, resolve: 
     carouselVars[`${group}_${point}`],
     resolve(chosen)
   ])
+
+const defaultSlideLabel = (index: number, count: number) => `${index} of ${count}`
+
+const defaultStatus = (index: number, count: number) => `Slide ${index} of ${count}`
 
 const rotations = {
   horizontal: { previous: 90, next: -90 },
@@ -252,13 +259,14 @@ export const Carousel =
         h.Id(model.id),
         h.Role("region"),
         h.AriaRoleDescription("carousel"),
+        ...(props.ariaLabel === undefined ? [] : [h.AriaLabel(props.ariaLabel)]),
         h.DataAttribute("orientation", vertical ? "vertical" : "horizontal"),
         ...(includeGap ? [h.DataAttribute("include-gap-in-size", "")] : [])
       ],
       [
         h.div(
           [...sx(h, shared.visuallyHidden), h.Role("status"), h.AriaLive("polite"), h.AriaAtomic(true)],
-          [count > 0 ? `Slide ${model.index + 1} of ${count}` : ""]
+          [count > 0 ? (props.statusLabel ?? defaultStatus)(model.index + 1, count) : ""]
         ),
         ...((props.withControls ?? true)
           ? [
@@ -317,7 +325,7 @@ export const Carousel =
                     ),
                     h.Role("group"),
                     h.AriaRoleDescription("slide"),
-                    h.AriaLabel(`${index + 1} of ${props.slides.length}`),
+                    h.AriaLabel((props.slideLabel ?? defaultSlideLabel)(index + 1, props.slides.length)),
                     h.DataAttribute("orientation", vertical ? "vertical" : "horizontal")
                   ],
                   children

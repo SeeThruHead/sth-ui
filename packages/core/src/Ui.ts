@@ -106,6 +106,8 @@ import type { NotificationsConfig } from "./components/Notifications/Notificatio
 import { Spotlight } from "./components/Spotlight/Spotlight.ts"
 import { Carousel } from "./components/Carousel/Carousel.ts"
 import type { CarouselConfig } from "./components/Carousel/Carousel.ts"
+import { Lightbox } from "./components/Lightbox/Lightbox.ts"
+import type { LightboxConfig } from "./components/Lightbox/Lightbox.ts"
 import {
   Dropzone,
   DropzoneAccept,
@@ -339,6 +341,7 @@ export type Components = {
   readonly Spotlight?: SpotlightConfig
   readonly Dropzone?: DropzoneConfig
   readonly Carousel?: CarouselConfig
+  readonly Lightbox?: LightboxConfig
   readonly DropzoneFullScreen?: DropzoneFullScreenConfig
   readonly NavLink?: NavLinkConfig
   readonly Overlay?: OverlayConfig
@@ -499,6 +502,7 @@ export const createUi = (config: UiConfig = {}) => {
     Spotlight: Spotlight(components),
     Dropzone: Dropzone(components),
     Carousel: Carousel(components),
+    Lightbox: Lightbox(components),
     DropzoneFullScreen: DropzoneFullScreen(components),
     DropzoneAccept,
     DropzoneReject,
