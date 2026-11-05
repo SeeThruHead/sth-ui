@@ -71,6 +71,20 @@ value.
 
 <Example height={120} story="inputs-slider--inverted" caption="inverted at 80" />
 
+## Scale, start point, marks only, domain and change end
+
+`scale` changes the value the label and `aria-valuetext` show (here bytes as powers of two), and `startPointValue` fills
+the bar from that point instead of the minimum. Route messages through `Slider.updateWith(model, message, context)`
+instead of `update` for the rest: the context's `domain` limits the values that can be chosen inside the track's
+`min` and `max`, `precision` rounds them, and `restrictToMarks` with `marks` snaps to the nearest mark when dragging
+and to the next one with the keys. Besides `ChangedValue`, it reports `ChangeEnded` when a drag or a key press ends.
+
+<Example
+  height={460}
+  story="inputs-slider--extras"
+  caption="Scaled, start point, marks only, domain 20 to 80, vertical and inverted"
+/>
+
 ## Accessibility
 
 The thumb has `role="slider"` with `aria-valuemin`, `aria-valuemax`, `aria-valuenow` and `aria-orientation`; name it
@@ -80,6 +94,7 @@ step, Page Up and Page Down move further, and Home and End jump to the minimum a
 ## Differences from Mantine
 
 - State lives in your model, and dragging needs the slider's subscription lifted into yours.
-- `domain`, `scale`, `precision`, `restrictToMarks`, `startPointValue`, `onChangeEnd` and
-  `labelTransitionProps` are not ported yet (see [RangeSlider](/inputs/range-slider) for two thumbs).
+- `labelTransitionProps` is not ported yet (see [RangeSlider](/inputs/range-slider) for two thumbs).
+- `domain`, `precision`, `restrictToMarks` and `onChangeEnd` live in `Slider.updateWith`'s context and out messages,
+  since the value is yours.
 - The track's rounded background is a real element (part `rail`) instead of `::before`.

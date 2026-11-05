@@ -1,7 +1,7 @@
 import * as stylex from "@stylexjs/stylex"
 import * as FoldkitSlider from "@foldkit/ui/slider"
-import { Predicate } from "effect"
-import type { Html, HtmlBuilder } from "foldkit/html"
+import { Option, Predicate } from "effect"
+import type { ChildAttribute, Html, HtmlBuilder } from "foldkit/html"
 import type { Child } from "../../content.ts"
 import { radiusValue } from "../../styles/styleProps.ts"
 import type { StyleValue } from "../../styles/styleProps.ts"
@@ -14,6 +14,9 @@ import { rem } from "../../theme/units.ts"
 import { sliderVars } from "./Slider.stylex.ts"
 
 export const { Message, OutMessage, update, subscriptions } = FoldkitSlider
+
+export { restrictedValue, SliderOutMessage, updateWith } from "./model.ts"
+export type { SliderContext, SliderResult } from "./model.ts"
 
 export const Model = FoldkitSlider.Model
 
@@ -48,6 +51,7 @@ export type SliderOptions = {
   readonly thumbSize?: number
   readonly orientation?: "horizontal" | "vertical"
   readonly inverted?: boolean
+  readonly startPointValue?: number
 }
 
 export type SliderProps<M> = SliderOptions &
@@ -59,6 +63,7 @@ export type SliderProps<M> = SliderOptions &
     readonly marks?: ReadonlyArray<SliderMark>
     readonly thumbLabel?: string
     readonly thumbValueText?: (value: number) => string
+    readonly scale?: (value: number) => number
     readonly thumbChildren?: Child
     readonly disabled?: boolean
     readonly name?: string
@@ -226,6 +231,20 @@ const invertedBar = (vertical: boolean, at: string): Readonly<Record<string, str
 
 const percent = (value: number, min: number, max: number) => `${((value - min) / (max - min)) * 100}%`
 
+const rangeBar = (vertical: boolean, from: string, to: string): Readonly<Record<string, string>> =>
+  vertical
+    ? { position: "absolute", left: "0", right: "0", bottom: from, top: `calc(100% - ${to})`, pointerEvents: "none" }
+    : { position: "absolute", top: "0", bottom: "0", left: from, right: `calc(100% - ${to})`, pointerEvents: "none" }
+
+const isFilled = (value: number, mark: number, inverted: boolean, start: number | undefined): boolean => {
+  if (start !== undefined) return mark >= Math.min(start, value) && mark <= Math.max(start, value)
+
+  return inverted ? mark >= value : mark <= value
+}
+
+const scaledText = (format: (value: number) => string, scale: (value: number) => number) => (value: number) =>
+  format(scale(value))
+
 const sizeStyle = (size: SliderOptions["size"]) => (Predicate.isNumber(size) ? null : sizes[size ?? "md"])
 
 export const Slider =
@@ -238,9 +257,27 @@ export const Slider =
     const inverted = props.inverted === true
     const { min, max } = props.model
     const label = props.label === undefined ? (value: number): Child => String(value) : props.label
+    const scale = props.scale ?? ((value: number) => value)
+    const start = inverted ? undefined : props.startPointValue
+    const barAttributes = (filledTrack: ReadonlyArray<ChildAttribute>) => {
+      if (inverted) return [h.Style(invertedBar(vertical, percent(props.value, min, max)))]
+
+      return Option.match(Option.fromNullishOr(start), {
+        onNone: () => filledTrack,
+        onSome: (from) => [
+          h.Style(
+            rangeBar(
+              vertical,
+              percent(Math.min(from, props.value), min, max),
+              percent(Math.max(from, props.value), min, max)
+            )
+          )
+        ]
+      })
+    }
     const marks = props.marks ?? []
     const markView = (mark: SliderMark): Html => {
-      const filled = inverted ? mark.value >= props.value : mark.value <= props.value
+      const filled = isFilled(props.value, mark.value, inverted, start)
 
       return h.div(
         [
@@ -283,7 +320,7 @@ export const Slider =
         thumbAlignment: "Center",
         isDisabled: disabled,
         ...(props.thumbLabel === undefined ? {} : { ariaLabel: props.thumbLabel }),
-        ...(props.thumbValueText === undefined ? {} : { formatValue: props.thumbValueText }),
+        ...(props.thumbValueText === undefined ? {} : { formatValue: scaledText(props.thumbValueText, scale) }),
         ...(props.name === undefined ? {} : { name: props.name }),
         toView: (attributes) =>
           h.div(
@@ -320,9 +357,7 @@ export const Slider =
                   h.div(getStyles("rail", styles.rail, vertical && styles.railVertical), []),
                   h.div(
                     [
-                      ...(inverted
-                        ? [h.Style(invertedBar(vertical, percent(props.value, min, max)))]
-                        : attributes.filledTrack),
+                      ...barAttributes(attributes.filledTrack),
                       ...getStyles("bar", styles.bar, vertical && styles.barVertical, disabled && styles.barDisabled),
                       ...(inverted ? [h.DataAttribute("inverted", "")] : []),
                       ...(disabled ? [h.DataAttribute("disabled", "")] : [])
@@ -357,7 +392,7 @@ export const Slider =
                                 ),
                                 h.AriaHidden(true)
                               ],
-                              [label(props.value)]
+                              [label(scale(props.value))]
                             )
                           ])
                     ]

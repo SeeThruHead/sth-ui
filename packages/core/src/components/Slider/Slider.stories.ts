@@ -12,6 +12,7 @@ import * as ThumbChildrenDemo from "./demos/thumb-children.ts"
 import * as ThumbSizeDemo from "./demos/thumb-size.ts"
 import * as UsageDemo from "./demos/usage.ts"
 import * as VerticalDemo from "./demos/vertical.ts"
+import * as ExtrasDemo from "./demos/extras.ts"
 
 const meta: Meta = { title: "Inputs/Slider" }
 
@@ -275,5 +276,47 @@ export const Options: StoryObj = {
     const invertedBar = present(trackOf(present(unnamed)).children[1])
     await expect(invertedBar).toHaveAttribute("data-inverted")
     await expect(box(invertedBar).top).toBeLessThan(box(trackOf(present(unnamed))).top)
+  }
+}
+
+export const Extras: StoryObj = {
+  render: demoApp(ExtrasDemo),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const scaled = await canvas.findByRole("slider", { name: "Scaled" })
+    await expect(scaled).toHaveAttribute("aria-valuetext", "1.0 KB")
+    await expect(canvas.getByText("1.0 KB")).toBeVisible()
+    const start = canvas.getByRole("slider", { name: "Start point" })
+    const track = present(start.closest("[data-orientation]")?.querySelector<HTMLElement>("[style*='calc']"))
+    await expect(track.style.left).toBe("50%")
+    const marks = Array.from(present(start.closest("[data-orientation]")).querySelectorAll("[data-filled]"))
+    await expect(marks).toHaveLength(1)
+    const vertical = canvas.getByRole("slider", { name: "Vertical start" })
+    const verticalBar = present(vertical.closest("[data-orientation]")?.querySelector<HTMLElement>("[style*='calc']"))
+    await expect(verticalBar.style.bottom).toBe("20%")
+    const inverted = canvas.getByRole("slider", { name: "Inverted" })
+    await expect(present(inverted.closest("[data-orientation]")).querySelectorAll("[data-filled]")).toHaveLength(1)
+  }
+}
+
+export const RestrictingToMarks: StoryObj = {
+  render: demoApp(ExtrasDemo),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const user = userEvent.setup()
+    const restricted = await canvas.findByRole("slider", { name: "Restricted" })
+    restricted.focus()
+    await user.keyboard("{ArrowRight}")
+    await waitFor(() => expect(restricted).toHaveAttribute("aria-valuenow", "35"))
+    await user.keyboard("{ArrowLeft}")
+    await waitFor(() => expect(restricted).toHaveAttribute("aria-valuenow", "25"))
+    await user.keyboard("{ArrowLeft}")
+    await waitFor(() => expect(restricted).toHaveAttribute("aria-valuenow", "15"))
+    const domain = canvas.getByRole("slider", { name: "Domain" })
+    domain.focus()
+    await user.keyboard("{End}")
+    await waitFor(() => expect(canvas.getByText("Value: 80, change end: 80")).toBeVisible())
+    await user.keyboard("{Home}")
+    await waitFor(() => expect(canvas.getByText("Value: 20, change end: 20")).toBeVisible())
   }
 }
