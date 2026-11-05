@@ -45,7 +45,8 @@ export default defineConfig({
         "src/time/clock.ts",
         "src/time/spin.ts",
         "src/TimePicker/model.ts",
-        "src/time/datetime.ts"
+        "src/time/datetime.ts",
+        "src/InlineDateTimePicker/model.ts"
       ],
       reporter: ["text-summary", "text", "json"],
       reportsDirectory: "coverage/components",

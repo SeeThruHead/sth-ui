@@ -75,6 +75,7 @@ export type TimePickerProps<M> = Omit<
     readonly secondsPlaceholder?: string
     readonly minHoursDigits?: number
     readonly withinPortal?: boolean
+    readonly onEnter?: M
   }
 
 export type TimePickerConfig = InputBaseConfig
@@ -245,6 +246,9 @@ const AnchorDropdown = Mount.define("TimePickerDropdown", {
   })
 })
 
+const enterKey = <M>(h: HtmlBuilder<M>, message: M) =>
+  h.OnKeyDownPreventDefault((key) => (key === "Enter" ? Option.some(message) : Option.none()))
+
 const isGroups = (presets: TimePickerPresets): presets is ReadonlyArray<TimePickerPresetGroup> =>
   presets.some((item) => typeof item !== "string")
 
@@ -364,7 +368,11 @@ export const TimePicker = (config: {
       [h.Attribute("dir", "ltr"), ...getStyles("fieldsRoot", styles.fieldsRoot)],
       [
         h.div(
-          [...getStyles("fieldsGroup", styles.fieldsGroup), h.OnFocusLeave(send(Message.LeftFields()))],
+          [
+            ...getStyles("fieldsGroup", styles.fieldsGroup),
+            h.OnFocusLeave(send(Message.LeftFields())),
+            ...(props.onEnter === undefined ? [] : [enterKey(h, props.onEnter)])
+          ],
           [
             spin(
               "hours",
@@ -508,6 +516,7 @@ export const TimePicker = (config: {
       secondsPlaceholder: _secondsPlaceholder,
       minHoursDigits: _digits,
       withinPortal: _portal,
+      onEnter: _onEnter,
       type: _type,
       format: _format,
       withSeconds: _withSeconds,

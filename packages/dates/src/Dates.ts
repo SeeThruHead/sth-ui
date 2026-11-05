@@ -35,6 +35,8 @@ import type { TimeInputConfig } from "./TimeInput/TimeInput.ts"
 import { TimeValue } from "./TimeValue/TimeValue.ts"
 import { TimePicker } from "./TimePicker/TimePicker.ts"
 import type { TimePickerConfig } from "./TimePicker/TimePicker.ts"
+import { InlineDateTimePicker } from "./InlineDateTimePicker/InlineDateTimePicker.ts"
+import type { InlineDateTimePickerConfig } from "./InlineDateTimePicker/InlineDateTimePicker.ts"
 
 export type DatesComponents = {
   readonly Day?: DayConfig
@@ -55,6 +57,7 @@ export type DatesComponents = {
   readonly MiniCalendar?: MiniCalendarConfig
   readonly TimeInput?: TimeInputConfig
   readonly TimePicker?: TimePickerConfig
+  readonly InlineDateTimePicker?: InlineDateTimePickerConfig
 }
 
 export type DatesConfig = { readonly components?: DatesComponents }
@@ -81,7 +84,8 @@ export const createDates = (config: DatesConfig = {}) => {
     MiniCalendar: MiniCalendar(components),
     TimeInput: TimeInput(components),
     TimeValue: TimeValue(components),
-    TimePicker: TimePicker(components)
+    TimePicker: TimePicker(components),
+    InlineDateTimePicker: InlineDateTimePicker(components)
   }
 }
 
