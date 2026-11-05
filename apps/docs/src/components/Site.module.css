@@ -276,3 +276,55 @@
     padding: 0 14px;
   }
 }
+
+.propsScroll {
+  overflow-x: auto;
+}
+
+.propsTable {
+  table-layout: fixed;
+  min-width: 800px;
+}
+
+.propName {
+  width: 210px;
+  overflow-wrap: anywhere;
+}
+
+.propType {
+  width: 310px;
+}
+
+.propsTable code {
+  border: none;
+  background: none;
+  padding: 0;
+  font-size: 13px;
+}
+
+.typeCode {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--ifm-color-primary);
+}
+
+.propsTable .defaultValue code,
+.propsTable .description code {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background-color: var(--ifm-code-background);
+}
+
+.required {
+  margin-inline-start: 6px;
+  color: var(--ifm-color-danger);
+  font-size: 12px;
+}
+
+.defaultValue {
+  margin-top: 2px;
+}
+
+.sourceTypes {
+  margin-top: 24px;
+}

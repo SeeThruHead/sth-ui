@@ -13,7 +13,8 @@
     "build": "bun run storybook && bun run props && bun run examples && bun run pages && docusaurus build",
     "serve": "docusaurus serve --port 3220 --no-open",
     "examples": "bun tools/examples.ts",
-    "mantine-styles-api": "bun tools/mantine-styles-api.ts"
+    "mantine-styles-api": "bun tools/mantine-styles-api.ts",
+    "mantine-props": "bun tools/mantine-props.ts"
   },
   "dependencies": {
     "@docusaurus/core": "3.10.2",

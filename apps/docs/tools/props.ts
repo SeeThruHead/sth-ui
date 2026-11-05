@@ -1,9 +1,16 @@
 import { BunRuntime, BunServices } from "@effect/platform-bun"
 import { Effect, FileSystem, Path, Schema } from "effect"
 import { continues } from "./source.ts"
+import { declarationsOf, tablesOf } from "./propsTable.ts"
+import type { MantineProps } from "./propsTable.ts"
 import { partTypesOf, stylesApiOf } from "./stylesApi.ts"
 
 const prettyJson = Schema.fromJsonString(Schema.Unknown, { space: 2 })
+
+const MantinePropsData = Schema.Record(
+  Schema.String,
+  Schema.Record(Schema.String, Schema.Struct({ description: Schema.String, default: Schema.optional(Schema.String) }))
+)
 
 const typeAt = (lines: ReadonlyArray<string>, start: number): ReadonlyArray<string> => {
   const rest = lines.slice(start + 1)
@@ -62,7 +69,17 @@ const program = Effect.gen(function* () {
   const stylesOut = path.join(import.meta.dirname, "../src/styles-api.json")
   const stylesJson = yield* Schema.encodeEffect(prettyJson)(stylesApiOf(types, sources, stylex))
   yield* fs.writeFileString(stylesOut, `${stylesJson}\n`)
-  const pairs = Object.entries(sources).map(([file, source]) => [file, exportsOf(source)] as const)
+  const mantineJson = yield* fs.readFileString(path.join(import.meta.dirname, "../data/mantine-props.json"))
+  const mantine: MantineProps = yield* Schema.decodeEffect(Schema.fromJsonString(MantinePropsData))(mantineJson)
+  const commonJson = yield* fs.readFileString(path.join(import.meta.dirname, "../data/props-descriptions.json"))
+  const common = yield* Schema.decodeEffect(Schema.fromJsonString(Schema.Record(Schema.String, Schema.String)))(
+    commonJson
+  )
+  const declarations = declarationsOf(Object.values(sources))
+  const pairs = Object.entries(sources).map(
+    ([file, source]) =>
+      [file, { code: exportsOf(source), tables: tablesOf(source, declarations, mantine, common) }] as const
+  )
   const out = path.join(import.meta.dirname, "../src/props.json")
   const json = yield* Schema.encodeEffect(prettyJson)(Object.fromEntries(pairs))
   yield* fs.writeFileString(out, `${json}\n`)
