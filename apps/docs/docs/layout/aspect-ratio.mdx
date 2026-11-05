@@ -18,8 +18,22 @@ import { Example } from "@site/src/components/Example"
 
 <Example story="layout-aspectratio--square-by-default" caption="Square, and 1 by 2" />
 
-## Images and video
+## Images, video and embeds
 
-Mantine sets `object-fit: cover` on an image or video child through a child selector. StyleX styles only an
-element's own classes, so AspectRatio gives each child a cell of the right ratio, which ordinary content fills;
-give a picture its own `object-fit` (the Image component's `fit`).
+Every direct child gets the ratio and the full width, like Mantine's `& > *` rule, and an image or video child also
+gets `object-fit: cover`, so a bare `img` fills the box. A child positioned absolutely, such as an Overlay, sits on
+top without taking room.
+
+<Example height={240} story="layout-aspectratio--bare-image-with-overlay" caption="A bare image with an overlay" />
+
+<Example height={280} story="layout-aspectratio--embed" caption="An embedded page at 16 by 9" />
+
+## Inside a flex container
+
+Give AspectRatio a `flex` basis to size it in a flex row:
+
+<Example height={140} story="layout-aspectratio--flex" caption="100px square in a flex row" />
+
+## Styles API
+
+It has one part, `root`.

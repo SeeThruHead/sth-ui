@@ -22,23 +22,18 @@ export const view = (model: Model, h: HtmlBuilder<Message>, ui: Ui): Html =>
         ratio: 16 / 9,
         maw: 400,
         mx: "auto",
+        pos: "relative",
         children: [
-          ui.Box(h, {
-            pos: "relative",
-            h: "100%",
-            children: [
-              ui.Image(h, { src: "images/sailing.svg", alt: "A boat sailing past the mountains", h: "100%" }),
-              ...(model.visible
-                ? [
-                    ui.Overlay(h, {
-                      color: "#000",
-                      backgroundOpacity: 0.85,
-                      attributes: { root: { "aria-label": "Dark overlay", role: "presentation" } }
-                    })
-                  ]
-                : [])
-            ]
-          })
+          h.img([h.Src("images/sailing.svg"), h.Alt("A boat sailing past the mountains")]),
+          ...(model.visible
+            ? [
+                ui.Overlay(h, {
+                  color: "#000",
+                  backgroundOpacity: 0.85,
+                  attributes: { root: { "aria-label": "Dark overlay", role: "presentation" } }
+                })
+              ]
+            : [])
         ]
       }),
       ui.Button(h, {

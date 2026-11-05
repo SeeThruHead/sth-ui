@@ -1,6 +1,6 @@
 ---
 id: su-rpt8
-status: open
+status: closed
 deps: []
 links: []
 created: 2026-11-04T00:20:22Z
@@ -18,3 +18,9 @@ Mantine's AspectRatio gives every direct child aspect-ratio and width 100%, and 
 
 Mantine's AspectRatio demos work with a bare img and with an Overlay as a second child; stories assert both.
 
+
+## Notes
+
+**2026-11-05T07:53:42Z**
+
+AspectRatio now renders its children directly and a message-free mount gives every direct child (not style) aspect-ratio from the ratio variable and width 100%, and img/video object-fit cover, re-applied when children change (MutationObserver) - Mantine's '& > *' rule without a descendant selector. A bare img fills the box and an absolutely positioned Overlay sits on top without taking room; the Overlay usage demo is now Mantine's (bare img + Overlay as second child). Stories 6/6 at 100% (bare image + overlay, flex, embed, children added later, no style on <style>); Overlay stories 5/5. Docs updated. Screenshots ~/tmp/ralph/su-j2e8/su-rpt8.

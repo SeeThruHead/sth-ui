@@ -7,5 +7,5 @@ export const view = <M>(h: HtmlBuilder<M>, ui: Ui): Html =>
     maw: 300,
     mx: "auto",
     w: "100%",
-    children: [ui.Image(h, { src: "images/mountains.svg", alt: "Mountains at dawn", h: "100%" })]
+    children: [ui.Image(h, { src: "images/mountains.svg", alt: "Mountains at dawn" })]
   })
