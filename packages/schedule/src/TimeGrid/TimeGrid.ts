@@ -21,7 +21,7 @@ import type { ScheduleLabels } from "../labels.ts"
 import type { Interaction, SelectedSlots } from "../DayView/interaction.ts"
 import { ScheduleEvent } from "../ScheduleEvent/ScheduleEvent.ts"
 import type { RenderEvent } from "../ScheduleEvent/ScheduleEvent.ts"
-import { slotTarget } from "./keys.ts"
+import { flowTarget, slotTarget } from "./keys.ts"
 import { timeGridVars } from "./TimeGrid.stylex.ts"
 
 export type TimeGridPart = "slot" | "slotLabel" | "backgroundEvent" | "currentTime" | "currentTimeBubble"
@@ -134,29 +134,58 @@ const transpose = <A>(rows: ReadonlyArray<ReadonlyArray<A>>): ReadonlyArray<Read
     rows.flatMap((row) => row.slice(column, column + 1))
   )
 
-const columnsOf = (container: Element, layout: string): ReadonlyArray<ReadonlyArray<HTMLButtonElement>> =>
-  layout === "rows"
-    ? transpose(groupsOf(container, "[data-month-week]", "[data-day-cell]"))
-    : groupsOf(container, "[data-time-grid]", "[data-time-slot]")
+type Layout = "columns" | "rows" | "flow"
 
-const positionOf = (columns: ReadonlyArray<ReadonlyArray<HTMLButtonElement>>, target: EventTarget | null) =>
+type Cell = { readonly group: number; readonly item: number }
+
+const groupsFor = (container: Element, layout: Layout): ReadonlyArray<ReadonlyArray<HTMLButtonElement>> => {
+  if (layout === "rows") return transpose(groupsOf(container, "[data-month-week]", "[data-day-cell]"))
+  if (layout === "flow") return groupsOf(container, "[data-day-row]", "[data-day-cell]")
+
+  return groupsOf(container, "[data-time-grid]", "[data-time-slot]")
+}
+
+const positionOf = (groups: ReadonlyArray<ReadonlyArray<HTMLButtonElement>>, target: EventTarget | null) =>
   Option.fromNullishOr(
-    columns
-      .flatMap((slots, column) => slots.map((slot, index) => ({ slot, position: { column, slot: index } })))
-      .find((entry) => entry.slot === target)
+    groups
+      .flatMap((items, group) => items.map((element, item) => ({ element, cell: { group, item } })))
+      .find((entry) => entry.element === target)
   )
 
-const slotKeys = (container: Element, layout: string) => (event: KeyboardEvent) => {
-  const columns = columnsOf(container, layout)
-  const size = { columns: columns.length, slots: Math.max(0, ...columns.map((slots) => slots.length)) }
+const targetOf = (
+  layout: Layout,
+  key: string,
+  cell: Cell,
+  groups: ReadonlyArray<ReadonlyArray<unknown>>
+): Option.Option<Cell> => {
+  if (layout === "flow") {
+    return Option.map(
+      flowTarget(
+        key,
+        { row: cell.group, item: cell.item },
+        groups.map((items) => items.length)
+      ),
+      ({ row, item }) => ({ group: row, item })
+    )
+  }
+  const size = { columns: groups.length, slots: Math.max(0, ...groups.map((items) => items.length)) }
+
+  return Option.map(slotTarget(key, { column: cell.group, slot: cell.item }, size), ({ column, slot }) => ({
+    group: column,
+    item: slot
+  }))
+}
+
+const slotKeys = (container: Element, layout: Layout) => (event: KeyboardEvent) => {
+  const groups = groupsFor(container, layout)
   Option.map(
-    Option.flatMap(positionOf(columns, event.target), ({ position }) => slotTarget(event.key, position, size)),
+    Option.flatMap(positionOf(groups, event.target), ({ cell }) => targetOf(layout, event.key, cell, groups)),
     (target) =>
-      Arr.get(columns, target.column).pipe(
-        Option.flatMap((slots) => Arr.get(slots, target.slot)),
-        Option.map((slot) => {
+      Arr.get(groups, target.group).pipe(
+        Option.flatMap((items) => Arr.get(items, target.item)),
+        Option.map((element) => {
           event.preventDefault()
-          slot.focus()
+          element.focus()
         })
       )
   )
@@ -172,7 +201,7 @@ const scrollToTime = (element: Element, startScrollTime: string) => {
 }
 
 export const GridBehaviour = Mount.defineStream("ScheduleGridBehaviour", {
-  args: { startScrollTime: Schema.String, layout: Schema.Literals(["columns", "rows"]) },
+  args: { startScrollTime: Schema.String, layout: Schema.Literals(["columns", "rows", "flow"]) },
   messages: [Schema.Never],
   execute: ({ element, startScrollTime, layout }) =>
     Stream.callback<never>(() =>
