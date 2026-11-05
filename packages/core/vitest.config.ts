@@ -15,6 +15,7 @@ const suite = await packageSuite({
     "src/components/Toolbar/navigation.ts",
     "src/components/Tree/model.ts",
     "src/components/TreeSelect/model.ts",
+    "src/components/JsonInput/model.ts",
     "src/components/Avatar/initials.ts",
     "src/components/Tabs/keyboard.ts",
     "tools/color.ts",

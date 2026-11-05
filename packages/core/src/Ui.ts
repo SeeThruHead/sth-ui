@@ -85,6 +85,8 @@ import {
   InputWrapper
 } from "./components/Input/InputWrapper.ts"
 import type { InputNoteConfig, InputWrapperConfig } from "./components/Input/InputWrapper.ts"
+import { JsonInput } from "./components/JsonInput/JsonInput.ts"
+import type { JsonInputConfig } from "./components/JsonInput/JsonInput.ts"
 import { Kbd } from "./components/Kbd/Kbd.ts"
 import type { KbdConfig } from "./components/Kbd/Kbd.ts"
 import { Loader } from "./components/Loader/Loader.ts"
@@ -233,6 +235,7 @@ export type Components = {
   readonly Indicator?: IndicatorConfig
   readonly Input?: InputConfig
   readonly InputBase?: InputBaseConfig
+  readonly JsonInput?: JsonInputConfig
   readonly Kbd?: KbdConfig
   readonly TextInput?: InputBaseConfig
   readonly Textarea?: InputBaseConfig
@@ -348,6 +351,7 @@ export const createUi = (config: UiConfig = {}) => {
     Indicator: Indicator(components),
     Input: Input(components),
     InputBase: InputBase(components),
+    JsonInput: JsonInput(components),
     Kbd: Kbd(components),
     TextInput: TextInput(components),
     Textarea: Textarea(components),
