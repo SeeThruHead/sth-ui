@@ -10,6 +10,8 @@ import { AppShell } from "./components/AppShell/AppShell.ts"
 import type { AppShellConfig } from "./components/AppShell/AppShell.ts"
 import { AspectRatio } from "./components/AspectRatio/AspectRatio.ts"
 import type { AspectRatioConfig } from "./components/AspectRatio/AspectRatio.ts"
+import { Accordion } from "./components/Accordion/Accordion.ts"
+import type { AccordionConfig } from "./components/Accordion/Accordion.ts"
 import { Affix } from "./components/Affix/Affix.ts"
 import type { AffixConfig } from "./components/Affix/Affix.ts"
 import { Autocomplete } from "./components/Autocomplete/Autocomplete.ts"
@@ -200,6 +202,7 @@ export type Components = {
   readonly Anchor?: AnchorConfig
   readonly AppShell?: AppShellConfig
   readonly AspectRatio?: AspectRatioConfig
+  readonly Accordion?: AccordionConfig
   readonly Affix?: AffixConfig
   readonly Autocomplete?: AutocompleteConfig
   readonly Avatar?: AvatarConfig
@@ -313,6 +316,7 @@ export const createUi = (config: UiConfig = {}) => {
     Anchor: Anchor(components),
     AppShell: AppShell(components),
     AspectRatio: AspectRatio(components),
+    Accordion: Accordion(components),
     Affix: Affix(components),
     Autocomplete: Autocomplete(components),
     Avatar: Avatar(components),
