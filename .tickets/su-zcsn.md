@@ -1,6 +1,6 @@
 ---
 id: su-zcsn
-status: open
+status: closed
 deps: []
 links: []
 created: 2026-11-03T22:33:03Z
@@ -18,3 +18,9 @@ docusaurus serve redirects /storybook/iframe.html?id=... to /storybook/iframe an
 
 bun run build then bun run serve: every example on the Getting started and Button pages renders its story; checked in Chrome.
 
+
+## Notes
+
+**2026-11-05T08:56:28Z**
+
+Fixed: docusaurus serve (serve-handler cleanUrls) redirected /storybook/iframe.html?id=... to /storybook/iframe and dropped the query. Production builds now load /storybook/iframe?id=... (served as iframe.html with the query intact); the dev server, which has no clean URLs, keeps iframe.html. Checked: bun run build, bun run serve, Chrome: Getting started 1/1 and Button 9/9 examples render (screenshots ~/tmp/ralph/su-j2e8/su-zcsn).

@@ -81,6 +81,8 @@ const followContent = (frame: HTMLIFrameElement): (() => void) => {
   return () => observer.disconnect()
 }
 
+const storyFrame = process.env.NODE_ENV === "production" ? "/storybook/iframe" : "/storybook/iframe.html"
+
 export const Example = ({
   story,
   caption,
@@ -95,7 +97,7 @@ export const Example = ({
   const [scheme, setScheme] = useState<string>(colorMode)
   const [width, setWidth] = useState("desktop")
   const frame = useRef<HTMLIFrameElement>(null)
-  const base = useBaseUrl("/storybook/iframe.html")
+  const base = useBaseUrl(storyFrame)
   const source = `${base}?id=${story}&viewMode=story&embed=true&globals=theme:${theme};scheme:${scheme}`
 
   const stop = useRef<() => void>(() => undefined)
