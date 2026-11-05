@@ -5,7 +5,7 @@ import * as Mount from "foldkit/mount"
 import type { Child } from "@sth-ui/core/content.ts"
 import { radiusValue, sizeValue } from "@sth-ui/core/styles/styleProps.ts"
 import type { StyleValue } from "@sth-ui/core/styles/styleProps.ts"
-import { setDefinedVars, setStyle, setVars, stylesApi, withDefaults } from "@sth-ui/core/styles/StylesApi.ts"
+import { setDefinedVars, setStyle, setVars, stylesApi, sx, withDefaults } from "@sth-ui/core/styles/StylesApi.ts"
 import type { ComponentConfig, StylesApiProps } from "@sth-ui/core/styles/StylesApi.ts"
 import { palette } from "@sth-ui/core/theme/palette.stylex.ts"
 import { accent, colors, fontSize, fontWeight, radius } from "@sth-ui/core/theme/tokens.stylex.ts"
@@ -15,7 +15,7 @@ import { businessHoursState } from "../businessHours.ts"
 import type { BusinessHoursState } from "../businessHours.ts"
 import { clampIntervalMinutes, currentTimePosition, dayTimeIntervals, dayViewEvents } from "../dayLayout.ts"
 import type { DayPositionedEvent, DayTimeInterval, EventOverlapMode } from "../dayLayout.ts"
-import { dateOf } from "../datetime.ts"
+import { dateOf, minutesBetween } from "../datetime.ts"
 import type { DateTimeString } from "../datetime.ts"
 import type { ScheduleEvent as EventData, ScheduleViewLevel } from "../events.ts"
 import { formatDateTime } from "../format.ts"
@@ -26,6 +26,9 @@ import { expandRecurringEvents } from "../recurrence.ts"
 import { ScheduleEvent } from "../ScheduleEvent/ScheduleEvent.ts"
 import { ScheduleHeader } from "../ScheduleHeader/ScheduleHeader.ts"
 import { dayViewVars } from "./DayView.stylex.ts"
+import { gridOf, selectedSlots } from "./interaction.ts"
+import type { Message as InteractionMessage, Model as InteractionModel } from "./interaction.ts"
+import { WatchDayGrid } from "./pointer.ts"
 
 export type DayViewPart =
   | "dayView"
@@ -64,6 +67,10 @@ export type DayViewOptions = {
   readonly businessHours?: readonly [string, string]
   readonly mode?: "default" | "static"
   readonly recurrenceExpansionLimit?: number
+  readonly withEventsDragAndDrop?: boolean
+  readonly withEventResize?: boolean
+  readonly withDragSlotSelect?: boolean
+  readonly eventOverlapRaiseDelay?: number
 }
 
 export type DayViewProps<M> = DayViewOptions &
@@ -78,6 +85,10 @@ export type DayViewProps<M> = DayViewOptions &
     readonly onTimeSlotClick?: (slot: { readonly slotStart: DateTimeString; readonly slotEnd: DateTimeString }) => M
     readonly onAllDaySlotClick?: (date: DateString) => M
     readonly onEventClick?: (event: EventData) => M
+    readonly interaction?: InteractionModel
+    readonly onInteraction?: (message: InteractionMessage) => M
+    readonly canDragEvent?: (event: EventData) => boolean
+    readonly canResizeEvent?: (event: EventData) => boolean
   }
 
 export type DayViewConfig = ComponentConfig<DayViewOptions, DayViewPart>
@@ -143,6 +154,8 @@ const styles = stylex.create({
     outlineOffset: "-2px"
   },
   firstSlot: { borderTopColor: "transparent" },
+  selected: { backgroundColor: { default: accent.light, ":hover": accent.light } },
+  preview: { position: "absolute", pointerEvents: "none", zIndex: 5, display: "flex" },
   hourStart: { borderTopStyle: "solid" },
   allDaySlot: { height: dayViewVars.allDaySlotHeight, borderTopWidth: 0 },
   still: { cursor: "default", pointerEvents: "none" },
@@ -322,30 +335,94 @@ export const DayView =
       eventOverlapMode: props.eventOverlapMode ?? "columns"
     })
     const cascade = props.eventOverlapMode === "cascade"
+    const interactive = props.onInteraction !== undefined && !isStatic
+    const grid = gridOf({ date, events: [], startTime, endTime, intervalMinutes })
+    const percentOf = (value: DateTimeString) =>
+      ((minutesBetween(`${date} 00:00:00`, value) - grid.startMinutes) / grid.span) * 100
+    const interaction = props.interaction?.interaction ?? { _tag: "Idle" }
+    const selection = props.interaction === undefined ? Option.none() : selectedSlots(props.interaction)
+    const isSelected = (index: number) =>
+      Option.match(selection, { onNone: () => false, onSome: ([first, last]) => index >= first && index <= last })
+    const canDrag = (event: EventData) =>
+      interactive && props.withEventsDragAndDrop === true && (props.canDragEvent?.(event) ?? true)
+    const canResize = (event: EventData) =>
+      interactive && props.withEventResize === true && (props.canResizeEvent?.(event) ?? true)
+    const resizing = (event: EventData) => interaction._tag === "Resizing" && interaction.eventId === event.id
+    const placed = (event: DayPositionedEvent) => {
+      if (interaction._tag !== "Resizing") return event.position
+      if (interaction.eventId !== event.id) return event.position
+      const top = percentOf(interaction.start)
 
-    const eventNode = (event: DayPositionedEvent) =>
-      ScheduleEvent(h, {
+      return { ...event.position, top, height: percentOf(interaction.end) - top }
+    }
+
+    const eventNode = (event: DayPositionedEvent) => {
+      const position = placed(event)
+
+      return ScheduleEvent(h, {
         event,
         cascade,
         static: isStatic,
-        ...(props.renderEventBody === undefined ? {} : { renderEventBody: props.renderEventBody }),
+        draggable: canDrag(event),
+        dragging: interaction._tag === "Dragging" && interaction.eventId === event.id,
+        resizable: canResize(event),
+        resizing: resizing(event),
+        invalid: resizing(event) && interaction._tag === "Resizing" && !interaction.valid,
+        renderEventBody: props.renderEventBody,
         ...(props.onEventClick === undefined || isStatic ? {} : { onClick: props.onEventClick(event) }),
         layout: setStyle(
           ["position", "absolute"],
-          ["top", `${event.position.top}%`],
-          ["height", `${event.position.height}%`],
-          ["insetInlineStart", `${event.position.offset}%`],
-          ["width", `${event.position.width}%`],
-          ["--event-z-index", String(event.position.column + 3)]
+          ["top", `${position.top}%`],
+          ["height", `${position.height}%`],
+          ["insetInlineStart", `${position.offset}%`],
+          ["width", `${position.width}%`],
+          ["--event-z-index", String(position.column + 3)]
         )
       })
+    }
+
+    const previewNode = (): ReadonlyArray<Html> => {
+      if (interaction._tag !== "Dragging") return []
+      const top = percentOf(interaction.start)
+
+      return expanded
+        .filter((event) => event.id === interaction.eventId)
+        .map((dragged) =>
+          h.keyed("div")(
+            "drag-preview",
+            [
+              ...sx(
+                h,
+                styles.preview,
+                setStyle(
+                  ["top", `${top}%`],
+                  ["height", `${percentOf(interaction.end) - top}%`],
+                  ["insetInlineStart", "0"],
+                  ["width", "100%"]
+                )
+              ),
+              h.DataAttribute("drag-preview", ""),
+              ...(interaction.valid ? [] : [h.DataAttribute("invalid", "")])
+            ],
+            [
+              ScheduleEvent(h, {
+                event: dragged,
+                static: true,
+                invalid: !interaction.valid,
+                renderEventBody: props.renderEventBody,
+                layout: setStyle(["flexGrow", "1"])
+              })
+            ]
+          )
+        )
+    }
 
     const allDayNode = (event: DayPositionedEvent) =>
       ScheduleEvent(h, {
         event,
         nowrap: true,
         static: isStatic,
-        ...(props.renderEventBody === undefined ? {} : { renderEventBody: props.renderEventBody }),
+        renderEventBody: props.renderEventBody,
         ...(props.onEventClick === undefined || isStatic ? {} : { onClick: props.onEventClick(event) }),
         layout: setStyle(["pointerEvents", "auto"], ["maxHeight", "50%"], ["flexShrink", "0"])
       })
@@ -385,12 +462,14 @@ export const DayView =
             !subHourLines && !slot.isHourStart && styles.hiddenLine,
             isStatic && styles.still,
             ...businessStyle(state),
+            isSelected(index) && styles.selected,
             setVars(["--slot-size", String(interval / 60)])
           ),
           h.Type("button"),
           h.DataAttribute("time-slot", ""),
           ...(index === 0 ? [h.DataAttribute("first", "")] : []),
           ...(slot.isHourStart ? [h.DataAttribute("hour-start", "")] : []),
+          ...(isSelected(index) ? [h.DataAttribute("selected", "")] : []),
           ...businessData(h, state),
           h.AriaLabel(`${labels.timeSlot} ${slot.startTime} - ${slot.endTime}`),
           h.Tabindex(isStatic || index > 0 ? -1 : 0),
@@ -487,7 +566,11 @@ export const DayView =
               dayViewVars.allDaySlotHeight,
               props.allDaySlotHeight === undefined ? undefined : sizeValue(props.allDaySlotHeight)
             ],
-            [dayViewVars.maxHeight, props.maxHeight === undefined ? undefined : sizeValue(props.maxHeight)]
+            [dayViewVars.maxHeight, props.maxHeight === undefined ? undefined : sizeValue(props.maxHeight)],
+            [
+              "--event-raise-delay",
+              props.eventOverlapRaiseDelay === undefined ? undefined : `${props.eventOverlapRaiseDelay}ms`
+            ]
           )
         ),
         ...(isStatic ? [h.DataAttribute("static", "")] : []),
@@ -511,40 +594,54 @@ export const DayView =
                 : []),
               ...labelGroups(slots).map(labelNode)
             ]),
-            h.div(getStyles("dayViewSlots", styles.slots), [
-              ...((props.withAllDaySlot ?? true)
-                ? [
-                    h.div(getStyles("dayViewAllDay", styles.allDay), [
-                      ...data.backgroundAllDayEvents.map(backgroundNode),
-                      h.div(getStyles("dayViewAllDayEvents", styles.allDayEvents), data.allDayEvents.map(allDayNode)),
-                      h.button(
-                        [
-                          ...getStyles("dayViewSlot", styles.slot, styles.allDaySlot, isStatic && styles.still),
-                          h.Type("button"),
-                          h.DataAttribute("all-day", ""),
-                          h.AriaLabel(`${labels.timeSlot} ${labels.allDay}`),
-                          ...(props.onAllDaySlotClick === undefined || isStatic
-                            ? []
-                            : [h.OnClick(props.onAllDaySlotClick(date))])
-                        ],
-                        []
-                      )
-                    ])
+            h.div(
+              [
+                ...getStyles("dayViewSlots", styles.slots),
+                ...(props.onInteraction === undefined
+                  ? []
+                  : [h.OnMount(Mount.mapMessage(WatchDayGrid(), props.onInteraction))])
+              ],
+              [
+                ...((props.withAllDaySlot ?? true)
+                  ? [
+                      h.div(getStyles("dayViewAllDay", styles.allDay), [
+                        ...data.backgroundAllDayEvents.map(backgroundNode),
+                        h.div(getStyles("dayViewAllDayEvents", styles.allDayEvents), data.allDayEvents.map(allDayNode)),
+                        h.button(
+                          [
+                            ...getStyles("dayViewSlot", styles.slot, styles.allDaySlot, isStatic && styles.still),
+                            h.Type("button"),
+                            h.DataAttribute("all-day", ""),
+                            h.AriaLabel(`${labels.timeSlot} ${labels.allDay}`),
+                            ...(props.onAllDaySlotClick === undefined || isStatic
+                              ? []
+                              : [h.OnClick(props.onAllDaySlotClick(date))])
+                          ],
+                          []
+                        )
+                      ])
+                    ]
+                  : []),
+                h.div(
+                  [
+                    ...getStyles("dayViewTimeSlots", styles.timeSlots),
+                    h.DataAttribute("time-grid", ""),
+                    h.DataAttribute("grid-minutes", String(grid.span)),
+                    ...(interactive && props.withEventsDragAndDrop === true ? [h.DataAttribute("drag", "")] : []),
+                    ...(interactive && props.withEventResize === true ? [h.DataAttribute("resize", "")] : []),
+                    ...(interactive && props.withDragSlotSelect === true ? [h.DataAttribute("select", "")] : []),
+                    h.OnMount(Mount.mapMessage(SlotKeyboard(), Function.absurd<M>))
+                  ],
+                  [
+                    ...data.backgroundTimedEvents.map(backgroundNode),
+                    ...data.regularEvents.map(eventNode),
+                    ...previewNode(),
+                    ...indicatorNode,
+                    ...slots.map(slotNode)
                   ]
-                : []),
-              h.div(
-                [
-                  ...getStyles("dayViewTimeSlots", styles.timeSlots),
-                  h.OnMount(Mount.mapMessage(SlotKeyboard(), Function.absurd<M>))
-                ],
-                [
-                  ...data.backgroundTimedEvents.map(backgroundNode),
-                  ...data.regularEvents.map(eventNode),
-                  ...indicatorNode,
-                  ...slots.map(slotNode)
-                ]
-              )
-            ])
+                )
+              ]
+            )
           ])
         ])
       ]

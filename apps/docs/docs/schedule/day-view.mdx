@@ -47,6 +47,22 @@ is false. `eventOverlapMode="cascade"` stacks overlapping events instead of plac
   caption="Static and cascaded, with two-hour labels and custom event bodies; then business hours from a mid-hour start; then the defaults"
 />
 
+## Dragging, resizing and selecting
+
+`withEventsDragAndDrop`, `withEventResize` and `withDragSlotSelect` turn on the three pointer interactions. Their
+state is a submodel: keep `Interaction.init()` in your model, pass it as `interaction` with `onInteraction` wrapping its
+Messages, and route those through `Interaction.update(model, message, context)`. The context repeats the day's `date`,
+`events` and time range, plus `eventDragInterval` and `eventResizeInterval` (snapping finer than the grid),
+`preventEventOverlap`, `canDropEvent` and `canResizeEventTo`. `update` reports `EventDropped`, `EventResized`,
+`SlotsSelected` (only when more than one slot is covered), `DropRejected` or `ResizeRejected`; Escape cancels.
+`canDragEvent` and `canResizeEvent` on the view choose which events can be picked up.
+
+<Example
+  height={480}
+  story="schedule-dayview--dragging"
+  caption="Drag to move, pull an edge to resize, drag across empty slots to add an event; overlaps are refused"
+/>
+
 ## Header and labels
 
 `withHeader` shows the header, titled with `headerFormat` (`MMMM D, YYYY`, or a function). `labels` overrides any of
@@ -57,5 +73,9 @@ the texts, such as `today`, `allDay` or `timeSlot`. `mode="static"` turns off ev
 - `now` is a prop rather than read from the clock, so the current time line is deterministic; move it on a timer
   of your own.
 - Formats use the dayjs tokens Mantine's examples use, implemented here without dayjs.
-- Dragging events, resizing them and selecting slots by dragging are not built yet.
-- A cascaded event is not raised on hover after `eventOverlapRaiseDelay` yet.
+- Dragging uses pointer events instead of the HTML drag and drop API, so it works with touch too; items dragged in from
+  outside the schedule (`onExternalEventDrop`) are not supported yet.
+- Interaction callbacks (`onEventDrop`, `onEventResize`, `onSlotDragEnd`, `onEventPlacementRejected`) are out messages
+  of the interaction submodel, and they carry event ids rather than event objects.
+- `startScrollTime`, the all-day row's "+N more" overflow, `withInteractiveBackgroundEvents`, `renderEvent`,
+  `getTimeSlotProps`, the per-control props and `withAgenda` are not built yet.

@@ -28,3 +28,7 @@ Layout ported in packages/schedule/src/dayLayout.ts: slot intervals and labels (
 **2026-11-05T19:44:22Z**
 
 Part one built: header (previous, next, today, view tabs), slot labels and grid, all-day row, column and cascade layout, background events, current time line, business hours, static mode, labels and formats, Styles API parts; docs page apps/docs/docs/schedule/day-view.mdx. Still to do: drag and drop with placement rules, resizing, drag slot select, eventOverlapRaiseDelay hover raise.
+
+**2026-11-05T19:53:49Z**
+
+Part two built: drag and drop, resize and drag slot select as an interaction submodel (DayView/interaction.ts) with a pointer Mount, placement rules (placement.ts: preventEventOverlap, canDropEvent, canResizeEventTo), eventDragInterval, eventResizeInterval, eventOverlapRaiseDelay. Still to do: startScrollTime, all-day +N more, withInteractiveBackgroundEvents, renderEvent, getTimeSlotProps, control props, external drops, withAgenda.

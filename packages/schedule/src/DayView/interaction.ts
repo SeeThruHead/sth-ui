@@ -1,0 +1,352 @@
+import { Option, Schema } from "effect"
+import { defineMessageUnion } from "foldkit/message"
+import { clampIntervalMinutes, timeSeconds } from "../dayLayout.ts"
+import { addMinutes, minutesBetween } from "../datetime.ts"
+import type { DateTimeString } from "../datetime.ts"
+import { EventId } from "../events.ts"
+import type { ScheduleEvent } from "../events.ts"
+import { validatePlacement } from "../placement.ts"
+import type { PreventEventOverlap } from "../placement.ts"
+
+export const Edge = Schema.Literals(["start", "end"])
+export type Edge = typeof Edge.Type
+
+const Range = { start: Schema.String, end: Schema.String, valid: Schema.Boolean }
+
+export const Interaction = Schema.Union([
+  Schema.TaggedStruct("Idle", {}),
+  Schema.TaggedStruct("Dragging", { eventId: EventId, ...Range }),
+  Schema.TaggedStruct("Resizing", { eventId: EventId, edge: Edge, ...Range }),
+  Schema.TaggedStruct("Selecting", { anchor: Schema.Int, current: Schema.Int })
+])
+export type Interaction = typeof Interaction.Type
+
+export const Model = Schema.Struct({ interaction: Interaction })
+export type Model = typeof Model.Type
+
+export const Message = defineMessageUnion({
+  StartedDrag: { eventId: EventId, minutes: Schema.Finite },
+  StartedResize: { eventId: EventId, edge: Edge },
+  StartedSelect: { minutes: Schema.Finite },
+  MovedPointer: { minutes: Schema.Finite },
+  Released: {},
+  Cancelled: {}
+})
+export type Message = typeof Message.Type
+
+const Rejection = {
+  eventId: EventId,
+  start: Schema.String,
+  end: Schema.String,
+  conflicts: Schema.Array(EventId),
+  reason: Schema.Literals(["overlap", "rejected"])
+}
+
+export const OutMessage = defineMessageUnion({
+  EventDropped: { eventId: EventId, newStart: Schema.String, newEnd: Schema.String },
+  EventResized: { eventId: EventId, newStart: Schema.String, newEnd: Schema.String },
+  SlotsSelected: { rangeStart: Schema.String, rangeEnd: Schema.String },
+  DropRejected: Rejection,
+  ResizeRejected: { ...Rejection, edge: Edge }
+})
+export type OutMessage = typeof OutMessage.Type
+
+export type InteractionContext = {
+  readonly date: string
+  readonly events: ReadonlyArray<ScheduleEvent>
+  readonly startTime?: string
+  readonly endTime?: string
+  readonly intervalMinutes?: number
+  readonly eventDragInterval?: number
+  readonly eventResizeInterval?: number
+  readonly preventEventOverlap?: PreventEventOverlap
+  readonly canDropEvent?: (data: {
+    readonly event: ScheduleEvent
+    readonly start: DateTimeString
+    readonly end: DateTimeString
+  }) => boolean
+  readonly canResizeEventTo?: (data: {
+    readonly event: ScheduleEvent
+    readonly start: DateTimeString
+    readonly end: DateTimeString
+    readonly edge: Edge
+  }) => boolean
+}
+
+export type Result = { readonly model: Model; readonly outMessages: ReadonlyArray<OutMessage> }
+
+export const init = (): Model => ({ interaction: { _tag: "Idle" } })
+
+type Grid = {
+  readonly date: string
+  readonly startMinutes: number
+  readonly endMinutes: number
+  readonly interval: number
+  readonly span: number
+}
+
+export const gridOf = (context: InteractionContext): Grid => {
+  const startMinutes = timeSeconds(context.startTime ?? "00:00:00") / 60
+  const endMinutes = Math.floor(timeSeconds(context.endTime ?? "23:59:59") / 60)
+  const interval = clampIntervalMinutes(context.intervalMinutes ?? 15)
+
+  return {
+    date: context.date,
+    startMinutes,
+    endMinutes,
+    interval,
+    span: Math.ceil((endMinutes - startMinutes) / interval) * interval
+  }
+}
+
+export const gridMinutes = (context: InteractionContext): number => gridOf(context).span
+
+const pad = (value: number) => String(value).padStart(2, "0")
+
+const at = (grid: Grid, minutes: number): DateTimeString => {
+  const total = grid.startMinutes + minutes
+
+  return `${grid.date} ${pad(Math.floor(total / 60))}:${pad(total % 60)}:00`
+}
+
+const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value))
+
+const slotCount = (grid: Grid) => grid.span / grid.interval
+
+export const slotIndexAt = (grid: Grid, minutes: number): number =>
+  clamp(Math.floor(minutes / grid.interval), 0, slotCount(grid) - 1)
+
+const snappedDragStart = (grid: Grid, minutes: number, dragInterval: number) => {
+  const step = clampIntervalMinutes(dragInterval)
+  const snapped = Math.round((grid.startMinutes + minutes) / step) * step
+  const lowest = Math.ceil(grid.startMinutes / step) * step
+  const highest = Math.floor((grid.endMinutes - 1) / step) * step
+  if (lowest > highest) return 0
+
+  return clamp(snapped, lowest, highest) - grid.startMinutes
+}
+
+export const dropRange = (
+  context: InteractionContext,
+  event: ScheduleEvent,
+  minutes: number
+): { readonly start: DateTimeString; readonly end: DateTimeString } => {
+  const grid = gridOf(context)
+  const offset =
+    context.eventDragInterval === undefined
+      ? slotIndexAt(grid, minutes) * grid.interval
+      : snappedDragStart(grid, minutes, context.eventDragInterval)
+  const start = at(grid, offset)
+
+  return { start, end: addMinutes(start, minutesBetween(event.start, event.end)) }
+}
+
+const offsetOf = (grid: Grid, value: DateTimeString) =>
+  minutesBetween(`${grid.date} 00:00:00`, value) - grid.startMinutes
+
+export const resizeRange = (
+  context: InteractionContext,
+  event: ScheduleEvent,
+  edge: Edge,
+  minutes: number
+): { readonly start: DateTimeString; readonly end: DateTimeString } => {
+  const grid = gridOf(context)
+  const step = clampIntervalMinutes(context.eventResizeInterval ?? grid.interval)
+  const limit = grid.endMinutes - grid.startMinutes
+  const snap = (value: number, round: (n: number) => number) =>
+    clamp(round((grid.startMinutes + value) / step) * step - grid.startMinutes, 0, limit)
+  const dragged = snap(minutes, Math.round)
+  if (edge === "end") {
+    const shortest = snap(offsetOf(grid, event.start) + step, Math.ceil)
+
+    return { start: event.start, end: at(grid, Math.max(dragged, shortest)) }
+  }
+  const latest = snap(offsetOf(grid, event.end) - step, Math.floor)
+
+  return { start: at(grid, Math.min(dragged, latest)), end: event.end }
+}
+
+export const selectionRange = (
+  context: InteractionContext,
+  anchor: number,
+  current: number
+): { readonly rangeStart: DateTimeString; readonly rangeEnd: DateTimeString } => {
+  const grid = gridOf(context)
+  const first = Math.min(anchor, current)
+  const last = Math.max(anchor, current)
+
+  return {
+    rangeStart: at(grid, first * grid.interval),
+    rangeEnd: at(grid, Math.min((last + 1) * grid.interval, grid.endMinutes - grid.startMinutes))
+  }
+}
+
+export const selectedSlots = (model: Model): Option.Option<readonly [number, number]> =>
+  model.interaction._tag === "Selecting"
+    ? Option.some([
+        Math.min(model.interaction.anchor, model.interaction.current),
+        Math.max(model.interaction.anchor, model.interaction.current)
+      ])
+    : Option.none()
+
+const eventById = (context: InteractionContext, eventId: EventId) =>
+  Option.fromNullishOr(context.events.find((event) => event.id === eventId))
+
+const placementFor = (
+  context: InteractionContext,
+  event: ScheduleEvent,
+  start: DateTimeString,
+  end: DateTimeString,
+  allow: () => boolean
+) =>
+  validatePlacement({
+    event,
+    start,
+    end,
+    events: context.events,
+    allow,
+    ...(context.preventEventOverlap === undefined ? {} : { preventEventOverlap: context.preventEventOverlap })
+  })
+
+const dropPlacement = (context: InteractionContext, event: ScheduleEvent, start: DateTimeString, end: DateTimeString) =>
+  placementFor(context, event, start, end, () => context.canDropEvent?.({ event, start, end }) ?? true)
+
+const resizePlacement = (
+  context: InteractionContext,
+  event: ScheduleEvent,
+  edge: Edge,
+  start: DateTimeString,
+  end: DateTimeString
+) => placementFor(context, event, start, end, () => context.canResizeEventTo?.({ event, start, end, edge }) ?? true)
+
+const idle = (outMessages: ReadonlyArray<OutMessage> = []): Result => ({ model: init(), outMessages })
+
+const stay = (model: Model): Result => ({ model, outMessages: [] })
+
+const dragTo = (context: InteractionContext, eventId: EventId, minutes: number): Option.Option<Interaction> =>
+  Option.map(eventById(context, eventId), (event) => {
+    const range = dropRange(context, event, minutes)
+
+    return { _tag: "Dragging", eventId, ...range, valid: dropPlacement(context, event, range.start, range.end).valid }
+  })
+
+const resizeTo = (
+  context: InteractionContext,
+  eventId: EventId,
+  edge: Edge,
+  minutes: number
+): Option.Option<Interaction> =>
+  Option.map(eventById(context, eventId), (event) => {
+    const range = resizeRange(context, event, edge, minutes)
+
+    return {
+      _tag: "Resizing",
+      eventId,
+      edge,
+      ...range,
+      valid: resizePlacement(context, event, edge, range.start, range.end).valid
+    }
+  })
+
+const startResize = (context: InteractionContext, eventId: EventId, edge: Edge): Option.Option<Interaction> =>
+  Option.map(eventById(context, eventId), (event) => ({
+    _tag: "Resizing",
+    eventId,
+    edge,
+    start: event.start,
+    end: event.end,
+    valid: true
+  }))
+
+const moved = (model: Model, context: InteractionContext, minutes: number): Result => {
+  const interaction = model.interaction
+  if (interaction._tag === "Dragging")
+    return stay({ interaction: Option.getOrElse(dragTo(context, interaction.eventId, minutes), () => interaction) })
+  if (interaction._tag === "Resizing") {
+    return stay({
+      interaction: Option.getOrElse(
+        resizeTo(context, interaction.eventId, interaction.edge, minutes),
+        () => interaction
+      )
+    })
+  }
+  if (interaction._tag === "Selecting")
+    return stay({ interaction: { ...interaction, current: slotIndexAt(gridOf(context), minutes) } })
+
+  return stay(model)
+}
+
+const dropped = (context: InteractionContext, interaction: Extract<Interaction, { _tag: "Dragging" }>): Result =>
+  Option.match(eventById(context, interaction.eventId), {
+    onNone: () => idle(),
+    onSome: (event) => {
+      if (event.start === interaction.start) return idle()
+      const placement = dropPlacement(context, event, interaction.start, interaction.end)
+      if (!placement.valid) {
+        return idle([
+          OutMessage.DropRejected({
+            eventId: event.id,
+            start: interaction.start,
+            end: interaction.end,
+            conflicts: placement.conflicts.map((conflict) => conflict.id),
+            reason: placement.reason
+          })
+        ])
+      }
+
+      return idle([
+        OutMessage.EventDropped({ eventId: event.id, newStart: interaction.start, newEnd: interaction.end })
+      ])
+    }
+  })
+
+const resized = (context: InteractionContext, interaction: Extract<Interaction, { _tag: "Resizing" }>): Result =>
+  Option.match(eventById(context, interaction.eventId), {
+    onNone: () => idle(),
+    onSome: (event) => {
+      if (event.start === interaction.start && event.end === interaction.end) return idle()
+      const placement = resizePlacement(context, event, interaction.edge, interaction.start, interaction.end)
+      if (!placement.valid) {
+        return idle([
+          OutMessage.ResizeRejected({
+            eventId: event.id,
+            start: interaction.start,
+            end: interaction.end,
+            edge: interaction.edge,
+            conflicts: placement.conflicts.map((conflict) => conflict.id),
+            reason: placement.reason
+          })
+        ])
+      }
+
+      return idle([
+        OutMessage.EventResized({ eventId: event.id, newStart: interaction.start, newEnd: interaction.end })
+      ])
+    }
+  })
+
+const released = (model: Model, context: InteractionContext): Result => {
+  const interaction = model.interaction
+  if (interaction._tag === "Dragging") return dropped(context, interaction)
+  if (interaction._tag === "Resizing") return resized(context, interaction)
+  if (interaction._tag !== "Selecting") return idle()
+  if (interaction.anchor === interaction.current) return idle()
+
+  return idle([OutMessage.SlotsSelected(selectionRange(context, interaction.anchor, interaction.current))])
+}
+
+export const update = (model: Model, message: Message, context: InteractionContext): Result =>
+  Message.match(message, {
+    StartedDrag: ({ eventId, minutes }) =>
+      stay({ interaction: Option.getOrElse(dragTo(context, eventId, minutes), () => model.interaction) }),
+    StartedResize: ({ eventId, edge }) =>
+      stay({ interaction: Option.getOrElse(startResize(context, eventId, edge), () => model.interaction) }),
+    StartedSelect: ({ minutes }) => {
+      const index = slotIndexAt(gridOf(context), minutes)
+
+      return stay({ interaction: { _tag: "Selecting", anchor: index, current: index } })
+    },
+    MovedPointer: ({ minutes }) => moved(model, context, minutes),
+    Released: () => released(model, context),
+    Cancelled: () => idle()
+  })

@@ -1,0 +1,231 @@
+import { describe, expect, it } from "@effect/vitest"
+import { Option } from "effect"
+import type { ScheduleEvent } from "../events.ts"
+import {
+  dropRange,
+  gridMinutes,
+  gridOf,
+  init,
+  Message,
+  OutMessage,
+  resizeRange,
+  selectedSlots,
+  selectionRange,
+  slotIndexAt,
+  update
+} from "./interaction.ts"
+import type { InteractionContext, Model } from "./interaction.ts"
+
+const event = (id: string, start: string, end: string): ScheduleEvent => ({
+  id,
+  title: id,
+  start: `2025-01-15 ${start}`,
+  end: `2025-01-15 ${end}`,
+  color: "blue"
+})
+
+const a = event("a", "09:00:00", "10:00:00")
+const b = event("b", "11:00:00", "12:00:00")
+
+const context: InteractionContext = {
+  date: "2025-01-15",
+  events: [a, b],
+  startTime: "08:00:00",
+  endTime: "18:00:00",
+  intervalMinutes: 15
+}
+
+const time = (value: string) => `2025-01-15 ${value}`
+
+const run = (messages: ReadonlyArray<Message>, ctx: InteractionContext = context) =>
+  messages.reduce<{ readonly model: Model; readonly outMessages: ReadonlyArray<OutMessage> }>(
+    (result, message) => update(result.model, message, ctx),
+    { model: init(), outMessages: [] }
+  )
+
+describe("day view grid math", () => {
+  it("measures the grid and finds slots", () => {
+    expect(gridMinutes(context)).toBe(600)
+    expect(gridMinutes({ date: "2025-01-15", events: [] })).toBe(1440)
+    expect(slotIndexAt(gridOf(context), -5)).toBe(0)
+    expect(slotIndexAt(gridOf(context), 70)).toBe(4)
+    expect(slotIndexAt(gridOf(context), 10_000)).toBe(39)
+  })
+
+  it("drops an event on the slot under the pointer, keeping its length", () => {
+    expect(dropRange(context, a, 70)).toEqual({ start: time("09:00:00"), end: time("10:00:00") })
+    expect(dropRange(context, a, 125)).toEqual({ start: time("10:00:00"), end: time("11:00:00") })
+  })
+
+  it("snaps a drop to eventDragInterval inside the day", () => {
+    const fine = { ...context, eventDragInterval: 5 }
+    expect(dropRange(fine, a, 62).start).toBe(time("09:00:00"))
+    expect(dropRange(fine, a, 1000).start).toBe(time("17:55:00"))
+    expect(dropRange(fine, a, -100).start).toBe(time("08:00:00"))
+    expect(dropRange({ ...fine, startTime: "08:07:00", endTime: "08:09:00" }, a, 1).start).toBe(time("08:07:00"))
+  })
+
+  it("resizes either edge, snapped and never shorter than a step", () => {
+    expect(resizeRange(context, a, "end", 150)).toEqual({ start: a.start, end: time("10:30:00") })
+    expect(resizeRange(context, a, "end", 10)).toEqual({ start: a.start, end: time("09:15:00") })
+    expect(resizeRange(context, a, "end", 9999).end).toBe(time("18:00:00"))
+    expect(resizeRange(context, a, "start", 30)).toEqual({ start: time("08:30:00"), end: a.end })
+    expect(resizeRange(context, a, "start", 200).start).toBe(time("09:45:00"))
+    expect(resizeRange({ ...context, eventResizeInterval: 30 }, a, "end", 100).end).toBe(time("09:30:00"))
+  })
+
+  it("selects whole slots between two points", () => {
+    expect(selectionRange(context, 5, 2)).toEqual({ rangeStart: time("08:30:00"), rangeEnd: time("09:30:00") })
+    expect(selectionRange({ ...context, endTime: "17:50:00" }, 39, 39).rangeEnd).toBe(time("17:50:00"))
+  })
+})
+
+describe("day view interactions, as the drag, resize and slot select hooks", () => {
+  it("drags an event and drops it", () => {
+    const dragging = run([Message.StartedDrag({ eventId: "a", minutes: 125 })])
+    expect(dragging.model.interaction).toEqual({
+      _tag: "Dragging",
+      eventId: "a",
+      start: time("10:00:00"),
+      end: time("11:00:00"),
+      valid: true
+    })
+    const done = run([
+      Message.StartedDrag({ eventId: "a", minutes: 125 }),
+      Message.MovedPointer({ minutes: 245 }),
+      Message.Released()
+    ])
+    expect(done.model).toEqual(init())
+    expect(done.outMessages).toEqual([
+      OutMessage.EventDropped({ eventId: "a", newStart: time("12:00:00"), newEnd: time("13:00:00") })
+    ])
+    expect(run([Message.StartedDrag({ eventId: "a", minutes: 70 }), Message.Released()]).outMessages).toEqual([])
+    expect(run([Message.StartedDrag({ eventId: "gone", minutes: 70 })]).model).toEqual(init())
+  })
+
+  it("rejects drops that overlap or that the caller refuses", () => {
+    const strict = { ...context, preventEventOverlap: true }
+    const over = run([Message.StartedDrag({ eventId: "a", minutes: 185 })], strict)
+    expect(over.model.interaction).toMatchObject({ valid: false })
+    expect(update(over.model, Message.Released(), strict).outMessages).toEqual([
+      OutMessage.DropRejected({
+        eventId: "a",
+        start: time("11:00:00"),
+        end: time("12:00:00"),
+        conflicts: ["b"],
+        reason: "overlap"
+      })
+    ])
+    expect(
+      run([Message.StartedDrag({ eventId: "a", minutes: 125 }), Message.Released()], {
+        ...context,
+        canDropEvent: () => false
+      }).outMessages
+    ).toEqual([
+      OutMessage.DropRejected({
+        eventId: "a",
+        start: time("10:00:00"),
+        end: time("11:00:00"),
+        conflicts: [],
+        reason: "rejected"
+      })
+    ])
+  })
+
+  it("resizes an event and reports it", () => {
+    const started = run([Message.StartedResize({ eventId: "a", edge: "end" })])
+    expect(started.model.interaction).toEqual({
+      _tag: "Resizing",
+      eventId: "a",
+      edge: "end",
+      start: a.start,
+      end: a.end,
+      valid: true
+    })
+    expect(
+      run([
+        Message.StartedResize({ eventId: "a", edge: "end" }),
+        Message.MovedPointer({ minutes: 150 }),
+        Message.Released()
+      ]).outMessages
+    ).toEqual([OutMessage.EventResized({ eventId: "a", newStart: a.start, newEnd: time("10:30:00") })])
+    expect(run([Message.StartedResize({ eventId: "a", edge: "start" }), Message.Released()]).outMessages).toEqual([])
+    expect(run([Message.StartedResize({ eventId: "gone", edge: "end" })]).model).toEqual(init())
+  })
+
+  it("rejects resizes that overlap or that the caller refuses", () => {
+    const strict = { ...context, preventEventOverlap: true }
+    expect(
+      run(
+        [
+          Message.StartedResize({ eventId: "a", edge: "end" }),
+          Message.MovedPointer({ minutes: 240 }),
+          Message.Released()
+        ],
+        strict
+      ).outMessages
+    ).toEqual([
+      OutMessage.ResizeRejected({
+        eventId: "a",
+        start: a.start,
+        end: time("12:00:00"),
+        edge: "end",
+        conflicts: ["b"],
+        reason: "overlap"
+      })
+    ])
+    expect(
+      run(
+        [
+          Message.StartedResize({ eventId: "a", edge: "end" }),
+          Message.MovedPointer({ minutes: 150 }),
+          Message.Released()
+        ],
+        {
+          ...context,
+          canResizeEventTo: () => false
+        }
+      ).outMessages
+    ).toEqual([
+      OutMessage.ResizeRejected({
+        eventId: "a",
+        start: a.start,
+        end: time("10:30:00"),
+        edge: "end",
+        conflicts: [],
+        reason: "rejected"
+      })
+    ])
+  })
+
+  it("keeps an interaction whose event disappeared, then ends it quietly", () => {
+    const dragging: Model = { interaction: { _tag: "Dragging", eventId: "gone", start: "", end: "", valid: true } }
+    const resizing: Model = {
+      interaction: { _tag: "Resizing", eventId: "gone", edge: "end", start: "", end: "", valid: true }
+    }
+    expect(update(dragging, Message.MovedPointer({ minutes: 10 }), context).model).toEqual(dragging)
+    expect(update(resizing, Message.MovedPointer({ minutes: 10 }), context).model).toEqual(resizing)
+    expect(update(dragging, Message.Released(), context)).toEqual({ model: init(), outMessages: [] })
+    expect(update(resizing, Message.Released(), context)).toEqual({ model: init(), outMessages: [] })
+  })
+
+  it("selects slots by dragging across them", () => {
+    const selecting = run([Message.StartedSelect({ minutes: 35 }), Message.MovedPointer({ minutes: 80 })])
+    expect(selectedSlots(selecting.model)).toEqual(Option.some([2, 5]))
+    expect(selectedSlots(init())).toEqual(Option.none())
+    expect(update(selecting.model, Message.Released(), context).outMessages).toEqual([
+      OutMessage.SlotsSelected({ rangeStart: time("08:30:00"), rangeEnd: time("09:30:00") })
+    ])
+  })
+
+  it("ignores moves and releases while idle, and cancels anything", () => {
+    expect(run([Message.MovedPointer({ minutes: 10 }), Message.Released()])).toEqual({ model: init(), outMessages: [] })
+    expect(run([Message.StartedSelect({ minutes: 35 }), Message.Cancelled()])).toEqual({
+      model: init(),
+      outMessages: []
+    })
+    expect(
+      run([Message.StartedSelect({ minutes: 35 }), Message.MovedPointer({ minutes: 40 }), Message.Released()])
+    ).toEqual({ model: init(), outMessages: [] })
+  })
+})

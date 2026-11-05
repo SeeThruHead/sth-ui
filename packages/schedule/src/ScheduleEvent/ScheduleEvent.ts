@@ -6,18 +6,23 @@ import { stylesApi } from "@sth-ui/core/styles/StylesApi.ts"
 import type { StylesApiProps, Sx } from "@sth-ui/core/styles/StylesApi.ts"
 import { accentStyle } from "@sth-ui/core/theme/accent.ts"
 import { customAccent } from "@sth-ui/core/theme/customAccent.ts"
-import { accent, fontWeight, radius } from "@sth-ui/core/theme/tokens.stylex.ts"
+import { accent, colors, fontWeight, radius } from "@sth-ui/core/theme/tokens.stylex.ts"
 import type { ScheduleEvent as EventData } from "../events.ts"
 
-export type ScheduleEventPart = "event" | "eventInner"
+export type ScheduleEventPart = "event" | "eventInner" | "eventResizeHandle"
 
 export type ScheduleEventProps<M> = StylesApiProps<ScheduleEventPart> & {
   readonly event: EventData
   readonly onClick?: M
-  readonly renderEventBody?: (event: EventData) => Child
+  readonly renderEventBody?: ((event: EventData) => Child) | undefined
   readonly nowrap?: boolean
   readonly cascade?: boolean
   readonly static?: boolean
+  readonly draggable?: boolean
+  readonly dragging?: boolean
+  readonly invalid?: boolean
+  readonly resizable?: boolean
+  readonly resizing?: boolean
   readonly layout: Sx
 }
 
@@ -30,7 +35,30 @@ const styles = stylex.create({
     zIndex: 3,
     boxSizing: "border-box"
   },
-  cascade: { zIndex: "var(--event-z-index, 3)" },
+  cascade: {
+    zIndex: {
+      default: "var(--event-z-index, 3)",
+      ":hover": "var(--event-z-index-raised, 9)",
+      ":focus-within": "var(--event-z-index-raised, 9)"
+    },
+    transitionProperty: "z-index",
+    transitionDuration: "0s",
+    transitionDelay: { default: "0s", ":hover": "var(--event-raise-delay, 600ms)", ":focus-within": "0s" }
+  },
+  dragging: { opacity: 0.2 },
+  resizing: { zIndex: 10 },
+  invalidInner: { outline: `1px solid ${colors.error}`, opacity: 0.6 },
+  grab: { cursor: { default: "grab", ":active": "grabbing" } },
+  handle: {
+    position: "absolute",
+    insetInline: "4px",
+    height: "6px",
+    zIndex: 1,
+    cursor: "ns-resize",
+    touchAction: "none"
+  },
+  handleStart: { top: 0 },
+  handleEnd: { bottom: 0 },
   inner: {
     backgroundColor: { default: accent.light, ":hover": accent.lightHover },
     color: accent.lightColor,
@@ -56,6 +84,32 @@ const styles = stylex.create({
   cascadeInner: { boxShadow: "0 0 0 1px var(--sth-color-body, white)" }
 })
 
+const flagNames = ["cascade", "draggable", "dragging", "invalid", "resizable", "resizing"] as const
+
+const flags = <M>(h: HtmlBuilder<M>, props: ScheduleEventProps<M>) =>
+  flagNames.filter((name) => props[name] === true).map((name) => h.DataAttribute(name, ""))
+
+const handle = <M>(
+  h: HtmlBuilder<M>,
+  props: ScheduleEventProps<M>,
+  edge: "start" | "end",
+  getStyles: ReturnType<typeof stylesApi<M, ScheduleEventPart>>
+): ReadonlyArray<Html> =>
+  props.resizable === true
+    ? [
+        h.div(
+          [
+            ...getStyles("eventResizeHandle", styles.handle, edge === "start" ? styles.handleStart : styles.handleEnd),
+            h.DataAttribute("resize-edge", edge),
+            h.DataAttribute("event-id", String(props.event.id)),
+            ...(typeof props.event.id === "number" ? [h.DataAttribute("event-numeric", "")] : []),
+            h.AriaHidden(true)
+          ],
+          []
+        )
+      ]
+    : []
+
 export const ScheduleEvent = <M>(h: HtmlBuilder<M>, props: ScheduleEventProps<M>): Html => {
   const getStyles = stylesApi<M, ScheduleEventPart>(h, props, undefined, "event")
   const event = props.event
@@ -69,12 +123,16 @@ export const ScheduleEvent = <M>(h: HtmlBuilder<M>, props: ScheduleEventProps<M>
         ...accentStyle(event.color, customAccent),
         styles.event,
         props.cascade === true && styles.cascade,
+        props.dragging === true && styles.dragging,
+        props.resizing === true && styles.resizing,
         props.layout
       ),
       h.DataAttribute("event-id", String(event.id)),
-      ...(props.cascade === true ? [h.DataAttribute("cascade", "")] : [])
+      ...(typeof event.id === "number" ? [h.DataAttribute("event-numeric", "")] : []),
+      ...flags(h, props)
     ],
     [
+      ...handle(h, props, "start", getStyles),
       h.button(
         [
           ...getStyles(
@@ -84,6 +142,8 @@ export const ScheduleEvent = <M>(h: HtmlBuilder<M>, props: ScheduleEventProps<M>
             props.nowrap === true && styles.nowrap,
             props.static === true && styles.still,
             props.cascade === true && styles.cascadeInner,
+            props.draggable === true && styles.grab,
+            props.invalid === true && styles.invalidInner,
             shared.focusRing
           ),
           h.Type("button"),
@@ -92,7 +152,8 @@ export const ScheduleEvent = <M>(h: HtmlBuilder<M>, props: ScheduleEventProps<M>
           ...(props.onClick === undefined ? [] : [h.OnClick(props.onClick)])
         ],
         [props.renderEventBody === undefined ? event.title : props.renderEventBody(event)]
-      )
+      ),
+      ...handle(h, props, "end", getStyles)
     ]
   )
 }

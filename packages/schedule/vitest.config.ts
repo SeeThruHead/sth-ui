@@ -10,7 +10,9 @@ const suite = await packageSuite({
     "src/dayLayout.ts",
     "src/labels.ts",
     "src/format.ts",
-    "src/businessHours.ts"
+    "src/businessHours.ts",
+    "src/placement.ts",
+    "src/DayView/interaction.ts"
   ]
 })
 
