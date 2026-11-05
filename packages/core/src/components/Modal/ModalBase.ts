@@ -161,16 +161,73 @@ export type ModalBaseOptions = {
   readonly transitionProps?: TransitionOptions
 }
 
-export type ModalBaseProps<M> = ModalBaseOptions &
+export type ModalStackOptions = {
+  readonly stack?: ReadonlyArray<string>
+}
+
+export type ModalFrameProps<M> = ModalBaseOptions &
+  ModalStackOptions &
   StylesApiProps<ModalBasePart> & {
     readonly model: Model
     readonly toParentMessage: (message: Message) => M
-    readonly title?: Child
-    readonly overlayProps?: Omit<OverlayProps<M>, "onClick" | "children">
-    readonly closeButtonProps?: Omit<CloseButtonProps<M>, "onClick">
-    readonly children: ReadonlyArray<Child>
   }
 
+export type ModalBaseProps<M> = ModalFrameProps<M> & {
+  readonly title?: Child
+  readonly overlayProps?: Omit<OverlayProps<M>, "onClick" | "children">
+  readonly closeButtonProps?: Omit<CloseButtonProps<M>, "onClick">
+  readonly children: ReadonlyArray<Child>
+}
+
+export type ModalParts<M> = {
+  readonly overlay: (props?: Omit<OverlayProps<M>, "onClick" | "children">) => Html
+  readonly content: (children: ReadonlyArray<Html>) => Html
+  readonly header: (children: ReadonlyArray<Html>) => Html
+  readonly title: (children: ReadonlyArray<Child>) => Html
+  readonly closeButton: (props?: Omit<CloseButtonProps<M>, "onClick">) => Html
+  readonly body: (children: ReadonlyArray<Child>) => Html
+}
+
+export const stackZIndex = (stack: ReadonlyArray<string>, id: string): string =>
+  `calc(${zIndex.modal} + ${stack.indexOf(id)} + 1)`
+
+export const stackOpened = (stack: ReadonlyArray<string>, id: string): ReadonlyArray<string> => [
+  ...stack.filter((item) => item !== id),
+  id
+]
+
+export const stackClosed = (stack: ReadonlyArray<string>, id: string): ReadonlyArray<string> =>
+  stack.filter((item) => item !== id)
+
+type StackState = { readonly stack: ReadonlyArray<string> | undefined; readonly current: boolean }
+
+const stackState = (stack: ReadonlyArray<string> | undefined, id: string): StackState => ({
+  stack,
+  current: stack === undefined || stack.at(-1) === id
+})
+
+const trapsFocus = (model: Model, props: ModalBaseOptions, stack: StackState): boolean => {
+  if (!model.isShowing) return false
+  if (!stack.current) return false
+
+  return props.trapFocus ?? true
+}
+
+const whenTrue = <A>(condition: boolean, make: () => A): ReadonlyArray<A> => {
+  if (!condition) return []
+
+  return [make()]
+}
+
+const overlayStyle = (model: Model, layout: Layout<unknown>, stack: StackState) => {
+  if (!stack.current) return styles.hidden
+  if (stack.stack === undefined) return Transition.transitionStyle(model, { ...layout.transition, transition: "fade" })
+
+  return Transition.transitionStyle(model, { ...layout.transition, transition: "fade", duration: 0 })
+}
+
+const zIndexOf = (props: { readonly zIndex?: string | number }, stack: StackState, id: string) =>
+  stack.stack === undefined ? mapDefined(props.zIndex, String) : stackZIndex(stack.stack, id)
 export type Layout<M> = {
   readonly root: ReadonlyArray<Sx>
   readonly inner: ReadonlyArray<Sx>
@@ -223,8 +280,12 @@ const styles = stylex.create({
   },
   title: { lineHeight: 1, padding: 0, margin: 0, fontWeight: fontWeight.regular, fontSize: fontSize.md },
   close: { marginInlineStart: "auto" },
-  body: { padding: modalVars.padding },
-  bodyAfterHeader: { paddingTop: 0 }
+  body: {
+    paddingInline: modalVars.padding,
+    paddingBottom: modalVars.padding,
+    paddingTop: { default: 0, ":only-child": modalVars.padding }
+  },
+  hidden: { opacity: 0, pointerEvents: "none" }
 })
 
 export type ModalBaseConfig = {
@@ -233,57 +294,71 @@ export type ModalBaseConfig = {
   readonly Portal?: PortalConfig
 }
 
-export const modalBase = (config: ModalBaseConfig) => {
+const trapStyles = { root: styles.trap }
+
+const trapped = <M>(h: HtmlBuilder<M>, active: boolean, returnFocus: boolean, child: Html): Html =>
+  FocusTrap(h, { active, returnFocus, styles: trapStyles, children: [child] })
+
+export const modalFrame = (config: ModalBaseConfig) => {
   const overlay = Overlay(config)
   const closeButton = CloseButton(config)
   const portal = Portal(config)
 
   return <M>(
     h: HtmlBuilder<M>,
-    props: ModalBaseProps<M>,
+    props: ModalFrameProps<M>,
     getStyles: GetStyles<M, ModalBasePart>,
-    layout: Layout<M>
+    layout: Layout<M>,
+    compose: (parts: ModalParts<M>) => ReadonlyArray<Html>,
+    labelled: boolean
   ): Html => {
     const { model, toParentMessage } = props
     if (!Transition.isVisible(model) && props.keepMounted !== true) return h.empty
     const requestClose = toParentMessage(Message.RequestedClose())
-    const withCloseButton = props.withCloseButton ?? true
-    const hasHeader = props.title !== undefined || withCloseButton
-    const header = h.header(getStyles("header", styles.header, ...layout.header), [
-      ...(props.title === undefined
-        ? []
-        : [h.h2([...getStyles("title", styles.title), h.Id(titleId(model))], [props.title])]),
-      ...(withCloseButton
-        ? [
-            h.div(getStyles("close", styles.close), [
-              closeButton(h, { label: "Close", ...props.closeButtonProps, onClick: requestClose })
-            ])
-          ]
-        : [])
-    ])
-    const content = h.section(
-      [
-        ...getStyles(
-          "content",
-          styles.content,
-          ...layout.content,
-          Transition.transitionStyle(model, layout.transition)
-        ),
-        ...Transition.transitionAttributes(h, model),
-        h.Role("dialog"),
-        h.AriaModal(true),
-        h.Tabindex(-1),
-        ...(props.title === undefined ? [] : [h.AriaLabelledBy(titleId(model))]),
-        h.AriaDescribedBy(bodyId(model))
-      ],
-      [
-        ...(hasHeader ? [header] : []),
-        h.div(
-          [...getStyles("body", styles.body, hasHeader && styles.bodyAfterHeader), h.Id(bodyId(model))],
-          props.children
-        )
-      ]
-    )
+    const stack = stackState(props.stack, model.id)
+    const hidden = model.isShowing && !stack.current
+    const sectionAttributes = [
+      ...getStyles(
+        "content",
+        styles.content,
+        ...layout.content,
+        Transition.transitionStyle(model, layout.transition),
+        hidden && styles.hidden
+      ),
+      ...Transition.transitionAttributes(h, model),
+      ...whenTrue(hidden, () => h.DataAttribute("hidden", "")),
+      h.Role("dialog"),
+      h.AriaModal(true),
+      h.Tabindex(-1),
+      ...whenTrue(labelled, () => h.AriaLabelledBy(titleId(model))),
+      h.AriaDescribedBy(bodyId(model))
+    ]
+    const parts: ModalParts<M> = {
+      overlay: (overlayProps) =>
+        overlay(h, {
+          fixed: true,
+          zIndex: modalVars.zIndex,
+          ...overlayProps,
+          ...((props.closeOnClickOutside ?? true) ? { onClick: requestClose } : {}),
+          ...forwardPart(props, layout.config, "overlay", { ...overlayProps }, overlayStyle(model, layout, stack))
+        }),
+      header: (children) => h.header(getStyles("header", styles.header, ...layout.header), children),
+      title: (children) => h.h2([...getStyles("title", styles.title), h.Id(titleId(model))], children),
+      closeButton: (closeProps) =>
+        h.div(getStyles("close", styles.close), [
+          closeButton(h, { label: "Close", ...closeProps, onClick: requestClose })
+        ]),
+      body: (children) => h.div([...getStyles("body", styles.body), h.Id(bodyId(model))], children),
+      content: (children) =>
+        h.div(getStyles("inner", styles.inner, ...layout.inner), [
+          trapped(
+            h,
+            trapsFocus(model, props, stack),
+            props.returnFocus !== false,
+            h.section(sectionAttributes, children)
+          )
+        ])
+    }
     const root = h.div(
       [
         ...getStyles(
@@ -294,44 +369,54 @@ export const modalBase = (config: ModalBaseConfig) => {
             [modalVars.radius, layout.radius],
             [modalVars.padding, mapDefined(props.padding, spacing)],
             [modalVars.shadow, mapDefined(props.shadow, shadowValue)],
-            [modalVars.zIndex, mapDefined(props.zIndex, String)]
+            [modalVars.zIndex, zIndexOf(props, stack, model.id)]
           )
         ),
         ...layout.attributes,
         ...(model.isShowing ? [h.DataAttribute("opened", "")] : []),
         ...((props.lockScroll ?? true) ? [h.DataAttribute("lock-scroll", "")] : []),
-        ...((props.closeOnEscape ?? true) ? [h.DataAttribute("close-on-escape", "")] : []),
+        ...((props.closeOnEscape ?? true) && stack.current ? [h.DataAttribute("close-on-escape", "")] : []),
         h.OnMount(Mount.mapMessage(ModalLifecycle(), toParentMessage))
       ],
-      [
-        ...((props.withOverlay ?? true)
-          ? [
-              overlay(h, {
-                fixed: true,
-                zIndex: modalVars.zIndex,
-                ...props.overlayProps,
-                ...((props.closeOnClickOutside ?? true) ? { onClick: requestClose } : {}),
-                ...forwardPart(
-                  props,
-                  layout.config,
-                  "overlay",
-                  props.overlayProps ?? {},
-                  Transition.transitionStyle(model, { ...layout.transition, transition: "fade" })
-                )
-              })
-            ]
-          : []),
-        h.div(getStyles("inner", styles.inner, ...layout.inner), [
-          FocusTrap(h, {
-            active: model.isShowing && (props.trapFocus ?? true),
-            returnFocus: props.returnFocus ?? true,
-            styles: { root: styles.trap },
-            children: [content]
-          })
-        ])
-      ]
+      compose(parts)
     )
 
     return (props.withinPortal ?? true) ? portal(h, { children: [root] }) : root
+  }
+}
+
+export const modalBase = (config: ModalBaseConfig) => {
+  const frame = modalFrame(config)
+
+  return <M>(
+    h: HtmlBuilder<M>,
+    props: ModalBaseProps<M>,
+    getStyles: GetStyles<M, ModalBasePart>,
+    layout: Layout<M>
+  ): Html => {
+    const withCloseButton = props.withCloseButton ?? true
+    const hasHeader = props.title !== undefined || withCloseButton
+
+    return frame(
+      h,
+      props,
+      getStyles,
+      layout,
+      (parts) => [
+        ...((props.withOverlay ?? true) ? [parts.overlay(props.overlayProps)] : []),
+        parts.content([
+          ...(hasHeader
+            ? [
+                parts.header([
+                  ...(props.title === undefined ? [] : [parts.title([props.title])]),
+                  ...(withCloseButton ? [parts.closeButton(props.closeButtonProps)] : [])
+                ])
+              ]
+            : []),
+          parts.body(props.children)
+        ])
+      ],
+      props.title !== undefined
+    )
   }
 }

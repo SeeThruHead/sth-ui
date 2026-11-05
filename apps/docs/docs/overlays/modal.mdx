@@ -48,7 +48,7 @@ style the panel.
 ## Behaviour
 
 `closeOnClickOutside`, `closeOnEscape`, `trapFocus`, `returnFocus` and `lockScroll` are all on by default.
-As in Mantine, Escape closes every open modal (one at a time is what `Modal.Stack` will add), except while text
+As in Mantine, Escape closes every open modal (one at a time inside a stack, below), except while text
 is being composed or when it is pressed in an element with `data-sth-stop-propagation="true"` (a dropdown inside
 the modal that uses Escape itself). The scroll lock adds the scrollbar's width to the page's right margin, so
 the page does not move when the scrollbar goes away.
@@ -61,8 +61,25 @@ end of the page, and `keepMounted` keeps it in the page while closed.
 The panel is a `dialog` with `aria-modal`, named by its title and described by its body. Give the close button
 a better name with `closeButtonProps: { label: "Close sign in" }` if "Close" is ambiguous.
 
-## Not ported yet
+## Compound components
 
-`Modal.Root` and its compound parts (`Modal.Overlay`, `Modal.Content`, `Modal.Header`...) and `Modal.Stack` are
-a follow-up; every part can already be styled through the Styles API (`root`, `inner`, `content`, `header`,
-`overlay`, `title`, `body`, `close`).
+`ui.ModalRoot` takes the same props as `ui.Modal` except `title`, `withCloseButton`, `overlayProps`,
+`closeButtonProps` and `children`, and builds the modal from parts instead, as Mantine's `Modal.Root` does with
+`Modal.Overlay`, `Modal.Content`, `Modal.Header`, `Modal.Title`, `Modal.CloseButton` and `Modal.Body`:
+`children: (modal) => [modal.overlay(), modal.content([modal.header([modal.title([...]), modal.closeButton()]), modal.body([...])])]`.
+Each part keeps its Styles API name.
+
+<Example height={120} story="overlays-modal--compound" caption="Open modal: a modal built from its parts" />
+
+## Modal.Stack
+
+Pass `stack`, the ids of the open modals in the order they opened, to every modal of a stack. Only the last one
+takes Escape, traps focus and shows its overlay; the others stay in place, hidden, under it, and each sits one
+z-index above the one before. Keep `stack` in your model with `Modal.stackOpened(stack, id)` on a modal's `Opened`
+out message and `Modal.stackClosed(stack, id)` on `Closed`, as `useModalsStack` does.
+
+<Example
+  height={120}
+  story="overlays-modal--stack"
+  caption="Open modal, then Delete and Confirm: each opens over the last, and Escape closes one at a time"
+/>

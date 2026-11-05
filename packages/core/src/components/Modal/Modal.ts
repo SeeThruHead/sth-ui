@@ -4,13 +4,34 @@ import type { Html, HtmlBuilder } from "foldkit/html"
 import type { ComponentConfig } from "../../styles/StylesApi.ts"
 import { rem } from "../../theme/units.ts"
 import { modalVars } from "./Modal.stylex.ts"
-import type { ModalBaseConfig, ModalBaseOptions, ModalBasePart, ModalBaseProps } from "./ModalBase.ts"
+import type {
+  Layout,
+  ModalBaseConfig,
+  ModalBaseOptions,
+  ModalBasePart,
+  ModalBaseProps,
+  ModalFrameProps,
+  ModalParts
+} from "./ModalBase.ts"
 import { radiusValue, sizeValue } from "../../styles/styleProps.ts"
 import { mapDefined, setDefinedVars, setVars, stylesApi, withDefaults } from "../../styles/StylesApi.ts"
-import { modalBase } from "./ModalBase.ts"
+import { modalBase, modalFrame } from "./ModalBase.ts"
 
-export { Message, Model, OutMessage, bodyId, close, init, open, titleId, update } from "./ModalBase.ts"
-export type { Result } from "./ModalBase.ts"
+export {
+  Message,
+  Model,
+  OutMessage,
+  bodyId,
+  close,
+  init,
+  open,
+  stackClosed,
+  stackOpened,
+  stackZIndex,
+  titleId,
+  update
+} from "./ModalBase.ts"
+export type { ModalParts, Result } from "./ModalBase.ts"
 
 export type ModalPart = ModalBasePart
 
@@ -67,34 +88,60 @@ const sizeStyle = (size: ModalOptions["size"]) => {
   return isModalSize(size) ? sizes[size] : setVars([modalVars.size, size])
 }
 
+const modalLayout = <M>(h: HtmlBuilder<M>, props: ModalOptions, config: ModalConfig | undefined): Layout<M> => {
+  const full = props.fullScreen === true
+  const centered = props.centered === true
+
+  return {
+    root: [
+      styles.root,
+      sizeStyle(props.size),
+      setDefinedVars(
+        [modalVars.xOffset, mapDefined(props.xOffset, sizeValue)],
+        [modalVars.yOffset, mapDefined(props.yOffset, sizeValue)]
+      )
+    ],
+    inner: [styles.inner, centered && styles.centered, full && styles.innerFull],
+    content: [styles.content, full && styles.contentFull],
+    header: [styles.header, full && styles.headerFull],
+    attributes: [
+      ...(centered ? [h.DataAttribute("centered", "")] : []),
+      ...(full ? [h.DataAttribute("full-screen", "")] : [])
+    ],
+    transition: { duration: 200, transition: "fade-down", ...props.transitionProps },
+    radius: full ? "0" : mapDefined(props.radius, radiusValue),
+    config
+  }
+}
+
 export const Modal = (config: ModalBaseConfig & { readonly Modal?: ModalConfig }) => {
   const base = modalBase(config)
 
   return <M>(h: HtmlBuilder<M>, input: ModalProps<M>): Html => {
     const props = withDefaults(config.Modal, input)
-    const getStyles = stylesApi<M, ModalPart>(h, props, config.Modal, "root")
-    const full = props.fullScreen === true
-    const centered = props.centered === true
 
-    return base(h, props, getStyles, {
-      root: [
-        styles.root,
-        sizeStyle(props.size),
-        setDefinedVars(
-          [modalVars.xOffset, mapDefined(props.xOffset, sizeValue)],
-          [modalVars.yOffset, mapDefined(props.yOffset, sizeValue)]
-        )
-      ],
-      inner: [styles.inner, centered && styles.centered, full && styles.innerFull],
-      content: [styles.content, full && styles.contentFull],
-      header: [styles.header, full && styles.headerFull],
-      attributes: [
-        ...(centered ? [h.DataAttribute("centered", "")] : []),
-        ...(full ? [h.DataAttribute("full-screen", "")] : [])
-      ],
-      transition: { duration: 200, transition: "fade-down", ...props.transitionProps },
-      radius: full ? "0" : mapDefined(props.radius, radiusValue),
-      config: config.Modal
-    })
+    return base(h, props, stylesApi<M, ModalPart>(h, props, config.Modal, "root"), modalLayout(h, props, config.Modal))
+  }
+}
+
+export type ModalRootProps<M> = ModalFrameProps<M> &
+  ModalOptions & {
+    readonly children: (parts: ModalParts<M>) => ReadonlyArray<Html>
+  }
+
+export const ModalRoot = (config: ModalBaseConfig & { readonly Modal?: ModalConfig }) => {
+  const frame = modalFrame(config)
+
+  return <M>(h: HtmlBuilder<M>, input: ModalRootProps<M>): Html => {
+    const props = withDefaults(config.Modal, input)
+
+    return frame(
+      h,
+      props,
+      stylesApi<M, ModalPart>(h, props, config.Modal, "root"),
+      modalLayout(h, props, config.Modal),
+      props.children,
+      true
+    )
   }
 }

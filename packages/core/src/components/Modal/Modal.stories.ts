@@ -6,6 +6,8 @@ import { defineMessageUnion } from "foldkit/message"
 import { expect, userEvent, waitFor, within } from "storybook/test"
 import { app, demoApp, eventsView } from "../../stories/harness.ts"
 import * as CenteredDemo from "./demos/centered.ts"
+import * as CompoundDemo from "./demos/compound.ts"
+import * as StackDemo from "./demos/stack.ts"
 import * as OpenedDemo from "./demos/opened.ts"
 import * as UsageDemo from "./demos/usage.ts"
 import type { Ui } from "../../Ui.ts"
@@ -172,6 +174,7 @@ export const Options: StoryObj = {
     await expect(box(content).width).toBe(300)
     await expect(box(content).top).toBe(40)
     await expect(within(content).queryByRole("button", { name: "Close" })).toBeNull()
+    await expect(getComputedStyle(present(content.lastElementChild)).paddingTop).toBe("16px")
     await waitFor(() => expect(getComputedStyle(document.body).overflow).not.toBe("hidden"))
     await userEvent.keyboard("{Escape}")
     await userEvent.click(present(canvasElement.querySelector("[data-backdrop]")))
@@ -373,5 +376,86 @@ export const ClosingCenteredDemo: StoryObj = {
     await waitFor(() => expect(within(document.body).queryByRole("dialog")).toBeNull())
     await userEvent.click(within(canvasElement).getByRole("button", { name: "Open modal" }))
     await waitFor(() => expect(within(document.body).getByRole("dialog", { name: "Centered" })).toBeVisible())
+  }
+}
+
+const page = within(document.body)
+
+export const Compound: StoryObj = {
+  render: demoApp(CompoundDemo),
+  play: async ({ canvasElement }) => {
+    await expect(await within(canvasElement).findByRole("button", { name: "Open modal" })).toBeVisible()
+    await expect(page.queryByRole("dialog")).toBeNull()
+  }
+}
+
+export const OpeningCompound: StoryObj = {
+  render: demoApp(CompoundDemo),
+  play: async ({ canvasElement }) => {
+    const user = userEvent.setup()
+    await user.click(await within(canvasElement).findByRole("button", { name: "Open modal" }))
+    const compound = await page.findByRole("dialog", { name: "Modal title" })
+    await expect(compound).toHaveAccessibleDescription("Modal content")
+    await expect(getComputedStyle(present(page.getByText("Modal content"))).paddingTop).toBe("0px")
+    await user.click(within(compound).getByRole("button", { name: "Close" }))
+    await waitFor(() => expect(page.queryByRole("dialog")).toBeNull())
+  }
+}
+
+export const Stack: StoryObj = {
+  render: demoApp(StackDemo),
+  play: async ({ canvasElement }) => {
+    await expect(await within(canvasElement).findByRole("button", { name: "Open modal" })).toBeVisible()
+    await expect(page.queryByRole("dialog")).toBeNull()
+  }
+}
+
+const zOf = (modal: HTMLElement) => Number(getComputedStyle(present(modal.parentElement?.parentElement)).zIndex)
+
+export const Stacking: StoryObj = {
+  render: demoApp(StackDemo),
+  play: async ({ canvasElement }) => {
+    const user = userEvent.setup()
+    await user.click(await within(canvasElement).findByRole("button", { name: "Open modal" }))
+    const first = await page.findByRole("dialog", { name: "Delete this page?" })
+    await user.click(within(first).getByRole("button", { name: "Delete" }))
+    const second = await page.findByRole("dialog", { name: "Confirm action" })
+    await waitFor(() => expect(first).toHaveAttribute("data-hidden"))
+    await expect(getComputedStyle(first).opacity).toBe("0")
+    await expect(zOf(second)).toBeGreaterThan(zOf(first))
+    await waitFor(() => expect(second.contains(document.activeElement)).toBe(true))
+    await user.keyboard("{Escape}")
+    await waitFor(() => expect(page.queryByRole("dialog", { name: "Confirm action" })).toBeNull())
+    await waitFor(() => expect(first).not.toHaveAttribute("data-hidden"))
+    await user.click(within(first).getByRole("button", { name: "Delete" }))
+    const again = await page.findByRole("dialog", { name: "Confirm action" })
+    await user.click(within(again).getByRole("button", { name: "Confirm" }))
+    const last = await page.findByRole("dialog", { name: "Really confirm action" })
+    await waitFor(() => expect(again).toHaveAttribute("data-hidden"))
+    await user.click(within(last).getByRole("button", { name: "Confirm" }))
+    await waitFor(() => expect(page.queryAllByRole("dialog")).toHaveLength(0))
+    await user.click(within(canvasElement).getByRole("button", { name: "Open modal" }))
+    await user.click(
+      within(await page.findByRole("dialog", { name: "Delete this page?" })).getByRole("button", { name: "Cancel" })
+    )
+    await waitFor(() => expect(page.queryAllByRole("dialog")).toHaveLength(0))
+  }
+}
+
+export const CloseButtonOnly: StoryObj = {
+  render: modalStory({}, true),
+  play: async () => {
+    const content = await page.findByRole("dialog")
+    await expect(within(content).getByRole("button", { name: "Close" })).toBeVisible()
+    await expect(content).not.toHaveAttribute("aria-labelledby")
+    await expect(getComputedStyle(present(content.lastElementChild)).paddingTop).toBe("0px")
+  }
+}
+
+export const TitleOnly: StoryObj = {
+  render: modalStory({ title: "Title only", withCloseButton: false }, true),
+  play: async () => {
+    const content = await page.findByRole("dialog", { name: "Title only" })
+    await expect(within(content).queryByRole("button", { name: "Close" })).toBeNull()
   }
 }
