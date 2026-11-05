@@ -19,6 +19,7 @@ import type { EventOverlapMode } from "../dayLayout.ts"
 import { dateOf } from "../datetime.ts"
 import type { DateTimeString } from "../datetime.ts"
 import { gridOf, selectedSlots } from "../DayView/interaction.ts"
+import type { Interaction } from "../DayView/interaction.ts"
 import { gotInteraction, Message as ViewMessage } from "../DayView/model.ts"
 import type { Message as ViewMessageType, Model as ViewModel } from "../DayView/model.ts"
 import { gestureFlags, WatchTimeGrid } from "../DayView/pointer.ts"
@@ -37,13 +38,12 @@ import {
   columnChildren,
   indicatorNodes,
   labelNodes,
-  ScrollToTime,
-  SlotKeyboard,
+  GridBehaviour,
   timeGridStyles
 } from "../TimeGrid/TimeGrid.ts"
 import type { ColumnContext, GridSettings, TimeGridPart } from "../TimeGrid/TimeGrid.ts"
 import { timeGridVars } from "../TimeGrid/TimeGrid.stylex.ts"
-import { weekDays, weekViewEvents } from "../weekLayout.ts"
+import { lastDayOf, weekDays, weekViewEvents } from "../weekLayout.ts"
 import type { WeekAllDayEvent } from "../weekLayout.ts"
 import { weekViewVars } from "./WeekView.stylex.ts"
 
@@ -244,6 +244,7 @@ const styles = stylex.create({
     backgroundColor: { default: "transparent", ":hover": `light-dark(${palette.gray1}, ${palette.dark5})` }
   },
   inner: { display: "flex", position: "relative" },
+  dropTarget: { backgroundColor: { default: accent.light, ":hover": accent.light } },
   labels: { flex: "0 0 80px" },
   day: {
     flex: 1,
@@ -263,6 +264,13 @@ const timeGridParts = {
 } as const
 
 const agenda = AgendaView({})
+
+const allDayDropDays = (interaction: Interaction, days: ReadonlyArray<DateString>): ReadonlyArray<DateString> => {
+  if (interaction._tag !== "Dragging") return []
+  if (!interaction.allDay) return []
+
+  return days.filter((day) => day >= dateOf(interaction.start) && day <= lastDayOf(interaction))
+}
 
 export const WeekView =
   (config: { readonly WeekView?: WeekViewConfig }) =>
@@ -409,6 +417,8 @@ export const WeekView =
         nowrap: true,
         static: isStatic,
         hanging: event.position.hanging,
+        draggable: column.canDrag(event),
+        dragging: column.interaction._tag === "Dragging" && column.interaction.eventId === event.id,
         renderEventBody: props.renderEventBody,
         renderEvent: props.renderEvent,
         ...(props.onEventClick === undefined || isStatic ? {} : { onClick: props.onEventClick(event) }),
@@ -423,12 +433,21 @@ export const WeekView =
         )
       })
 
+    const dropDays = allDayDropDays(column.interaction, days)
+    const isDropTarget = (day: DateString) => dropDays.includes(day)
+
     const allDaySlot = (day: DateString, index: number) =>
       h.keyed("button")(
         `all-day-${day}`,
         [
-          ...getStyles("weekViewDaySlot", styles.allDaySlot, isStatic && timeGridStyles.still),
+          ...getStyles(
+            "weekViewDaySlot",
+            styles.allDaySlot,
+            isStatic && timeGridStyles.still,
+            isDropTarget(day) && styles.dropTarget
+          ),
           h.Type("button"),
+          ...(isDropTarget(day) ? [h.DataAttribute("drop-target", "")] : []),
           h.DataAttribute("all-day", ""),
           h.AriaLabel(`${labels.allDay} ${day}`),
           h.Tabindex(!isStatic && index === 0 ? 0 : -1),
@@ -457,8 +476,7 @@ export const WeekView =
             ...getStyles("weekViewDaySlots", timeGridStyles.column),
             h.DataAttribute("time-grid", ""),
             h.DataAttribute("date", day.date),
-            h.DataAttribute("grid-minutes", String(grid.span)),
-            h.OnMount(Mount.mapMessage(SlotKeyboard(), Function.absurd<M>))
+            h.DataAttribute("grid-minutes", String(grid.span))
           ],
           columnChildren(column, {
             date: day.date,
@@ -505,14 +523,17 @@ export const WeekView =
     const allDayRow =
       (props.withAllDaySlots ?? true)
         ? [
-            h.div(getStyles("weekViewAllDaySlots", styles.allDaySlots), [
-              h.div(getStyles("weekViewAllDaySlotsLabel", styles.allDayLabel), [labels.allDay]),
-              h.div(getStyles("weekViewAllDaySlotsList", styles.allDayList), [
-                ...allDayBackground,
-                h.div(getStyles("weekViewAllDaySlotsEvents", styles.allDayEvents), data.allDayEvents.map(allDayNode)),
-                ...days.map(allDaySlot)
-              ])
-            ])
+            h.div(
+              [...getStyles("weekViewAllDaySlots", styles.allDaySlots), h.DataAttribute("all-day-row", "")],
+              [
+                h.div(getStyles("weekViewAllDaySlotsLabel", styles.allDayLabel), [labels.allDay]),
+                h.div(getStyles("weekViewAllDaySlotsList", styles.allDayList), [
+                  ...allDayBackground,
+                  h.div(getStyles("weekViewAllDaySlotsEvents", styles.allDayEvents), data.allDayEvents.map(allDayNode)),
+                  ...days.map(allDaySlot)
+                ])
+              ]
+            )
           ]
         : []
 
@@ -520,13 +541,9 @@ export const WeekView =
       h.div(
         [
           ...getStyles("weekViewScrollArea", styles.scrollArea),
-          ...(props.startScrollTime === undefined
-            ? []
-            : [
-                h.OnMount(
-                  Mount.mapMessage(ScrollToTime({ startScrollTime: props.startScrollTime }), Function.absurd<M>)
-                )
-              ])
+          h.OnMount(
+            Mount.mapMessage(GridBehaviour({ startScrollTime: props.startScrollTime ?? "" }), Function.absurd<M>)
+          )
         ],
         [
           h.div(getStyles("weekViewHeader", styles.header), [
@@ -543,10 +560,8 @@ export const WeekView =
             ),
             ...days.map(dayLabel)
           ]),
-          ...allDayRow,
           h.div(
             [
-              ...getStyles("weekViewInner", styles.inner),
               ...gestureFlags({
                 drag: interactive && props.withEventsDragAndDrop === true,
                 resize: interactive && props.withEventResize === true,
@@ -558,8 +573,11 @@ export const WeekView =
                 : [h.OnMount(Mount.mapMessage(WatchTimeGrid(), (message) => send(gotInteraction(message))))])
             ],
             [
-              h.div(getStyles("weekViewSlotLabels", styles.labels), labelNodes(h, part, settings, date)),
-              ...data.dayEvents.map(dayColumn)
+              ...allDayRow,
+              h.div(getStyles("weekViewInner", styles.inner), [
+                h.div(getStyles("weekViewSlotLabels", styles.labels), labelNodes(h, part, settings, date)),
+                ...data.dayEvents.map(dayColumn)
+              ])
             ]
           )
         ]

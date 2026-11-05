@@ -1,7 +1,7 @@
 ---
 title: WeekView
 description: "A week of a schedule: day columns of timed events, a row of all-day events across the week, business hours and the current time."
-status: building
+status: built
 ticket: su-zx8o
 files:
   - schedule/WeekView/WeekView.ts
@@ -20,7 +20,8 @@ square edge where they continue past the week. Recurring events are expanded for
 
 Like [DayView](/schedule/day-view), it keeps no state of its own: `onDateChange` gets the date a week before or after,
 or today, and `onDayClick` the day whose heading was clicked. Pass the view's `model` (from `DayView/model.ts`) with
-`toParentMessage` to drag events between days and times, resize them, select slots, drop items from outside and open
+`toParentMessage` to drag events between days and times (all-day events move to the day they are dropped on,
+keeping their length), resize them, select slots, drop items from outside and open
 the agenda; `update` reports the same out messages as the day view.
 
 <Example
@@ -46,7 +47,7 @@ first and last day plus the year, or whatever `renderWeekLabel` returns.
 
 `startTime`, `endTime`, `intervalMinutes` (60), `slotLabelInterval`, `slotLabelFormat`, `slotHeight`,
 `allDaySlotHeight`, `withSubHourGridLines`, `withAllDaySlots`, `highlightBusinessHours`, `businessHours`,
-`startScrollTime` and `maxHeight` work as in the day view. Give `now` to draw the current time line on its day;
+`startScrollTime` and `maxHeight` work as in the day view. Arrow keys move between slots and across days. Give `now` to draw the current time line on its day;
 `forceCurrentTimeIndicator` draws it on the same weekday of any week shown.
 
 ## Differences from Mantine
@@ -55,4 +56,3 @@ first and last day plus the year, or whatever `renderWeekLabel` returns.
 - Clicking a weekday heading calls `onDayClick` instead of both `onViewChange("day")` and `onDateChange`, since a click
   sends one Message.
 - The current time line is drawn on its day's column only, with its time shown when that is the first column.
-- All-day events cannot be dragged between days or resized yet, and arrow keys move between slots of one day only.

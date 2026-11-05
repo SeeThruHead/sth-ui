@@ -32,8 +32,7 @@ import {
   columnChildren,
   indicatorNodes,
   labelNodes,
-  ScrollToTime,
-  SlotKeyboard,
+  GridBehaviour,
   timeGridStyles
 } from "../TimeGrid/TimeGrid.ts"
 import type { ColumnContext, GridSettings, TimeGridPart } from "../TimeGrid/TimeGrid.ts"
@@ -376,13 +375,12 @@ export const DayView =
               h.div(
                 [
                   ...getStyles("dayViewScrollArea", styles.scrollArea),
-                  ...(props.startScrollTime === undefined
-                    ? []
-                    : [
-                        h.OnMount(
-                          Mount.mapMessage(ScrollToTime({ startScrollTime: props.startScrollTime }), Function.absurd<M>)
-                        )
-                      ])
+                  h.OnMount(
+                    Mount.mapMessage(
+                      GridBehaviour({ startScrollTime: props.startScrollTime ?? "" }),
+                      Function.absurd<M>
+                    )
+                  )
                 ],
                 [
                   h.div(getStyles("dayViewInner", styles.inner), [
@@ -447,8 +445,7 @@ export const DayView =
                             ...getStyles("dayViewTimeSlots", timeGridStyles.column),
                             h.DataAttribute("time-grid", ""),
                             h.DataAttribute("grid-minutes", String(grid.span)),
-                            h.DataAttribute("date", date),
-                            h.OnMount(Mount.mapMessage(SlotKeyboard(), Function.absurd<M>))
+                            h.DataAttribute("date", date)
                           ],
                           [
                             ...columnChildren(column, {

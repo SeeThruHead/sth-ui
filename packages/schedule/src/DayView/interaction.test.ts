@@ -82,16 +82,17 @@ describe("day view grid math", () => {
 
 describe("day view interactions, as the drag, resize and slot select hooks", () => {
   it("drags an event and drops it", () => {
-    const dragging = run([Message.StartedDrag({ date: "2025-01-15", eventId: "a", minutes: 125 })])
+    const dragging = run([Message.StartedDrag({ date: "2025-01-15", allDay: false, eventId: "a", minutes: 125 })])
     expect(dragging.model.interaction).toEqual({
       _tag: "Dragging",
       eventId: "a",
+      allDay: false,
       start: time("10:00:00"),
       end: time("11:00:00"),
       valid: true
     })
     const done = run([
-      Message.StartedDrag({ date: "2025-01-15", eventId: "a", minutes: 125 }),
+      Message.StartedDrag({ date: "2025-01-15", allDay: false, eventId: "a", minutes: 125 }),
       Message.MovedPointer({ date: "2025-01-15", minutes: 245 }),
       Message.Released()
     ])
@@ -100,14 +101,17 @@ describe("day view interactions, as the drag, resize and slot select hooks", () 
       OutMessage.EventDropped({ eventId: "a", newStart: time("12:00:00"), newEnd: time("13:00:00") })
     ])
     expect(
-      run([Message.StartedDrag({ date: "2025-01-15", eventId: "a", minutes: 70 }), Message.Released()]).outMessages
+      run([Message.StartedDrag({ date: "2025-01-15", allDay: false, eventId: "a", minutes: 70 }), Message.Released()])
+        .outMessages
     ).toEqual([])
-    expect(run([Message.StartedDrag({ date: "2025-01-15", eventId: "gone", minutes: 70 })]).model).toEqual(init())
+    expect(
+      run([Message.StartedDrag({ date: "2025-01-15", allDay: false, eventId: "gone", minutes: 70 })]).model
+    ).toEqual(init())
   })
 
   it("rejects drops that overlap or that the caller refuses", () => {
     const strict = { ...context, preventEventOverlap: true }
-    const over = run([Message.StartedDrag({ date: "2025-01-15", eventId: "a", minutes: 185 })], strict)
+    const over = run([Message.StartedDrag({ date: "2025-01-15", allDay: false, eventId: "a", minutes: 185 })], strict)
     expect(over.model.interaction).toMatchObject({ valid: false })
     expect(update(over.model, Message.Released(), strict).outMessages).toEqual([
       OutMessage.DropRejected({
@@ -119,10 +123,13 @@ describe("day view interactions, as the drag, resize and slot select hooks", () 
       })
     ])
     expect(
-      run([Message.StartedDrag({ date: "2025-01-15", eventId: "a", minutes: 125 }), Message.Released()], {
-        ...context,
-        canDropEvent: () => false
-      }).outMessages
+      run(
+        [Message.StartedDrag({ date: "2025-01-15", allDay: false, eventId: "a", minutes: 125 }), Message.Released()],
+        {
+          ...context,
+          canDropEvent: () => false
+        }
+      ).outMessages
     ).toEqual([
       OutMessage.DropRejected({
         eventId: "a",
@@ -201,7 +208,9 @@ describe("day view interactions, as the drag, resize and slot select hooks", () 
   })
 
   it("keeps an interaction whose event disappeared, then ends it quietly", () => {
-    const dragging: Model = { interaction: { _tag: "Dragging", eventId: "gone", start: "", end: "", valid: true } }
+    const dragging: Model = {
+      interaction: { _tag: "Dragging", eventId: "gone", allDay: false, start: "", end: "", valid: true }
+    }
     const resizing: Model = {
       interaction: { _tag: "Resizing", eventId: "gone", edge: "end", start: "", end: "", valid: true }
     }
@@ -261,5 +270,21 @@ describe("day view interactions, as the drag, resize and slot select hooks", () 
         canDropExternalEvent: () => true
       }).outMessages
     ).toHaveLength(1)
+  })
+
+  it("drags all-day events to midnight of another day, keeping their length", () => {
+    const trip = { id: "trip", title: "Trip", start: "2025-01-15 00:00:00", end: "2025-01-17 00:00:00", color: "blue" }
+    const dragging = run(
+      [
+        Message.StartedDrag({ date: "2025-01-16", allDay: true, eventId: "trip", minutes: 0 }),
+        Message.MovedPointer({ date: "2025-01-18", minutes: 300 })
+      ],
+      { ...context, events: [trip] }
+    )
+    expect(dragging.model.interaction).toMatchObject({
+      start: "2025-01-18 00:00:00",
+      end: "2025-01-20 00:00:00",
+      allDay: true
+    })
   })
 })

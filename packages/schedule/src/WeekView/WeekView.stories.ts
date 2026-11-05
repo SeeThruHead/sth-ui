@@ -65,6 +65,17 @@ export const Clicking: StoryObj = {
     const slots = canvas.getAllByRole("button", { name: "Time slot 13:00:00 - 13:30:00" })
     await userEvent.click(slots[2] ?? slots[0] ?? canvasElement)
     await expect(await canvas.findByText("Slot at 2025-01-15 13:00:00")).toBeVisible()
+    const monday = columnOf(canvasElement, "2025-01-13").querySelector("[data-time-slot]")
+    if (!(monday instanceof HTMLElement)) throw new Error("no slot")
+    monday.focus()
+    await userEvent.keyboard("{ArrowRight}{ArrowDown}")
+    await waitFor(() =>
+      expect(columnOf(canvasElement, "2025-01-14").querySelectorAll("[data-time-slot]")[1]).toHaveFocus()
+    )
+    await userEvent.keyboard("{ArrowLeft}{ArrowLeft}")
+    await waitFor(() =>
+      expect(columnOf(canvasElement, "2025-01-13").querySelectorAll("[data-time-slot]")[1]).toHaveFocus()
+    )
     await userEvent.click(canvas.getByRole("button", { name: "Next" }))
     await expect(await canvas.findByText("Jan 20 – Jan 26, 2025")).toBeVisible()
     await userEvent.click(canvas.getByRole("button", { name: "Previous" }))
@@ -115,5 +126,25 @@ export const Options: StoryObj = {
     await expect(canvas.getAllByText("All day")).toHaveLength(1)
     await expect(canvas.getByRole("button", { name: "Previous" })).toHaveAttribute("data-hint", "back")
     await expect(canvasElement.querySelectorAll('[data-tone="quiet"]')).toHaveLength(7)
+  }
+}
+
+export const DraggingAllDay: StoryObj = {
+  render: demoApp(UsageDemo),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const holiday = await canvas.findByRole("button", { name: "Holiday" })
+    const box = holiday.getBoundingClientRect()
+    const start = { clientX: box.left + 10, clientY: box.top + box.height / 2 }
+    const tuesday = columnOf(canvasElement, "2025-01-14").getBoundingClientRect()
+    const target = { clientX: tuesday.left + tuesday.width / 2, clientY: start.clientY }
+    pointer(holiday, "pointerdown", start)
+    pointer(document, "pointermove", target)
+    await waitFor(() =>
+      expect(canvas.getByRole("button", { name: "All day 2025-01-14" })).toHaveAttribute("data-drop-target")
+    )
+    await expect(holiday.closest("[data-event-id]")).toHaveAttribute("data-dragging")
+    pointer(document, "pointerup", target)
+    await expect(await canvas.findByText("Moved to 2025-01-14 00:00:00")).toBeVisible()
   }
 }

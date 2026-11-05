@@ -47,7 +47,7 @@ export const weekDays = (date: DateString, options: WeekOptions = {}): Arr.NonEm
   return Arr.isReadonlyArrayNonEmpty(workdays) ? workdays : all
 }
 
-export const lastDayOf = (event: ScheduleEvent): DateString =>
+export const lastDayOf = (event: Pick<ScheduleEvent, "start" | "end">): DateString =>
   timeOf(event.end) === "00:00:00" && dateOf(event.end) > dateOf(event.start)
     ? addDays(dateOf(event.end), -1)
     : dateOf(event.end)

@@ -85,6 +85,7 @@ const pressEvent = (root: HTMLElement, event: PointerEvent) =>
       begin(root, event)
       root.setAttribute("data-press-event", String(owner.getAttribute("data-event-id")))
       root.toggleAttribute("data-press-numeric", owner.hasAttribute("data-event-numeric"))
+      root.toggleAttribute("data-press-all-day", owner.closest("[data-all-day-row]") !== null)
 
       return true
     }
@@ -122,7 +123,8 @@ const startPendingDrag = (root: HTMLElement, event: PointerEvent, offer: Offer) 
   root.removeAttribute("data-press-event")
   root.setAttribute("data-interacting", "")
   root.setAttribute("data-moved", "")
-  Option.map(pointOf(root, event), (point) => offer(Message.StartedDrag({ eventId, ...point })))
+  const allDay = root.hasAttribute("data-press-all-day")
+  Option.map(pointOf(root, event), (point) => offer(Message.StartedDrag({ eventId, allDay, ...point })))
 }
 
 const move = (root: HTMLElement, offer: Offer) => (event: PointerEvent) => {

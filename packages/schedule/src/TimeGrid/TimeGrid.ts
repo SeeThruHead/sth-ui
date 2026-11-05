@@ -1,5 +1,5 @@
 import * as stylex from "@stylexjs/stylex"
-import { Effect, Option, Schema, Stream } from "effect"
+import { Array as Arr, Effect, Option, Schema, Stream } from "effect"
 import type { Attribute, Html, HtmlBuilder } from "foldkit/html"
 import * as Mount from "foldkit/mount"
 import type { Child } from "@sth-ui/core/content.ts"
@@ -21,6 +21,7 @@ import type { ScheduleLabels } from "../labels.ts"
 import type { Interaction, SelectedSlots } from "../DayView/interaction.ts"
 import { ScheduleEvent } from "../ScheduleEvent/ScheduleEvent.ts"
 import type { RenderEvent } from "../ScheduleEvent/ScheduleEvent.ts"
+import { slotTarget } from "./keys.ts"
 import { timeGridVars } from "./TimeGrid.stylex.ts"
 
 export type TimeGridPart = "slot" | "slotLabel" | "backgroundEvent" | "currentTime" | "currentTimeBubble"
@@ -123,37 +124,33 @@ export const timeGridStyles = stylex.create({
 
 const isSlot = (element: Element): element is HTMLButtonElement => element instanceof HTMLButtonElement
 
-const neighbour = (slots: ReadonlyArray<HTMLButtonElement>, index: number, key: string) => {
-  if (key === "ArrowDown") return Option.fromNullishOr(slots[index + 1])
+const columnsOf = (container: Element): ReadonlyArray<ReadonlyArray<HTMLButtonElement>> =>
+  Array.from(container.querySelectorAll("[data-time-grid]")).map((grid) =>
+    Array.from(grid.querySelectorAll("[data-time-slot]")).filter(isSlot)
+  )
 
-  return key === "ArrowUp" ? Option.fromNullishOr(slots[index - 1]) : Option.none()
-}
+const positionOf = (columns: ReadonlyArray<ReadonlyArray<HTMLButtonElement>>, target: EventTarget | null) =>
+  Option.fromNullishOr(
+    columns
+      .flatMap((slots, column) => slots.map((slot, index) => ({ slot, position: { column, slot: index } })))
+      .find((entry) => entry.slot === target)
+  )
 
 const slotKeys = (container: Element) => (event: KeyboardEvent) => {
-  const slots = Array.from(container.querySelectorAll("[data-time-slot]")).filter(isSlot)
-  const index = slots.findIndex((slot) => slot === event.target)
-  if (index === -1) return
-  Option.map(neighbour(slots, index, event.key), (target) => {
-    event.preventDefault()
-    target.focus()
-  })
+  const columns = columnsOf(container)
+  const size = { columns: columns.length, slots: Math.max(0, ...columns.map((slots) => slots.length)) }
+  Option.map(
+    Option.flatMap(positionOf(columns, event.target), ({ position }) => slotTarget(event.key, position, size)),
+    (target) =>
+      Arr.get(columns, target.column).pipe(
+        Option.flatMap((slots) => Arr.get(slots, target.slot)),
+        Option.map((slot) => {
+          event.preventDefault()
+          slot.focus()
+        })
+      )
+  )
 }
-
-export const SlotKeyboard = Mount.defineStream("ScheduleSlotKeyboard", {
-  messages: [Schema.Never],
-  execute: ({ element }) =>
-    Stream.callback<never>(() =>
-      Effect.acquireRelease(
-        Effect.sync(() => {
-          const listener = slotKeys(element)
-          element.ownerDocument.addEventListener("keydown", listener)
-
-          return () => element.ownerDocument.removeEventListener("keydown", listener)
-        }),
-        (release) => Effect.sync(release)
-      ).pipe(Effect.flatMap(() => Effect.never))
-    )
-})
 
 const scrollToTime = (element: Element, startScrollTime: string) => {
   const slots = Array.from(element.querySelectorAll("[data-slot-start]"))
@@ -164,12 +161,21 @@ const scrollToTime = (element: Element, startScrollTime: string) => {
   })
 }
 
-export const ScrollToTime = Mount.defineStream("ScheduleScrollToTime", {
+export const GridBehaviour = Mount.defineStream("ScheduleGridBehaviour", {
   args: { startScrollTime: Schema.String },
   messages: [Schema.Never],
   execute: ({ element, startScrollTime }) =>
     Stream.callback<never>(() =>
-      Effect.sync(() => scrollToTime(element, startScrollTime)).pipe(Effect.flatMap(() => Effect.never))
+      Effect.acquireRelease(
+        Effect.sync(() => {
+          scrollToTime(element, startScrollTime)
+          const listener = slotKeys(element)
+          element.ownerDocument.addEventListener("keydown", listener)
+
+          return () => element.ownerDocument.removeEventListener("keydown", listener)
+        }),
+        (release) => Effect.sync(release)
+      ).pipe(Effect.flatMap(() => Effect.never))
     )
 })
 
@@ -290,6 +296,7 @@ const eventNode =
 const previewNodes = <M>(ctx: ColumnContext<M>, date: DateString): ReadonlyArray<Html> => {
   const interaction = ctx.interaction
   if (interaction._tag !== "Dragging") return []
+  if (interaction.allDay) return []
   if (dateOf(interaction.start) !== date) return []
   const top = percentOf(ctx, date, interaction.start)
   const h = ctx.h

@@ -15,7 +15,7 @@ const Range = { start: Schema.String, end: Schema.String, valid: Schema.Boolean 
 
 export const Interaction = Schema.Union([
   Schema.TaggedStruct("Idle", {}),
-  Schema.TaggedStruct("Dragging", { eventId: EventId, ...Range }),
+  Schema.TaggedStruct("Dragging", { eventId: EventId, allDay: Schema.Boolean, ...Range }),
   Schema.TaggedStruct("Resizing", { eventId: EventId, edge: Edge, ...Range }),
   Schema.TaggedStruct("Selecting", { date: Schema.String, anchor: Schema.Int, current: Schema.Int })
 ])
@@ -25,7 +25,7 @@ export const Model = Schema.Struct({ interaction: Interaction })
 export type Model = typeof Model.Type
 
 export const Message = defineMessageUnion({
-  StartedDrag: { eventId: EventId, date: Schema.String, minutes: Schema.Finite },
+  StartedDrag: { eventId: EventId, date: Schema.String, minutes: Schema.Finite, allDay: Schema.Boolean },
   StartedResize: { eventId: EventId, edge: Edge },
   StartedSelect: { date: Schema.String, minutes: Schema.Finite },
   MovedPointer: { date: Schema.String, minutes: Schema.Finite },
@@ -233,16 +233,29 @@ const idle = (outMessages: ReadonlyArray<OutMessage> = []): Result => ({ model: 
 
 const stay = (model: Model): Result => ({ model, outMessages: [] })
 
+const allDayRange = (event: ScheduleEvent, date: string) => {
+  const start = `${date} 00:00:00`
+
+  return { start, end: addMinutes(start, minutesBetween(event.start, event.end)) }
+}
+
 const dragTo = (
   context: InteractionContext,
   eventId: EventId,
   date: string,
-  minutes: number
+  minutes: number,
+  allDay: boolean
 ): Option.Option<Interaction> =>
   Option.map(eventById(context, eventId), (event) => {
-    const range = dropRange({ ...context, date }, event, minutes)
+    const range = allDay ? allDayRange(event, date) : dropRange({ ...context, date }, event, minutes)
 
-    return { _tag: "Dragging", eventId, ...range, valid: dropPlacement(context, event, range.start, range.end).valid }
+    return {
+      _tag: "Dragging",
+      eventId,
+      allDay,
+      ...range,
+      valid: dropPlacement(context, event, range.start, range.end).valid
+    }
   })
 
 const resizeTo = (
@@ -277,7 +290,10 @@ const moved = (model: Model, context: InteractionContext, date: string, minutes:
   const interaction = model.interaction
   if (interaction._tag === "Dragging") {
     return stay({
-      interaction: Option.getOrElse(dragTo(context, interaction.eventId, date, minutes), () => interaction)
+      interaction: Option.getOrElse(
+        dragTo(context, interaction.eventId, date, minutes, interaction.allDay),
+        () => interaction
+      )
     })
   }
   if (interaction._tag === "Resizing") {
@@ -359,8 +375,10 @@ const released = (model: Model, context: InteractionContext): Result => {
 
 export const update = (model: Model, message: Message, context: InteractionContext): Result =>
   Message.match(message, {
-    StartedDrag: ({ eventId, date, minutes }) =>
-      stay({ interaction: Option.getOrElse(dragTo(context, eventId, date, minutes), () => model.interaction) }),
+    StartedDrag: ({ eventId, date, minutes, allDay }) =>
+      stay({
+        interaction: Option.getOrElse(dragTo(context, eventId, date, minutes, allDay), () => model.interaction)
+      }),
     StartedResize: ({ eventId, edge }) =>
       stay({ interaction: Option.getOrElse(startResize(context, eventId, edge), () => model.interaction) }),
     StartedSelect: ({ date, minutes }) => {
