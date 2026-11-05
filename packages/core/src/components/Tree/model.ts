@@ -253,7 +253,10 @@ export const Model = Schema.Struct({
   hovered: Schema.NullOr(Schema.String),
   drag: Schema.NullOr(Drag),
   multiple: Schema.Boolean,
-  checkStrictly: Schema.Boolean
+  checkStrictly: Schema.Boolean,
+  loading: Schema.Array(Schema.String),
+  loaded: Schema.Array(Schema.String),
+  loadErrors: Schema.Record(Schema.String, Schema.String)
 })
 
 export type Model = typeof Model.Type
@@ -283,7 +286,10 @@ export const init = (config: InitConfig): Model => {
     drag: null,
     hovered: null,
     multiple: config.multiple === true,
-    checkStrictly: strict
+    checkStrictly: strict,
+    loading: [],
+    loaded: [],
+    loadErrors: {}
   }
 }
 
@@ -316,7 +322,10 @@ export const Message = defineMessageUnion({
   DragLeft: { target: Schema.String },
   Dropped: {},
   DragEnded: {},
-  HoveredNode: { value: Schema.NullOr(Schema.String) }
+  HoveredNode: { value: Schema.NullOr(Schema.String) },
+  LoadNode: { value: Schema.String },
+  ChildrenLoaded: { value: Schema.String },
+  ChildrenLoadFailed: { value: Schema.String, error: Schema.String }
 })
 
 export type Message = typeof Message.Type
@@ -324,7 +333,8 @@ export type Message = typeof Message.Type
 export const OutMessage = defineMessageUnion({
   NodeExpanded: { value: Schema.String },
   NodeCollapsed: { value: Schema.String },
-  DragDropped: { draggedNode: Schema.String, targetNode: Schema.String, position: TreeDragDropPosition }
+  DragDropped: { draggedNode: Schema.String, targetNode: Schema.String, position: TreeDragDropPosition },
+  LoadChildren: { value: Schema.String }
 })
 
 export type OutMessage = typeof OutMessage.Type
@@ -338,6 +348,7 @@ export type TreeContext = {
   readonly checkOnSpace?: boolean
   readonly clearSelectionOnOutsideClick?: boolean
   readonly allowDrop?: TreeAllowDrop
+  readonly loadChildren?: boolean
 }
 
 export type Result = {
@@ -477,7 +488,7 @@ const dropped = (model: Model, context: TreeContext): Result => {
 
 export const handledKeys: ReadonlySet<string> = new Set(["ArrowDown", "ArrowUp", "ArrowRight", "ArrowLeft", " "])
 
-export const update = (model: Model, message: Message, context: TreeContext): Result =>
+const handle = (model: Model, message: Message, context: TreeContext): Result =>
   Message.match<Result>(message, {
     Clicked: ({ value, shift }) => clicked(model, value, shift, context),
     PressedKey: ({ value, key, shift }) => pressed(model, value, key, shift, context),
@@ -515,5 +526,56 @@ export const update = (model: Model, message: Message, context: TreeContext): Re
       done(model.drag?.over?.target === target ? { ...model, drag: { ...model.drag, over: null } } : model),
     Dropped: () => dropped(model, context),
     DragEnded: () => done({ ...model, drag: null }),
-    HoveredNode: ({ value }) => done(model.hovered === value ? model : { ...model, hovered: value })
+    HoveredNode: ({ value }) => done(model.hovered === value ? model : { ...model, hovered: value }),
+    LoadNode: ({ value }) => startLoad(done(model), value, context),
+    ChildrenLoaded: ({ value }) =>
+      done({ ...model, loading: without(model.loading, value), loaded: [...new Set([...model.loaded, value])] }),
+    ChildrenLoadFailed: ({ value, error }) =>
+      done({ ...model, loading: without(model.loading, value), loadErrors: { ...model.loadErrors, [value]: error } })
+  })
+
+const without = (values: ReadonlyArray<string>, value: string): ReadonlyArray<string> =>
+  values.filter((item) => item !== value)
+
+const unloaded = (node: TreeNodeShape): boolean => node.hasChildren === true && node.children === undefined
+
+const needsLoad = (model: Model, value: string, context: TreeContext): boolean => {
+  if (context.loadChildren !== true) return false
+  if (model.loading.includes(value)) return false
+  if (model.loaded.includes(value)) return false
+
+  return Option.exists(findTreeNode(value, context.data), unloaded)
+}
+
+const startLoad = (result: Result, value: string, context: TreeContext): Result => {
+  if (!needsLoad(result.model, value, context)) return result
+  const { [value]: _cleared, ...loadErrors } = result.model.loadErrors
+
+  return {
+    ...result,
+    model: { ...result.model, loading: [...result.model.loading, value], loadErrors },
+    outMessages: [...result.outMessages, OutMessage.LoadChildren({ value })]
+  }
+}
+
+const expandedValues = (result: Result): ReadonlyArray<string> =>
+  result.outMessages.flatMap((out) => (out._tag === "NodeExpanded" ? [out.value] : []))
+
+export const update = (model: Model, message: Message, context: TreeContext): Result => {
+  const result = handle(model, message, context)
+
+  return expandedValues(result).reduce((state, value) => startLoad(state, value, context), result)
+}
+
+export const mergeAsyncChildren = <Node extends Branch<Node> & { readonly hasChildren?: boolean | undefined }>(
+  data: ReadonlyArray<Node>,
+  parentValue: string,
+  children: ReadonlyArray<Node>
+): ReadonlyArray<Node> =>
+  data.map((node) => {
+    if (node.value === parentValue) return { ...node, children, hasChildren: false }
+
+    return node.children === undefined
+      ? node
+      : { ...node, children: mergeAsyncChildren(node.children, parentValue, children) }
   })

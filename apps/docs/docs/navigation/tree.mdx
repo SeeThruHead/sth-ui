@@ -87,6 +87,17 @@ With `withDragHandle`, a drag starts only from the element given `dragHandleProp
 
 <Example height={230} story="datadisplay-tree--drag-drop-handle" caption="Drag by the handle" />
 
+## Async loading
+
+A node with `hasChildren: true` and no `children` has its children loaded the first time it is expanded. Pass
+`loadChildren: true` in the context given to `Tree.update`: expanding such a node marks it loading, shows a loader
+row under it and sends the `LoadChildren` out message with its value. Fetch the children, merge them into your
+data with `Tree.mergeAsyncChildren(data, value, children)` and send `Tree.Message.ChildrenLoaded({ value })`, or
+`ChildrenLoadFailed({ value, error })` if the fetch fails. A node is not fetched twice, and `Tree.Message.LoadNode`
+loads one without expanding it. `renderNode` receives `isLoading` and `loadError` for each node.
+
+<Example height={300} story="datadisplay-tree--async-loading" caption="Expand Documents or Photos" />
+
 ## Keyboard interactions
 
 | Key                 | Description                                                                       |

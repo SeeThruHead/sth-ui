@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, userEvent, waitFor, within } from "storybook/test"
 import { present } from "../../stories/dom.ts"
 import { demoApp } from "../../stories/harness.ts"
+import * as AsyncLoadingDemo from "./demos/async-loading.ts"
 import * as CheckStrictlyDemo from "./demos/check-strictly.ts"
 import * as CheckedDemo from "./demos/checked.ts"
 import * as ControllerDemo from "./demos/controller.ts"
@@ -431,5 +432,42 @@ export const Hovering: StoryObj = {
     await expect(label(root, "package.json")).toHaveAttribute("data-hovered")
     await userEvent.unhover(root)
     await waitFor(() => expect(label(root, "package.json")).not.toHaveAttribute("data-hovered"))
+  }
+}
+
+export const AsyncLoading: StoryObj = {
+  render: demoApp(AsyncLoadingDemo),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const documents = await canvas.findByRole("treeitem", { name: "Documents" })
+    await expect(documents).toHaveAttribute("aria-expanded", "false")
+    await expect(canvas.getByRole("treeitem", { name: "Photos" })).toHaveAttribute("aria-expanded", "false")
+    await expect(canvas.getByRole("treeitem", { name: "README.md" })).not.toHaveAttribute("aria-expanded")
+  }
+}
+
+export const LoadingChildren: StoryObj = {
+  render: demoApp(AsyncLoadingDemo),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const user = userEvent.setup()
+    const documents = await canvas.findByRole("treeitem", { name: "Documents" })
+    await user.click(within(documents).getByText("Documents"))
+    await waitFor(() => expect(documents).toHaveAttribute("aria-expanded", "true"))
+    const loading = present(await waitFor(() => present(documents.querySelector("[data-loading]"))))
+    await expect(present(loading.firstElementChild?.firstElementChild).getBoundingClientRect().width).toBe(16)
+    const file = await canvas.findByRole("treeitem", { name: "documents/file-1.txt" }, { timeout: 3000 })
+    await expect(documents.querySelector("[data-loading]")).toBeNull()
+    await expect(file).toHaveAttribute("data-level", "2")
+    const subfolder = canvas.getByRole("treeitem", { name: "documents/subfolder" })
+    await expect(subfolder).toHaveAttribute("aria-expanded", "false")
+    await user.click(within(documents).getByText("Documents"))
+    await user.click(within(documents).getByText("Documents"))
+    await expect(documents.querySelector("[data-loading]")).toBeNull()
+    await expect(canvas.getAllByRole("treeitem", { name: /^documents\/file/ })).toHaveLength(2)
+    await user.click(within(subfolder).getByText("documents/subfolder"))
+    await expect(
+      await canvas.findByRole("treeitem", { name: "documents/subfolder/file-2.txt" }, { timeout: 3000 })
+    ).toHaveAttribute("data-level", "3")
   }
 }

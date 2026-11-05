@@ -5,9 +5,6 @@ import {
   dropPosition,
   filterTreeData,
   findTreeNode,
-  nodeLabelText,
-  isDescendant,
-  moveTreeNode,
   flatValues,
   getAllCheckedNodes,
   getAllChildrenNodes,
@@ -15,12 +12,16 @@ import {
   getTreeExpandedState,
   handledKeys,
   init,
+  isDescendant,
   isNodeChecked,
   isNodeIndeterminate,
+  mergeAsyncChildren,
   Message,
+  moveTreeNode,
   nodeChecked,
   nodeHasChildren,
   nodeIndeterminate,
+  nodeLabelText,
   OutMessage,
   update,
   valuesRange
@@ -337,5 +338,63 @@ describe("Tree search", () => {
     expect(
       filterTreeData(labelled, "r", (query, node) => node.value.startsWith(query)).map((node) => node.value)
     ).toEqual(["readme"])
+  })
+})
+
+describe("Tree async children", () => {
+  const folders = [
+    { value: "documents", hasChildren: true },
+    { value: "photos", hasChildren: true },
+    { value: "readme" }
+  ]
+  const loading = { data: folders, loadChildren: true }
+
+  it("asks for children the first time an unloaded node is expanded", () => {
+    const model = init({ id: "async", data: folders })
+    const expanded = update(model, Message.ToggledExpanded({ value: "documents" }), loading)
+    expect(expanded.model.loading).toEqual(["documents"])
+    expect(expanded.outMessages).toEqual([
+      OutMessage.NodeExpanded({ value: "documents" }),
+      OutMessage.LoadChildren({ value: "documents" })
+    ])
+    const collapsed = update(expanded.model, Message.ToggledExpanded({ value: "documents" }), loading)
+    const again = update(collapsed.model, Message.ToggledExpanded({ value: "documents" }), loading)
+    expect(again.outMessages).toEqual([OutMessage.NodeExpanded({ value: "documents" })])
+    const loaded = update(again.model, Message.ChildrenLoaded({ value: "documents" }), loading)
+    expect(loaded.model.loading).toEqual([])
+    expect(loaded.model.loaded).toEqual(["documents"])
+    const closed = update(loaded.model, Message.Collapsed({ value: "documents" }), loading)
+    expect(update(closed.model, Message.Expanded({ value: "documents" }), loading).outMessages).toEqual([
+      OutMessage.NodeExpanded({ value: "documents" })
+    ])
+  })
+
+  it("keeps load errors until the node is loaded again", () => {
+    const model = init({ id: "async", data: folders })
+    const failed = update(
+      update(model, Message.LoadNode({ value: "photos" }), loading).model,
+      Message.ChildrenLoadFailed({ value: "photos", error: "Offline" }),
+      loading
+    )
+    expect(failed.model.loadErrors).toEqual({ photos: "Offline" })
+    expect(failed.model.loading).toEqual([])
+    const retried = update(failed.model, Message.LoadNode({ value: "photos" }), loading)
+    expect(retried.model.loadErrors).toEqual({})
+    expect(retried.outMessages).toEqual([OutMessage.LoadChildren({ value: "photos" })])
+    expect(update(model, Message.LoadNode({ value: "readme" }), loading).outMessages).toEqual([])
+    expect(update(model, Message.LoadNode({ value: "photos" }), { data: folders }).outMessages).toEqual([])
+  })
+
+  it("merges loaded children under their parent", () => {
+    const children = [{ value: "documents/a.txt" }]
+    const merged = mergeAsyncChildren(
+      [{ value: "root", children: [{ value: "documents", hasChildren: true }] }, { value: "other" }],
+      "documents",
+      children
+    )
+    expect(merged).toEqual([
+      { value: "root", children: [{ value: "documents", children, hasChildren: false }] },
+      { value: "other" }
+    ])
   })
 })

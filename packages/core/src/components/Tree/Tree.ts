@@ -23,6 +23,8 @@ import {
 } from "./model.ts"
 import type { Model, OutMessage, TreeAllowDrop, TreeContext } from "./model.ts"
 import { treeVars } from "./Tree.stylex.ts"
+import { Loader } from "../Loader/Loader.ts"
+import type { LoaderConfig } from "../Loader/Loader.ts"
 
 export {
   findTreeNode,
@@ -34,6 +36,7 @@ export {
   init,
   isNodeChecked,
   isNodeIndeterminate,
+  mergeAsyncChildren,
   Message,
   Model,
   defaultTreeNodeFilter,
@@ -78,6 +81,8 @@ export type RenderTreeNodePayload<M> = {
   readonly isRoot: boolean
   readonly expanded: boolean
   readonly hasChildren: boolean
+  readonly isLoading: boolean
+  readonly loadError: string | null
   readonly checked: boolean
   readonly indeterminate: boolean
   readonly elementProps: ReadonlyArray<ChildAttribute>
@@ -440,12 +445,14 @@ const styles = stylex.create({
       zIndex: 1
     }
   },
-  dropInside: { backgroundColor: accent.light }
+  dropInside: { backgroundColor: accent.light },
+  loader: { marginInlineStart: "4px" }
 })
 
-export const Tree =
-  (config: { readonly Tree?: TreeConfig }) =>
-  <M>(h: HtmlBuilder<M>, input: TreeProps<M>): Html => {
+export const Tree = (config: { readonly Tree?: TreeConfig; readonly Loader?: LoaderConfig }) => {
+  const loader = Loader(config)
+
+  return <M>(h: HtmlBuilder<M>, input: TreeProps<M>): Html => {
     const props = withDefaults(config.Tree, input)
     const getStyles = stylesApi<M, TreePart>(h, props, config.Tree, "root")
     const { model, toParentMessage: lift } = props
@@ -456,6 +463,7 @@ export const Tree =
       const selected = model.selected.includes(node.value)
       const hasChildren = nodeHasChildren(node)
       const children = node.children ?? []
+      const isLoading = model.loading.includes(node.value)
       const hovered = model.hovered === node.value
       const focused = model.focus !== null && model.focus.value === node.value && model.focus.visible
       const dragging = model.drag?.dragged === node.value
@@ -485,6 +493,8 @@ export const Tree =
         isRoot: level === 1,
         expanded,
         hasChildren,
+        isLoading,
+        loadError: model.loadErrors[node.value] ?? null,
         checked: nodeChecked(model, node.value, props.data),
         indeterminate: nodeIndeterminate(model, node.value, props.data),
         elementProps: childAttributes(labelAttributes),
@@ -544,6 +554,30 @@ export const Tree =
                   children.map((child, index) => nodeView(child, level + 1, false, index === children.length - 1))
                 )
               ]
+            : []),
+          ...(expanded && isLoading && children.length === 0
+            ? [
+                h.ul(
+                  [...getStyles("subtree", styles.subtree), h.Role("group"), h.DataAttribute("level", String(level))],
+                  [
+                    h.li(
+                      [
+                        ...getStyles(
+                          "node",
+                          styles.node,
+                          setVars([treeVars.labelOffset, `calc(${treeVars.levelOffset} * ${level})`])
+                        ),
+                        h.DataAttribute("loading", "")
+                      ],
+                      [
+                        h.div(getStyles("label", ...labelStyles), [
+                          loader(h, { size: 16, styles: { root: [styles.loader] } })
+                        ])
+                      ]
+                    )
+                  ]
+                )
+              ]
             : [])
         ]
       )
@@ -576,3 +610,4 @@ export const Tree =
       props.data.map((node, index) => nodeView(node, 1, index === 0, index === props.data.length - 1))
     )
   }
+}
