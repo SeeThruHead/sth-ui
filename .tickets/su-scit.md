@@ -1,6 +1,6 @@
 ---
 id: su-scit
-status: open
+status: closed
 deps: [su-h3dq, su-m6hw]
 links: []
 created: 2026-11-03T03:50:31Z
@@ -18,3 +18,9 @@ Group related elements in a form. Mantine Inputs component (@mantine/core); sour
 
 Component with Mantine's props and Styles API; stories with play functions by role and name for every variant and state; docs page with live examples and props; light, dark and phone width; checks green with 100% coverage.
 
+
+## Notes
+
+**2026-11-05T08:02:41Z**
+
+Built: native fieldset with legend, variants default/filled/unstyled (legend margin when unstyled), radius (default md as Mantine), disabled (native, disables inputs and buttons), name; data-variant. Stories 5/5 at 100%. Screenshots ~/tmp/ralph/su-j2e8/su-scit: ours/mantine usage (same).
