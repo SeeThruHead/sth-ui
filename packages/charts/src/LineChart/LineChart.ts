@@ -90,7 +90,8 @@ const styles = stylex.create({
     width: "6px",
     height: 0,
     borderTopWidth: "1px",
-    borderTopStyle: "solid"
+    borderTopStyle: "solid",
+    borderTopColor: gridVars.grid
   },
   xTickLine: {
     position: "absolute",
@@ -98,7 +99,8 @@ const styles = stylex.create({
     width: 0,
     height: "6px",
     borderLeftWidth: "1px",
-    borderLeftStyle: "solid"
+    borderLeftStyle: "solid",
+    borderLeftColor: gridVars.grid
   },
   line: { fill: "none", strokeOpacity: { default: 1, ":is([data-dimmed])": 0.5 } },
   dot: {
