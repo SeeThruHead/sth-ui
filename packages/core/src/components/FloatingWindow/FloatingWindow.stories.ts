@@ -71,9 +71,9 @@ export const Dragging: StoryObj = {
     await waitFor(() => expect(window).not.toHaveAttribute("data-dragging"))
     await drag(window, 5000, 5000)
     await waitFor(() => expect(Math.round(box(window).right)).toBe(viewport().width))
-    await expect(Math.round(box(window).bottom)).toBe(viewport().height)
+    await waitFor(() => expect(Math.round(box(window).bottom)).toBe(viewport().height))
     await drag(present(within(window).getByRole("button", { name: "Close" })), -200, -200)
-    await expect(Math.round(box(window).right)).toBe(viewport().width)
+    await waitFor(() => expect(Math.round(box(window).right)).toBe(viewport().width))
     await userEvent.click(within(window).getByRole("button", { name: "Close" }))
     await waitFor(() => expect(screen.queryByText("Usage demo")).toBeNull())
   }
