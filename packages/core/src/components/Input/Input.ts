@@ -47,6 +47,7 @@ export type InputProps<M> = InputOptions &
   StylesApiProps<InputPart> &
   Partial<InputWiring> & {
     readonly component?: "input" | "textarea" | "select" | "button" | "div"
+    readonly fieldBind?: ReadonlyArray<ChildAttribute>
     readonly type?: string
     readonly name?: string
     readonly value?: string
@@ -323,7 +324,8 @@ export const Input = (config: { readonly Input?: InputConfig; readonly Loader?: 
       ...(props.onBlur === undefined ? [] : [h.OnBlur(props.onBlur)]),
       ...(props.onKeyDown === undefined ? [] : [h.OnKeyDownPreventDefault(props.onKeyDown)]),
       ...(props.onBeforeInput === undefined ? [] : [h.OnBeforeInputPreventDefault(props.onBeforeInput)]),
-      ...(props.inputMode === undefined ? [] : [h.Attribute("inputmode", props.inputMode)])
+      ...(props.inputMode === undefined ? [] : [h.Attribute("inputmode", props.inputMode)]),
+      ...(props.fieldBind ?? [])
     ]
     const children = props.children ?? []
     const fields = {

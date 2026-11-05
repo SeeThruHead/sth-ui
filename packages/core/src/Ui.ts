@@ -132,6 +132,8 @@ import type { ColorSwatchConfig } from "./components/ColorSwatch/ColorSwatch.ts"
 import { EmptyState } from "./components/EmptyState/EmptyState.ts"
 import type { EmptyStateConfig } from "./components/EmptyState/EmptyState.ts"
 import { Combobox } from "./components/Combobox/Combobox.ts"
+import { Cascader } from "./components/Cascader/Cascader.ts"
+import type { CascaderConfig } from "./components/Cascader/Cascader.ts"
 import { Menubar } from "./components/Menubar/Menubar.ts"
 import type { MenubarConfig } from "./components/Menubar/Menubar.ts"
 import { Table, TableScrollContainer } from "./components/Table/Table.ts"
@@ -346,6 +348,7 @@ export type Components = {
   readonly ColorPicker?: ColorPickerConfig
   readonly ColorSwatch?: ColorSwatchConfig
   readonly Combobox?: ComboboxConfig
+  readonly Cascader?: CascaderConfig
   readonly Menubar?: MenubarConfig
   readonly Table?: TableConfig
   readonly TableScrollContainer?: TableScrollContainerConfig
@@ -495,6 +498,7 @@ export const createUi = (config: UiConfig = {}) => {
     ColorPicker: ColorPicker(components),
     ColorSwatch: ColorSwatch(components),
     Combobox: Combobox(components),
+    Cascader: Cascader(components),
     Menubar: Menubar(components),
     Table: Table(components),
     TableScrollContainer: TableScrollContainer(components),
