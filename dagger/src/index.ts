@@ -2,7 +2,7 @@ import { dag, Directory, object, func } from "@dagger.io/dagger"
 
 const chromeSandboxNeedsNamespacesSeccompBlocks = { insecureRootCapabilities: true }
 
-const browserTasks = ["core:test-components", "charts:test-components"]
+const browserTasks = ["core:test-components", "charts:test-components", "hooks:test-components"]
 
 @object()
 export class SthUiCi {
@@ -32,7 +32,7 @@ export class SthUiCi {
       .withUser("bun")
       .withExec(["git", "config", "--global", "--add", "safe.directory", "/repo"])
       .withExec(["bun", "run", "moon", "run", ":typecheck", ":lint", ":format", ":build", "--concurrency", "4"])
-      .withExec(["bun", "run", "moon", "run", "core:test-logic", "charts:test-logic", "icons:test", "lint:test", "testing:test", "--concurrency", "4"])
+      .withExec(["bun", "run", "moon", "run", "core:test-logic", "charts:test-logic", "hooks:test-logic", "icons:test", "lint:test", "testing:test", "--concurrency", "4"])
       .withExec(
         ["bun", "run", "moon", "run", ...browserTasks, "--concurrency", "1"],
         chromeSandboxNeedsNamespacesSeccompBlocks

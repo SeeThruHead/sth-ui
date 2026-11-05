@@ -26,7 +26,10 @@ const program = Effect.gen(function* () {
   const fs = yield* FileSystem.FileSystem
   const path = yield* Path.Path
   const here = import.meta.dirname
-  const homes = ["core", "charts"].map((name) => ({ name, src: path.join(here, "../../../packages", name, "src") }))
+  const homes = ["core", "charts", "hooks"].map((name) => ({
+    name,
+    src: path.join(here, "../../../packages", name, "src")
+  }))
   const stories = yield* Effect.forEach(homes, (home) =>
     Effect.map(filesUnder(home.src, ".stories.ts"), (files) => files.map((file) => ({ home, file })))
   )

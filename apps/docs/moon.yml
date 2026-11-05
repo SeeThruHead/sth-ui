@@ -10,6 +10,8 @@ fileGroups:
     - /packages/core/.storybook/**/*
     - /packages/charts/package.json
     - /packages/charts/src/**/*
+    - /packages/hooks/package.json
+    - /packages/hooks/src/**/*
 tasks:
   typecheck:
     command: bun run typecheck
