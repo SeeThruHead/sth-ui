@@ -139,10 +139,10 @@ export const AllowDecimal: StoryObj = {
   render: demoApp(AllowDecimalDemo, { centered: true }),
   play: async ({ canvasElement }) => {
     const input = await within(canvasElement).findByRole("textbox", { name: "Decimals are not allowed" })
-    await userEvent.type(input, "1")
-    await rendered()
-    await userEvent.type(input, ".5")
+    await userEvent.type(input, "1.5")
     await waitFor(() => expect(input).toHaveValue("15"))
+    await userEvent.type(input, "{Backspace}")
+    await waitFor(() => expect(input).toHaveValue("1"))
   }
 }
 

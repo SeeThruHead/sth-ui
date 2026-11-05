@@ -1,6 +1,8 @@
 import * as stylex from "@stylexjs/stylex"
-import { Option, Predicate } from "effect"
+import { Effect, Function, Option, Predicate, Schema, Stream } from "effect"
+import { childAttributes } from "foldkit/html"
 import type { Html, HtmlBuilder } from "foldkit/html"
+import * as Mount from "foldkit/mount"
 import { listOf, mergeStyles, sx, withDefaults } from "../../styles/StylesApi.ts"
 import type { ComponentConfig, PartStyles } from "../../styles/StylesApi.ts"
 import { palette } from "../../theme/palette.stylex.ts"
@@ -174,6 +176,56 @@ type Configs = {
   readonly NumberInput?: NumberInputConfig
 }
 
+export type RefusalRules = {
+  readonly allowNegative: boolean
+  readonly allowDecimal: boolean
+  readonly decimalScale: number
+  readonly separator: string
+}
+
+export const refusesInput = (rules: RefusalRules, text: string, start: number, end: number, data: string): boolean => {
+  if (!rules.allowNegative && data.includes("-")) return true
+  if (!rules.allowDecimal && /[.,]/.test(data)) return true
+  if (rules.decimalScale < 0) return false
+  const next = `${text.slice(0, start)}${data}${text.slice(end)}`
+  const fraction = next.split(rules.separator)[1] ?? ""
+
+  return fraction.replace(/\D/g, "").length > rules.decimalScale
+}
+
+const isInput = (element: Element): element is HTMLInputElement => element instanceof HTMLInputElement
+
+const refuse = (rules: RefusalRules, input: HTMLInputElement) => (event: InputEvent) => {
+  const refused = Option.exists(Option.fromNullishOr(event.data), (data) =>
+    refusesInput(rules, input.value, Number(input.selectionStart), Number(input.selectionEnd), data)
+  )
+  if (!refused) return
+  event.preventDefault()
+}
+
+const RefuseInput = Mount.defineStream("NumberInputRefuse", {
+  args: {
+    allowNegative: Schema.Boolean,
+    allowDecimal: Schema.Boolean,
+    decimalScale: Schema.Int,
+    separator: Schema.String
+  },
+  messages: [Schema.Never],
+  execute: ({ element, ...rules }) =>
+    Stream.callback<never>(() =>
+      Effect.acquireRelease(
+        Effect.sync(() => {
+          const input = Option.getOrThrow(Option.liftPredicate(element, isInput))
+          const listener = refuse(rules, input)
+          input.addEventListener("beforeinput", listener)
+
+          return () => input.removeEventListener("beforeinput", listener)
+        }),
+        (stop) => Effect.sync(stop)
+      ).pipe(Effect.flatMap(() => Effect.never))
+    )
+})
+
 export const NumberInput = (config: Configs) => {
   const base = inputBase("NumberInput")(config)
   const controlParts: ReadonlyArray<"controls" | "control"> = ["controls", "control"]
@@ -250,24 +302,22 @@ export const NumberInput = (config: Configs) => {
     }
     const withControls = props.hideControls !== true && props.rightSection === undefined
     const display = formatNumber(props.value, props)
-    const keep = Option.some(props.onChange(props.value))
-    const fraction = display.split(props.decimalSeparator ?? ".")[1] ?? ""
-    const rejects = (data: string): boolean => {
-      if (props.allowNegative === false && data.includes("-")) return true
-      if (props.allowDecimal === false && /[.,]/.test(data)) return true
-      if (props.decimalScale === undefined) return false
-
-      return /\d/.test(data) && fraction.replace(/\D/g, "").length >= props.decimalScale
-    }
-    const beforeInput = (_inputType: string, data: Option.Option<string>): Option.Option<M> =>
-      Option.exists(data, rejects) ? keep : Option.none()
+    const refusal = Mount.mapMessage(
+      RefuseInput({
+        allowNegative: props.allowNegative !== false,
+        allowDecimal: props.allowDecimal !== false,
+        decimalScale: props.decimalScale ?? -1,
+        separator: props.decimalSeparator ?? "."
+      }),
+      Function.absurd<M>
+    )
 
     return base(h, {
       ...props,
       type: "text",
       inputMode: "decimal",
       value: display,
-      onBeforeInput: beforeInput,
+      fieldBind: childAttributes([h.OnMount(refusal)]),
       onInput,
       ...(props.clampBehavior === "none" ? {} : { onChange: committed }),
       onKeyDown: keys,
