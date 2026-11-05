@@ -132,6 +132,8 @@ import type { ColorSwatchConfig } from "./components/ColorSwatch/ColorSwatch.ts"
 import { EmptyState } from "./components/EmptyState/EmptyState.ts"
 import type { EmptyStateConfig } from "./components/EmptyState/EmptyState.ts"
 import { Combobox } from "./components/Combobox/Combobox.ts"
+import { RadioCard, RadioIndicator } from "./components/Radio/RadioIndicator.ts"
+import type { RadioCardConfig, RadioIndicatorConfig } from "./components/Radio/RadioIndicator.ts"
 import { CheckboxCard, CheckboxIndicator } from "./components/Checkbox/CheckboxIndicator.ts"
 import type { CheckboxCardConfig, CheckboxIndicatorConfig } from "./components/Checkbox/CheckboxIndicator.ts"
 import { NavigationProgress } from "./components/NavigationProgress/NavigationProgress.ts"
@@ -352,6 +354,8 @@ export type Components = {
   readonly ColorPicker?: ColorPickerConfig
   readonly ColorSwatch?: ColorSwatchConfig
   readonly Combobox?: ComboboxConfig
+  readonly RadioIndicator?: RadioIndicatorConfig
+  readonly RadioCard?: RadioCardConfig
   readonly CheckboxIndicator?: CheckboxIndicatorConfig
   readonly CheckboxCard?: CheckboxCardConfig
   readonly NavigationProgress?: NavigationProgressConfig
@@ -505,6 +509,8 @@ export const createUi = (config: UiConfig = {}) => {
     ColorPicker: ColorPicker(components),
     ColorSwatch: ColorSwatch(components),
     Combobox: Combobox(components),
+    RadioIndicator: RadioIndicator(components),
+    RadioCard: RadioCard(components),
     CheckboxIndicator: CheckboxIndicator(components),
     CheckboxCard: CheckboxCard(components),
     NavigationProgress: NavigationProgress(components),

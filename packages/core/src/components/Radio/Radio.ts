@@ -134,6 +134,8 @@ const styles = stylex.create({
   contrast: { [radioVars.iconColor]: accent.contrast }
 })
 
+export const radioStyles = { sizes, iconColors, styles }
+
 const innerOrder = { left: styles.innerLeft, right: styles.innerRight }
 
 export const RadioIcon: RadioIcon = (h) =>

@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, userEvent, waitFor, within } from "storybook/test"
 import { present } from "../../stories/dom.ts"
-import { demoApp } from "../../stories/harness.ts"
+import { demo, demoApp } from "../../stories/harness.ts"
 import * as DisabledDemo from "./demos/disabled.ts"
 import * as GroupDemo from "./demos/group.ts"
 import * as GroupDisabledDemo from "./demos/group-disabled.ts"
@@ -11,6 +11,8 @@ import * as LightDemo from "./demos/light-variant.ts"
 import * as OptionsDemo from "./demos/options.ts"
 import * as StatesDemo from "./demos/states.ts"
 import * as UsageDemo from "./demos/usage.ts"
+import * as CardGroupDemo from "./demos/card-group.ts"
+import * as IndicatorDemo from "./demos/indicator.ts"
 
 const meta: Meta = { title: "Inputs/Radio" }
 
@@ -193,5 +195,60 @@ export const Options: StoryObj = {
     await expect(within(sizes).getByRole("radio", { name: "Large" })).toHaveAccessibleDescription("Costs more")
     await userEvent.click(within(sizes).getByRole("radio", { name: "Large" }))
     await waitFor(() => expect(within(sizes).getByRole("radio", { name: "Large" })).toBeChecked())
+  }
+}
+
+export const Indicator: StoryObj = {
+  render: demo(IndicatorDemo.view),
+  play: async ({ canvasElement }) => {
+    await waitFor(() => expect(canvasElement.querySelectorAll("[data-variant]")).toHaveLength(7))
+    const [empty, checked, disabled, disabledChecked, outline] = Array.from(
+      canvasElement.querySelectorAll<HTMLElement>("[data-variant]")
+    )
+    await expect(getComputedStyle(present(empty)).borderTopLeftRadius).toBe("1000px")
+    await expect(getComputedStyle(present(checked)).backgroundColor).toBe("rgb(34, 139, 230)")
+    await expect(getComputedStyle(present(checked?.firstElementChild)).opacity).toBe("1")
+    await expect(getComputedStyle(present(disabled)).backgroundColor).toBe("rgb(233, 236, 239)")
+    await expect(getComputedStyle(present(disabledChecked?.firstElementChild)).color).toBe("rgb(173, 181, 189)")
+    await expect(getComputedStyle(present(outline)).width).toBe("30px")
+    await expect(getComputedStyle(present(outline)).borderTopColor).toBe("rgb(190, 75, 219)")
+  }
+}
+
+export const CardGroup: StoryObj = {
+  render: demoApp(CardGroupDemo),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const npm = await canvas.findByRole("radio", { name: /^npm/ })
+    await expect(npm).toHaveAttribute("aria-checked", "false")
+    await expect(npm).toHaveAttribute("name", "manager")
+    await expect(canvas.getByText("CurrentValue: –")).toBeVisible()
+    await expect(canvas.getByRole("radio", { name: "Unavailable" })).toBeDisabled()
+  }
+}
+
+export const PickingCards: StoryObj = {
+  render: demoApp(CardGroupDemo),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const user = userEvent.setup()
+    await user.click(await canvas.findByRole("radio", { name: /yarn/ }))
+    await waitFor(() => expect(canvas.getByText("CurrentValue: yarn")).toBeVisible())
+    await expect(canvas.getByRole("radio", { name: /yarn/ })).toHaveAttribute("data-checked")
+    await user.keyboard("{ArrowDown}")
+    await waitFor(() => expect(canvas.getByText("CurrentValue: pnpm")).toBeVisible())
+    await expect(canvas.getByRole("radio", { name: /pnpm/ })).toHaveFocus()
+    await user.keyboard("{ArrowDown}")
+    await waitFor(() => expect(canvas.getByText("CurrentValue: npm")).toBeVisible())
+    await user.keyboard("{ArrowUp}")
+    await waitFor(() => expect(canvas.getByText("CurrentValue: pnpm")).toBeVisible())
+    await user.keyboard("a")
+    await expect(canvas.getByText("CurrentValue: pnpm")).toBeVisible()
+    const left = canvas.getByRole("radio", { name: "left" })
+    left.focus()
+    await user.keyboard("{ArrowLeft}")
+    await waitFor(() => expect(canvas.getByRole("radio", { name: "right" })).toHaveAttribute("aria-checked", "true"))
+    await user.keyboard("{ArrowRight}")
+    await waitFor(() => expect(canvas.getByRole("radio", { name: "left" })).toHaveAttribute("aria-checked", "true"))
   }
 }

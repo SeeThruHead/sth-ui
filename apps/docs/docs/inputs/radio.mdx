@@ -64,6 +64,21 @@ form.
 
 <Example height={160} story="inputs-radio--group-disabled" caption="A disabled group" />
 
+## Radio.Indicator
+
+`ui.RadioIndicator` looks like a radio but is only a picture of one, for custom controls. It takes `checked`,
+`disabled`, `size`, `radius`, `color`, `iconColor`, `variant` and `autoContrast`.
+
+<Example height={100} story="inputs-radio--indicator" caption="States, variants and sizes" />
+
+## Radio.Card
+
+`ui.RadioCard` is a button with `role="radio"` that sends `onChange` when chosen; `withBorder` (on) and `radius` style
+it, and its `children` can be a function of `{ checked }` so an indicator inside follows it. Cards sharing a `name`
+move with the arrow keys and choose as they go, as a radio group does (`dir: "rtl"` swaps left and right).
+
+<Example height={420} story="inputs-radio--card-group" caption="Pick a package manager" />
+
 ## Accessibility
 
 A group has `role="radiogroup"`, named by its label (or `ariaLabel`) and described by its description and error.
