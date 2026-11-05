@@ -1,0 +1,179 @@
+import * as stylex from "@stylexjs/stylex"
+import { Effect, Function, Option, Schema, Stream } from "effect"
+import type { Html, HtmlBuilder } from "foldkit/html"
+import * as Mount from "foldkit/mount"
+import type { GetStyles } from "@sth-ui/core/styles/StylesApi.ts"
+import { sx } from "@sth-ui/core/styles/StylesApi.ts"
+import { palette } from "@sth-ui/core/theme/palette.stylex.ts"
+import { colors, fontSize, radius, shadow, space } from "@sth-ui/core/theme/tokens.stylex.ts"
+
+export type ChartTooltipPart =
+  | "tooltip"
+  | "tooltipItem"
+  | "tooltipItemBody"
+  | "tooltipItemColor"
+  | "tooltipItemName"
+  | "tooltipItemData"
+  | "tooltipLabel"
+  | "tooltipBody"
+
+export type ChartLegendPart = "legend" | "legendItem" | "legendItemColor" | "legendItemName"
+
+export type ChartItem = { readonly name: string; readonly value: number; readonly color: string }
+
+const styles = stylex.create({
+  tooltip: {
+    position: "absolute",
+    zIndex: 1000,
+    display: "none",
+    pointerEvents: "none",
+    minWidth: "200px",
+    backgroundColor: colors.body,
+    boxShadow: shadow.md,
+    borderRadius: radius.default,
+    borderWidth: "1px",
+    borderStyle: "solid",
+    borderColor: `light-dark(${palette.gray3}, ${palette.dark4})`
+  },
+  tooltipBody: { paddingBlock: space.sm, paddingInline: space.md },
+  tooltipItem: {
+    fontSize: fontSize.sm,
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginTop: { default: `calc(${space.sm} / 2)`, ":first-child": 0 }
+  },
+  tooltipItemBody: { display: "flex", alignItems: "center", gap: space.sm, marginInlineEnd: space.xl },
+  tooltipItemColor: { width: "12px", height: "12px", minWidth: "12px", minHeight: "12px" },
+  tooltipItemName: { color: colors.text, fontSize: fontSize.sm },
+  tooltipItemData: { color: colors.bright },
+  legend: {
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingTop: space.md
+  },
+  legendItem: {
+    display: "flex",
+    alignItems: "center",
+    gap: "7px",
+    paddingBlock: "7px",
+    paddingInline: space.xs,
+    borderRadius: radius.default,
+    lineHeight: 1,
+    backgroundColor: { default: "transparent", ":hover": `light-dark(${palette.gray0}, ${palette.dark5})` }
+  },
+  legendItemName: { fontSize: fontSize.sm, margin: 0, padding: 0 }
+})
+
+const swatch = <M>(h: HtmlBuilder<M>, color: string, attributes: ReturnType<GetStyles<M, never>>) =>
+  h.svg(
+    [...attributes, h.Attribute("viewBox", "0 0 12 12"), h.AriaHidden(true)],
+    [h.circle([h.Attribute("cx", "6"), h.Attribute("cy", "6"), h.Attribute("r", "6"), h.Style({ fill: color })], [])]
+  )
+
+export const chartTooltip = <M>(
+  h: HtmlBuilder<M>,
+  getStyles: GetStyles<M, ChartTooltipPart>,
+  input: {
+    readonly items: ReadonlyArray<ChartItem>
+    readonly key: string
+    readonly format: (value: number) => string
+  }
+): Html =>
+  h.div(
+    [...getStyles("tooltip", styles.tooltip), h.DataAttribute("chart-tooltip", input.key)],
+    [
+      h.div(
+        getStyles("tooltipBody", styles.tooltipBody),
+        input.items.map((item) =>
+          h.div(getStyles("tooltipItem", styles.tooltipItem), [
+            h.div(getStyles("tooltipItemBody", styles.tooltipItemBody), [
+              swatch(h, item.color, getStyles("tooltipItemColor", styles.tooltipItemColor)),
+              h.div(getStyles("tooltipItemName", styles.tooltipItemName), [item.name])
+            ]),
+            h.div(getStyles("tooltipItemData", styles.tooltipItemData), [input.format(item.value)])
+          ])
+        )
+      )
+    ]
+  )
+
+export const chartLegend = <M>(
+  h: HtmlBuilder<M>,
+  getStyles: GetStyles<M, ChartLegendPart>,
+  items: ReadonlyArray<ChartItem>
+): Html =>
+  h.div(
+    [...getStyles("legend", styles.legend), h.DataAttribute("centered", ""), h.DataAttribute("position", "bottom")],
+    items.map((item, index) =>
+      h.div(
+        [...getStyles("legendItem", styles.legendItem), h.DataAttribute("legend-index", String(index))],
+        [
+          swatch(h, item.color, sx(h, styles.tooltipItemColor)),
+          h.p(getStyles("legendItemName", styles.legendItemName), [item.name])
+        ]
+      )
+    )
+  )
+
+const isHtml = (element: Element): element is HTMLElement => element instanceof HTMLElement
+
+const closestIndex = (target: EventTarget | null, attribute: string): Option.Option<string> =>
+  Option.flatMap(
+    Option.liftPredicate(target, (value): value is Element => value instanceof Element),
+    (element) => Option.fromNullishOr(element.closest(`[${attribute}]`)?.getAttribute(attribute))
+  )
+
+const show = (root: HTMLElement, key: string, x: number, y: number) =>
+  Array.from(root.querySelectorAll<HTMLElement>("[data-chart-tooltip]")).forEach((tooltip) => {
+    const shown = key !== "" && [key, "all"].includes(String(tooltip.dataset["chartTooltip"]))
+    const box = root.getBoundingClientRect()
+    tooltip.style.setProperty("display", shown ? "block" : "none")
+    tooltip.style.setProperty("left", `${x - box.left + 10}px`)
+    tooltip.style.setProperty("top", `${y - box.top + 10}px`)
+  })
+
+const highlight = (root: HTMLElement, index: Option.Option<string>) =>
+  Array.from(root.querySelectorAll<SVGElement>("[data-segment]")).forEach((segment) =>
+    segment.style.setProperty(
+      "fill-opacity",
+      Option.match(index, {
+        onNone: () => "1",
+        onSome: (chosen) => (segment.dataset["segment"] === chosen ? "1" : "0.2")
+      })
+    )
+  )
+
+const listen = (root: HTMLElement) => {
+  const onMove = (event: PointerEvent) =>
+    Option.match(closestIndex(event.target, "data-segment"), {
+      onNone: () => show(root, "", 0, 0),
+      onSome: (key) => show(root, key, event.clientX, event.clientY)
+    })
+  const onLeave = () => show(root, "", 0, 0)
+  const onOver = (event: PointerEvent) => highlight(root, closestIndex(event.target, "data-legend-index"))
+  root.addEventListener("pointermove", onMove)
+  root.addEventListener("pointerover", onOver)
+  root.addEventListener("pointerout", onLeave)
+
+  return () => {
+    root.removeEventListener("pointermove", onMove)
+    root.removeEventListener("pointerover", onOver)
+    root.removeEventListener("pointerout", onLeave)
+  }
+}
+
+const ChartHover = Mount.defineStream("ChartHover", {
+  messages: [Schema.Never],
+  execute: ({ element }) =>
+    Stream.callback<never>(() =>
+      Effect.acquireRelease(
+        Effect.sync(() => listen(Option.getOrThrow(Option.liftPredicate(element, isHtml)))),
+        (stop) => Effect.sync(stop)
+      ).pipe(Effect.flatMap(() => Effect.never))
+    )
+})
+
+export const chartHover = <M>(h: HtmlBuilder<M>) => h.OnMount(Mount.mapMessage(ChartHover(), Function.absurd<M>))
