@@ -132,6 +132,8 @@ import type { ColorSwatchConfig } from "./components/ColorSwatch/ColorSwatch.ts"
 import { EmptyState } from "./components/EmptyState/EmptyState.ts"
 import type { EmptyStateConfig } from "./components/EmptyState/EmptyState.ts"
 import { Combobox } from "./components/Combobox/Combobox.ts"
+import { MaskInput } from "./components/MaskInput/MaskInput.ts"
+import type { MaskInputConfig } from "./components/MaskInput/MaskInput.ts"
 import { OverflowList } from "./components/OverflowList/OverflowList.ts"
 import type { OverflowListConfig } from "./components/OverflowList/OverflowList.ts"
 import { Toggle } from "./components/Toggle/Toggle.ts"
@@ -334,6 +336,7 @@ export type Components = {
   readonly ColorPicker?: ColorPickerConfig
   readonly ColorSwatch?: ColorSwatchConfig
   readonly Combobox?: ComboboxConfig
+  readonly MaskInput?: MaskInputConfig
   readonly OverflowList?: OverflowListConfig
   readonly Toggle?: ToggleConfig
   readonly SemiCircleProgress?: SemiCircleProgressConfig
@@ -476,6 +479,7 @@ export const createUi = (config: UiConfig = {}) => {
     ColorPicker: ColorPicker(components),
     ColorSwatch: ColorSwatch(components),
     Combobox: Combobox(components),
+    MaskInput: MaskInput(components),
     OverflowList: OverflowList(components),
     Toggle: Toggle(components),
     SemiCircleProgress: SemiCircleProgress(components),
