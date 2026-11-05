@@ -109,3 +109,8 @@ export const bandPoints = (
     x: xFraction(band.index, count) * 100,
     y: yFraction(band[side], ticks) * 100
   }))
+
+export const bandCenter = (index: number, count: number): number => (index + 0.5) / Math.max(count, 1)
+
+export const bandIndex = (fraction: number, count: number): number =>
+  Math.min(Math.max(count - 1, 0), Math.max(0, Math.floor(fraction * count)))

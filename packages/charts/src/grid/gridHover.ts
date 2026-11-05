@@ -1,7 +1,7 @@
 import { Effect, Function, MutableRef, Option, Schema, Stream } from "effect"
 import type { HtmlBuilder } from "foldkit/html"
 import * as Mount from "foldkit/mount"
-import { keptTicks, nearestIndex, xFraction } from "./grid.ts"
+import { bandIndex, keptTicks, nearestIndex, xFraction } from "./grid.ts"
 
 const isHtml = (element: Element): element is HTMLElement => element instanceof HTMLElement
 
@@ -15,6 +15,9 @@ const place = (tooltip: HTMLElement, x: number, width: number) => {
   tooltip.style.setProperty("left", `${x - 10 - tooltip.offsetWidth}px`)
 }
 
+const cursorLeft = (plot: HTMLElement, index: number, count: number): number =>
+  plot.hasAttribute("data-band") ? index / count : xFraction(index, count)
+
 const show = (plot: HTMLElement, index: Option.Option<number>, x: number) => {
   const count = Number(plot.dataset["count"])
   const key = Option.map(index, String)
@@ -24,7 +27,7 @@ const show = (plot: HTMLElement, index: Option.Option<number>, x: number) => {
       "left",
       `${
         Option.getOrElse(
-          Option.map(index, (at) => xFraction(at, count)),
+          Option.map(index, (at) => cursorLeft(plot, at, count)),
           () => 0
         ) * 100
       }%`
@@ -45,7 +48,9 @@ const follow = (plot: HTMLElement) => {
   const onMove = (event: PointerEvent) => {
     const box = plot.getBoundingClientRect()
     const x = event.clientX - box.left
-    show(plot, Option.some(nearestIndex(x / box.width, Number(plot.dataset["count"]))), x)
+    const count = Number(plot.dataset["count"])
+    const index = plot.hasAttribute("data-band") ? bandIndex(x / box.width, count) : nearestIndex(x / box.width, count)
+    show(plot, Option.some(index), x)
   }
   const onLeave = () => show(plot, Option.none(), 0)
   plot.addEventListener("pointermove", onMove)

@@ -8,7 +8,7 @@ import { chartLegend, chartTooltip, legendHover } from "../shared/chartParts.ts"
 import type { ChartLegendPart, ChartTooltipPart } from "../shared/chartParts.ts"
 import type { Point } from "../shared/geometry.ts"
 import { niceTicks } from "../shared/geometry.ts"
-import { numberAt, xFraction, yFraction } from "./grid.ts"
+import { bandCenter, numberAt, xFraction, yFraction } from "./grid.ts"
 import type { ChartRow, ChartSeries } from "./grid.ts"
 import { gridHover, tickThinning } from "./gridHover.ts"
 import { gridVars } from "./grid.stylex.ts"
@@ -28,6 +28,7 @@ export type GridOptions = {
   readonly strokeDasharray?: string
   readonly textColor?: string
   readonly gridColor?: string
+  readonly cursorFill?: string
   readonly unit?: string
 }
 
@@ -47,7 +48,9 @@ export type GridDrawing = {
   readonly tickFormat?: (value: number) => string
   readonly svg: (ticks: ReadonlyArray<number>) => ReadonlyArray<Html>
   readonly largeDots?: boolean
-  readonly dots: (
+  readonly band?: boolean
+  readonly overlay?: (ticks: ReadonlyArray<number>) => ReadonlyArray<Html>
+  readonly dots?: (
     ticks: ReadonlyArray<number>
   ) => ReadonlyArray<{ readonly color: string; readonly points: ReadonlyArray<Point & { readonly index: number }> }>
 }
@@ -63,7 +66,8 @@ export const gridStyles = stylex.create({
     fontSize: "12px",
     color: gridVars.text,
     [gridVars.text]: colors.dimmed,
-    [gridVars.grid]: "light-dark(rgba(173, 181, 189, 0.6), rgba(105, 105, 105, 0.6))"
+    [gridVars.grid]: "light-dark(rgba(173, 181, 189, 0.6), rgba(105, 105, 105, 0.6))",
+    [gridVars.cursor]: "light-dark(rgba(173, 181, 189, 0.15), rgba(105, 105, 105, 0.15))"
   },
   body: { flexGrow: 1, display: "grid", minHeight: 0 },
   cell: { position: "relative", minWidth: 0, minHeight: 0 },
@@ -131,6 +135,13 @@ export const gridStyles = stylex.create({
     borderLeftColor: gridVars.grid,
     pointerEvents: "none"
   },
+  cursorBand: {
+    boxSizing: "border-box",
+    borderWidth: "1px",
+    borderStyle: "dashed",
+    borderColor: gridVars.grid,
+    backgroundColor: gridVars.cursor
+  },
   axisLabel: { position: "absolute", whiteSpace: "nowrap", lineHeight: 1 },
   xAxisLabel: { left: "50%", bottom: 0, transform: "translateX(-50%)" },
   yAxisLabel: { left: 0, top: "50%", transform: "rotate(-90deg) translateX(50%)", transformOrigin: "left top" },
@@ -145,7 +156,8 @@ export const colorOf = (series: ChartSeries) => themeColor(series.color)
 const colorVars = (input: GridInput) =>
   setVars(
     ...(input.textColor === undefined ? [] : [[gridVars.text, themeColor(input.textColor)] as const]),
-    ...(input.gridColor === undefined ? [] : [[gridVars.grid, themeColor(input.gridColor)] as const])
+    ...(input.gridColor === undefined ? [] : [[gridVars.grid, themeColor(input.gridColor)] as const]),
+    ...(input.cursorFill === undefined ? [] : [[gridVars.cursor, themeColor(input.cursorFill)] as const])
   )
 
 export const gridView = <M>(
@@ -163,6 +175,8 @@ export const gridView = <M>(
   const dash = props.strokeDasharray ?? "5 5"
   const ticks = drawing.ticks ?? niceTicks(drawing.values)
   const count = props.data.length
+  const band = drawing.band === true
+  const xOf = (index: number) => (band ? bandCenter(index, count) : xFraction(index, count))
   const format = props.valueFormatter ?? String
   const unit = props.unit ?? ""
   const yTicks = withYAxis
@@ -180,7 +194,7 @@ export const gridView = <M>(
     : []
   const xTicks = withXAxis
     ? props.data.flatMap((row, index) => {
-        const left = `${xFraction(index, count) * 100}%`
+        const left = `${xOf(index) * 100}%`
 
         return [
           h.span(
@@ -212,7 +226,7 @@ export const gridView = <M>(
       : []),
     ...(shows(gridAxis, "y")
       ? props.data.map((_row, index) => {
-          const x = String(xFraction(index, count) * 100)
+          const x = String(xOf(index) * 100)
 
           return h.line(
             [
@@ -232,21 +246,19 @@ export const gridView = <M>(
   const dots =
     props.withDots === false
       ? []
-      : drawing
-          .dots(ticks)
-          .flatMap(({ color, points }, index) =>
-            points.map((point) =>
-              h.span(
-                [
-                  ...sx(h, styles.dot, drawing.largeDots === true ? styles.dotLarge : styles.dotActive),
-                  h.Style({ left: `${point.x}%`, top: `${point.y}%`, color }),
-                  h.DataAttribute("series", String(index)),
-                  h.DataAttribute("dot-index", String(point.index))
-                ],
-                []
-              )
+      : (drawing.dots?.(ticks) ?? []).flatMap(({ color, points }, index) =>
+          points.map((point) =>
+            h.span(
+              [
+                ...sx(h, styles.dot, drawing.largeDots === true ? styles.dotLarge : styles.dotActive),
+                h.Style({ left: `${point.x}%`, top: `${point.y}%`, color }),
+                h.DataAttribute("series", String(index)),
+                h.DataAttribute("dot-index", String(point.index))
+              ],
+              []
             )
           )
+        )
   const references = (props.referenceLines ?? []).map((reference) => {
     const color = reference.color === undefined ? gridVars.grid : themeColor(reference.color)
 
@@ -308,7 +320,13 @@ export const gridView = <M>(
             ]
           ),
           h.div(
-            [...sx(h, styles.plot), h.DataAttribute("plot", ""), h.DataAttribute("count", String(count)), gridHover(h)],
+            [
+              ...sx(h, styles.plot),
+              h.DataAttribute("plot", ""),
+              h.DataAttribute("count", String(count)),
+              ...(band ? [h.DataAttribute("band", "")] : []),
+              gridHover(h)
+            ],
             [
               h.svg(
                 [
@@ -320,8 +338,16 @@ export const gridView = <M>(
                 [...gridLines, ...drawing.svg(ticks)]
               ),
               ...references,
+              h.div(
+                [
+                  ...sx(h, styles.cursor, band && styles.cursorBand),
+                  ...(band ? [h.Style({ width: `${100 / Math.max(count, 1)}%` })] : []),
+                  h.DataAttribute("cursor", "")
+                ],
+                []
+              ),
+              ...(drawing.overlay === undefined ? [] : drawing.overlay(ticks)),
               ...dots,
-              h.div([...sx(h, styles.cursor), h.DataAttribute("cursor", "")], []),
               ...tooltips
             ]
           ),

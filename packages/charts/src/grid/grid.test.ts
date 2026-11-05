@@ -1,5 +1,7 @@
 import { describe, expect, it } from "@effect/vitest"
 import {
+  bandCenter,
+  bandIndex,
   bandPoints,
   keptTicks,
   nearestIndex,
@@ -77,5 +79,14 @@ describe("grid chart layout, as recharts lays out a line chart", () => {
     expect(percent[0]?.map((band) => band.high)).toEqual([0.25, 0])
     expect(percent[1]?.map((band) => band.high)).toEqual([1, 0])
     expect(bandPoints(stacked[0] ?? [], 3, [0, 6000], "high")[2]).toEqual({ index: 2, x: 100, y: 44.63333333333333 })
+  })
+
+  it("places bar categories in equal bands", () => {
+    expect(bandCenter(0, 4)).toBe(0.125)
+    expect(bandCenter(0, 0)).toBe(0.5)
+    expect(bandIndex(0.3, 4)).toBe(1)
+    expect(bandIndex(1, 4)).toBe(3)
+    expect(bandIndex(-0.2, 4)).toBe(0)
+    expect(bandIndex(0.5, 0)).toBe(0)
   })
 })
