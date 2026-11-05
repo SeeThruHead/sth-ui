@@ -10,7 +10,8 @@ const suite = await packageSuite({
     "src/RadarChart/radar.ts",
     "src/FunnelChart/funnel.ts",
     "src/RadialBarChart/radial.ts",
-    "src/BubbleChart/bubble.ts"
+    "src/BubbleChart/bubble.ts",
+    "src/GaugeChart/gauge.ts"
   ]
 })
 

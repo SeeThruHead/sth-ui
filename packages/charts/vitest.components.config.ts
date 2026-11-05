@@ -37,7 +37,8 @@ export default defineConfig({
         "src/RadarChart/radar.ts",
         "src/FunnelChart/funnel.ts",
         "src/RadialBarChart/radial.ts",
-        "src/BubbleChart/bubble.ts"
+        "src/BubbleChart/bubble.ts",
+        "src/GaugeChart/gauge.ts"
       ],
       reporter: ["text-summary", "text", "json"],
       reportsDirectory: "coverage/components",

@@ -10,6 +10,8 @@ import { DonutChart } from "./DonutChart/DonutChart.ts"
 import type { DonutChartConfig } from "./DonutChart/DonutChart.ts"
 import { FunnelChart } from "./FunnelChart/FunnelChart.ts"
 import type { FunnelChartConfig } from "./FunnelChart/FunnelChart.ts"
+import { GaugeChart } from "./GaugeChart/GaugeChart.ts"
+import type { GaugeChartConfig } from "./GaugeChart/GaugeChart.ts"
 import { LineChart } from "./LineChart/LineChart.ts"
 import type { LineChartConfig } from "./LineChart/LineChart.ts"
 import { PieChart } from "./PieChart/PieChart.ts"
@@ -36,6 +38,7 @@ export type ChartsComponents = {
   readonly RadialBarChart?: RadialBarChartConfig
   readonly ScatterChart?: ScatterChartConfig
   readonly BubbleChart?: BubbleChartConfig
+  readonly GaugeChart?: GaugeChartConfig
 }
 
 export type ChartsConfig = { readonly components?: ChartsComponents }
@@ -55,7 +58,8 @@ export const createCharts = (config: ChartsConfig = {}) => {
     FunnelChart: FunnelChart(components),
     RadialBarChart: RadialBarChart(components),
     ScatterChart: ScatterChart(components),
-    BubbleChart: BubbleChart(components)
+    BubbleChart: BubbleChart(components),
+    GaugeChart: GaugeChart(components)
   }
 }
 
