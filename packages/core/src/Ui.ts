@@ -121,6 +121,8 @@ import { Code } from "./components/Code/Code.ts"
 import type { CodeConfig } from "./components/Code/Code.ts"
 import { Collapse } from "./components/Collapse/Collapse.ts"
 import type { CollapseConfig } from "./components/Collapse/Collapse.ts"
+import { ColorInput } from "./components/ColorInput/ColorInput.ts"
+import type { ColorInputConfig } from "./components/ColorInput/ColorInput.ts"
 import { ColorPicker } from "./components/ColorPicker/ColorPicker.ts"
 import type { ColorPickerConfig } from "./components/ColorPicker/ColorPicker.ts"
 import { ColorSwatch } from "./components/ColorSwatch/ColorSwatch.ts"
@@ -292,6 +294,7 @@ export type Components = {
   readonly Chip?: ChipConfig
   readonly Code?: CodeConfig
   readonly Collapse?: CollapseConfig
+  readonly ColorInput?: ColorInputConfig
   readonly ColorPicker?: ColorPickerConfig
   readonly ColorSwatch?: ColorSwatchConfig
   readonly Combobox?: ComboboxConfig
@@ -415,6 +418,7 @@ export const createUi = (config: UiConfig = {}) => {
     Chip: Chip(components),
     Code: Code(components),
     Collapse: Collapse(components),
+    ColorInput: ColorInput(components),
     ColorPicker: ColorPicker(components),
     ColorSwatch: ColorSwatch(components),
     Combobox: Combobox(components),

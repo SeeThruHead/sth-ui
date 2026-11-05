@@ -20,6 +20,7 @@ const suite = await packageSuite({
     "src/components/AlphaSlider/model.ts",
     "src/components/ColorPicker/color.ts",
     "src/components/ColorPicker/model.ts",
+    "src/components/ColorInput/model.ts",
     "src/components/Avatar/initials.ts",
     "src/components/Tabs/keyboard.ts",
     "tools/color.ts",
