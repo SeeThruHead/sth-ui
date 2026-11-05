@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/html-vite"
 import * as stylex from "@stylexjs/stylex"
 import { expect, userEvent, within } from "storybook/test"
 import { demo, story } from "../../stories/harness.ts"
+import { mantineColorNames, mantineSlots, parseColor } from "../../stories/mantineColors.ts"
 import * as StatesDemo from "./demos/states.ts"
 import * as UsageDemo from "./demos/usage.ts"
 import * as VariantsDemo from "./demos/variants.ts"
@@ -228,4 +229,41 @@ export const DefaultsFromUi: StoryObj = {
     await expect(getComputedStyle(button).backgroundColor).toBe("rgba(0, 0, 0, 0)")
     await expect(getComputedStyle(within(button).getByText("Configured")).textTransform).toBe("uppercase")
   }
+}
+
+const variantsOf = ["light", "filled", "outline"] as const
+
+const paletteButtons = story(({ h, ui }) =>
+  ui.Stack(h, {
+    children: mantineColorNames.map((color) =>
+      ui.Group(h, {
+        children: variantsOf.map((variant) => ui.Button(h, { variant, color, children: [`${color} ${variant}`] }))
+      })
+    )
+  })
+)
+
+const buttonsMatchMantine =
+  (scheme: "light" | "dark") =>
+  async ({ canvasElement }: { readonly canvasElement: HTMLElement }) => {
+    const canvas = within(canvasElement)
+    await canvas.findByRole("button", { name: `${mantineColorNames[0] ?? ""} light` })
+    await Promise.all(
+      mantineColorNames.map(async (color) => {
+        const expected = mantineSlots(color, scheme)
+        const style = (variant: string) => getComputedStyle(canvas.getByRole("button", { name: `${color} ${variant}` }))
+        await expect(parseColor(style("light").backgroundColor), `${color} light background`).toEqual(expected.light)
+        await expect(parseColor(style("light").color), `${color} light colour`).toEqual(expected.lightColor)
+        await expect(parseColor(style("filled").backgroundColor), `${color} filled`).toEqual(expected.filled)
+        await expect(parseColor(style("outline").borderTopColor), `${color} outline`).toEqual(expected.outline)
+      })
+    )
+  }
+
+export const LightColors: StoryObj = { render: paletteButtons, play: buttonsMatchMantine("light") }
+
+export const LightColorsDark: StoryObj = {
+  globals: { scheme: "dark" },
+  render: paletteButtons,
+  play: buttonsMatchMantine("dark")
 }

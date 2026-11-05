@@ -21,3 +21,16 @@ export const luminance = (color: string): number => {
 }
 
 export const isLightColor = (color: string, threshold: number): boolean => luminance(color) > threshold
+
+const channels = (color: string): ReadonlyArray<number> => {
+  const hex = expandShortHex(color.replace("#", ""))
+
+  return [0, 2, 4].map((at) => Number.parseInt(hex.slice(at, at + 2), 16))
+}
+
+export const darken = (color: string, amount: number): string =>
+  `rgba(${channels(color)
+    .map((value) => Math.round(value * (1 - amount)))
+    .join(", ")}, 1)`
+
+export const alpha = (color: string, opacity: number): string => `rgba(${channels(color).join(", ")}, ${opacity})`

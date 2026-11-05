@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, within } from "storybook/test"
 import { present } from "../../stories/dom.ts"
+import { mantineColorNames, mantineSlots, parseColor } from "../../stories/mantineColors.ts"
 import { demo, story } from "../../stories/harness.ts"
 import type { BadgeSize } from "./Badge.ts"
 import * as UsageDemo from "./demos/usage.ts"
@@ -182,4 +183,32 @@ export const CssLengthSize: StoryObj = {
     await expect(box(root).height).toBe(32)
     await expect(css(root).fontSize).toBe("32px")
   }
+}
+
+const paletteBadges = story(({ h, ui }) =>
+  ui.Group(h, {
+    children: mantineColorNames.map((color) => ui.Badge(h, { variant: "light", color, children: [color] }))
+  })
+)
+
+const matchesMantine =
+  (scheme: "light" | "dark") =>
+  async ({ canvasElement }: { readonly canvasElement: HTMLElement }) => {
+    await within(canvasElement).findByText(mantineColorNames[0] ?? "")
+    await Promise.all(
+      mantineColorNames.map(async (color) => {
+        const badge = present(within(canvasElement).getByText(color).closest("[data-variant]"))
+        const expected = mantineSlots(color, scheme)
+        await expect(parseColor(css(badge).backgroundColor), `${color} light background`).toEqual(expected.light)
+        await expect(parseColor(css(badge).color), `${color} light colour`).toEqual(expected.lightColor)
+      })
+    )
+  }
+
+export const LightColors: StoryObj = { render: paletteBadges, play: matchesMantine("light") }
+
+export const LightColorsDark: StoryObj = {
+  globals: { scheme: "dark" },
+  render: paletteBadges,
+  play: matchesMantine("dark")
 }
