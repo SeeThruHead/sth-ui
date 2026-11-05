@@ -1,10 +1,77 @@
 ---
 title: Tree
 description: "Display a Tree structure."
-status: planned
+status: built
 ticket: su-fl03
+files:
+  - components/Tree/Tree.ts
 hide_title: true
-generated: true
 ---
 
-Not implemented yet. This page fills in with live examples, props and theming once the component is built.
+import { Example } from "@site/src/components/Example"
+
+## Usage
+
+Tree shows nested data as an expandable list with the ARIA tree pattern. Keep `Tree.Model` (from
+`Tree.init({ id, data })`) in your model and pass its messages to `Tree.update` with
+`Tree.treeContext({ data, ...options })`.
+
+<Example height={260} story="datadisplay-tree--usage" caption="Files with folder icons and connecting lines" />
+
+## Data prop
+
+`data` is a list of nodes: `value` (unique), `label`, and optionally `children` or `hasChildren`.
+
+<Example height={260} story="datadisplay-tree--selecting" caption="The default labels, select on click" />
+
+## renderNode
+
+`renderNode` renders a node's label. It gets the node, its `level`, `expanded`, `selected`, `hasChildren`,
+`checked` and `indeterminate` state, `actions` (messages that toggle, check or select it), and `elementProps`
+and `elementStyles`. Pass `elementProps` to the element's `bind` and `elementStyles` to its `styles.root`.
+
+## Tree messages
+
+What Mantine's `useTree` controller does, the messages do: `ExpandedAll`, `CollapsedAll`, `Expanded`,
+`Collapsed`, `Selected`, `ClearedSelection`, `Checked`, `CheckedAll` and the rest. The model holds
+`expanded`, `selected` and `checked`, and `update` returns `NodeExpanded` and `NodeCollapsed` out messages.
+
+<Example height={330} story="datadisplay-tree--controller" caption="Expand all and collapse all" />
+
+## Checked state
+
+A node is checked when all of its children are, and indeterminate when some are.
+
+<Example height={260} story="datadisplay-tree--checked" caption="Checkboxes in each node" />
+
+## Check strictly
+
+With `checkStrictly` in `init`, checking a node checks only that node.
+
+<Example height={260} story="datadisplay-tree--check-strictly" caption="Independent checkboxes" />
+
+## Initial expanded state
+
+`initialExpandedState` in `init`; `getTreeExpandedState(data, values)` builds one (`"*"` expands every node).
+
+<Example height={260} story="datadisplay-tree--expanded-state" caption="src and components start expanded" />
+
+## Connecting lines
+
+`withLines` draws lines from each parent to its children.
+
+<Example height={520} story="datadisplay-tree--lines" caption="Every node expanded, with lines" />
+
+## Keyboard interactions
+
+| Key                 | Description                                                                       |
+| ------------------- | --------------------------------------------------------------------------------- |
+| ArrowDown / ArrowUp | Next or previous visible node (with Shift, selects the range)                     |
+| ArrowRight          | Expands the node, or moves to its first child                                     |
+| ArrowLeft           | Collapses the node, or moves to its parent                                        |
+| Space               | Expands or collapses (`expandOnSpace`, on by default), checks with `checkOnSpace` |
+
+## Differences from Mantine
+
+- Drag and drop, async loading, the flat layout for virtualization, and search are separate tickets.
+- The checkbox demos use `Checkbox` until `Checkbox.Indicator` is ported.

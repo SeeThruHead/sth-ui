@@ -13,6 +13,7 @@ const suite = await packageSuite({
     "src/components/RangeSlider/model.ts",
     "src/components/ScrollArea/model.ts",
     "src/components/Toolbar/navigation.ts",
+    "src/components/Tree/model.ts",
     "src/components/Avatar/initials.ts",
     "src/components/Tabs/keyboard.ts",
     "tools/color.ts",

@@ -184,6 +184,8 @@ import type { TitleConfig } from "./components/Title/Title.ts"
 import { ThemeProvider } from "./components/ThemeProvider/ThemeProvider.ts"
 import { VisuallyHidden } from "./components/VisuallyHidden/VisuallyHidden.ts"
 import type { VisuallyHiddenConfig } from "./components/VisuallyHidden/VisuallyHidden.ts"
+import { Tree } from "./components/Tree/Tree.ts"
+import type { TreeConfig } from "./components/Tree/Tree.ts"
 import { UnstyledButton } from "./components/UnstyledButton/UnstyledButton.ts"
 import type { UnstyledButtonConfig } from "./components/UnstyledButton/UnstyledButton.ts"
 
@@ -284,6 +286,7 @@ export type Components = {
   readonly Text?: TextConfig
   readonly ThemeIcon?: ThemeIconConfig
   readonly Title?: TitleConfig
+  readonly Tree?: TreeConfig
   readonly UnstyledButton?: UnstyledButtonConfig
   readonly VisuallyHidden?: VisuallyHiddenConfig
 }
@@ -399,6 +402,7 @@ export const createUi = (config: UiConfig = {}) => {
     Text: Text(components),
     ThemeIcon: ThemeIcon(components),
     Title: Title(components),
+    Tree: Tree(components),
     UnstyledButton: UnstyledButton(components),
     VisuallyHidden: VisuallyHidden(components)
   }

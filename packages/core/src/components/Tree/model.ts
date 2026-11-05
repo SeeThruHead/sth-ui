@@ -1,0 +1,369 @@
+import { Option, Schema } from "effect"
+import { defineMessageUnion } from "foldkit/message"
+
+export type TreeNodeShape = {
+  readonly value: string
+  readonly children?: ReadonlyArray<TreeNodeShape> | undefined
+  readonly hasChildren?: boolean | undefined
+}
+
+export type TreeExpandedState = Readonly<Record<string, boolean>>
+
+export type CheckedNodeStatus = {
+  readonly checked: boolean
+  readonly indeterminate: boolean
+  readonly hasChildren: boolean
+  readonly value: string
+}
+
+const childrenOf = (node: TreeNodeShape): ReadonlyArray<TreeNodeShape> => node.children ?? []
+
+const hasLoadedChildren = (node: TreeNodeShape) => childrenOf(node).length > 0
+
+export const nodeHasChildren = (node: TreeNodeShape): boolean => hasLoadedChildren(node) || node.hasChildren === true
+
+export const flatValues = (data: ReadonlyArray<TreeNodeShape>): ReadonlyArray<string> =>
+  data.flatMap((node) => [node.value, ...flatValues(childrenOf(node))])
+
+export const findTreeNode = (value: string, data: ReadonlyArray<TreeNodeShape>): Option.Option<TreeNodeShape> =>
+  Option.fromNullishOr(
+    data.reduce<TreeNodeShape | undefined>(
+      (found, node) =>
+        found ?? (node.value === value ? node : Option.getOrUndefined(findTreeNode(value, childrenOf(node)))),
+      undefined
+    )
+  )
+
+const leavesOf = (node: TreeNodeShape): ReadonlyArray<string> =>
+  hasLoadedChildren(node) ? childrenOf(node).flatMap(leavesOf) : [node.value]
+
+export const getChildrenNodesValues = (value: string, data: ReadonlyArray<TreeNodeShape>): ReadonlyArray<string> =>
+  Option.match(findTreeNode(value, data), { onNone: () => [], onSome: leavesOf })
+
+export const getAllChildrenNodes = (data: ReadonlyArray<TreeNodeShape>): ReadonlyArray<string> => data.flatMap(leavesOf)
+
+type CheckedWalk = {
+  readonly result: ReadonlyArray<CheckedNodeStatus>
+  readonly level: ReadonlyArray<CheckedNodeStatus>
+}
+
+const leafWalk = (walk: CheckedWalk, node: TreeNodeShape, checked: ReadonlyArray<string>): CheckedWalk => {
+  if (!checked.includes(node.value)) return walk
+  const leaf = { checked: true, indeterminate: false, value: node.value, hasChildren: false }
+
+  return { result: [...walk.result, leaf], level: [...walk.level, leaf] }
+}
+
+const checkedWalk = (data: ReadonlyArray<TreeNodeShape>, checked: ReadonlyArray<string>): CheckedWalk =>
+  data.reduce<CheckedWalk>(
+    (walk, node) => {
+      if (!hasLoadedChildren(node)) return leafWalk(walk, node, checked)
+      const inner = checkedWalk(childrenOf(node), checked)
+      if (inner.level.length === 0) return walk
+      const all = inner.level.length === childrenOf(node).length && inner.level.every((item) => item.checked)
+      const parent = { checked: all, indeterminate: !all, value: node.value, hasChildren: true }
+
+      return { result: [...walk.result, ...inner.result, parent], level: [...walk.level, parent] }
+    },
+    { result: [], level: [] }
+  )
+
+export const getAllCheckedNodes = (
+  data: ReadonlyArray<TreeNodeShape>,
+  checked: ReadonlyArray<string>
+): ReadonlyArray<CheckedNodeStatus> => checkedWalk(data, checked).result
+
+export const isNodeChecked = (
+  value: string,
+  data: ReadonlyArray<TreeNodeShape>,
+  checked: ReadonlyArray<string>
+): boolean => {
+  if (checked.length === 0) return false
+  if (checked.includes(value)) return true
+
+  return getAllCheckedNodes(data, checked).some((node) => node.value === value && node.checked)
+}
+
+export const isNodeIndeterminate = (
+  value: string,
+  data: ReadonlyArray<TreeNodeShape>,
+  checked: ReadonlyArray<string>
+): boolean =>
+  checked.length > 0 && getAllCheckedNodes(data, checked).some((node) => node.value === value && node.indeterminate)
+
+export const getTreeExpandedState = (
+  data: ReadonlyArray<TreeNodeShape>,
+  expanded: ReadonlyArray<string> | "*"
+): TreeExpandedState =>
+  Object.fromEntries(flatValues(data).map((value) => [value, expanded === "*" || expanded.includes(value)]))
+
+export const valuesRange = (
+  anchor: string | null,
+  value: string,
+  values: ReadonlyArray<string>
+): ReadonlyArray<string> => {
+  if (anchor === null) return []
+  const from = values.indexOf(anchor)
+  const to = values.indexOf(value)
+
+  return values.slice(Math.min(from, to), Math.max(from, to) + 1)
+}
+
+const visibleValues = (data: ReadonlyArray<TreeNodeShape>, expanded: TreeExpandedState): ReadonlyArray<string> =>
+  data.flatMap((node) => [
+    node.value,
+    ...(expanded[node.value] === true ? visibleValues(childrenOf(node), expanded) : [])
+  ])
+
+const parentOf = (
+  value: string,
+  data: ReadonlyArray<TreeNodeShape>,
+  parent: string | null = null
+): Option.Option<string> =>
+  data.reduce<Option.Option<string>>(
+    (found, node) =>
+      Option.isSome(found)
+        ? found
+        : node.value === value
+          ? Option.fromNullishOr(parent)
+          : parentOf(value, childrenOf(node), node.value),
+    Option.none()
+  )
+
+const Focus = Schema.Struct({ value: Schema.String, visible: Schema.Boolean })
+
+export const Model = Schema.Struct({
+  id: Schema.String,
+  expanded: Schema.Record(Schema.String, Schema.Boolean),
+  selected: Schema.Array(Schema.String),
+  checked: Schema.Array(Schema.String),
+  anchor: Schema.NullOr(Schema.String),
+  focus: Schema.NullOr(Focus),
+  multiple: Schema.Boolean,
+  checkStrictly: Schema.Boolean
+})
+
+export type Model = typeof Model.Type
+
+export type InitConfig = {
+  readonly id: string
+  readonly data?: ReadonlyArray<TreeNodeShape>
+  readonly initialExpandedState?: TreeExpandedState
+  readonly initialSelectedState?: ReadonlyArray<string>
+  readonly initialCheckedState?: ReadonlyArray<string>
+  readonly multiple?: boolean
+  readonly checkStrictly?: boolean
+}
+
+export const init = (config: InitConfig): Model => {
+  const data = config.data ?? []
+  const strict = config.checkStrictly === true
+  const checked = config.initialCheckedState ?? []
+
+  return {
+    id: config.id,
+    expanded: { ...getTreeExpandedState(data, []), ...config.initialExpandedState },
+    selected: config.initialSelectedState ?? [],
+    checked: strict ? checked : [...new Set(checked.flatMap((value) => getChildrenNodesValues(value, data)))],
+    anchor: null,
+    focus: null,
+    multiple: config.multiple === true,
+    checkStrictly: strict
+  }
+}
+
+export const Message = defineMessageUnion({
+  Clicked: { value: Schema.String, shift: Schema.Boolean },
+  PressedKey: { value: Schema.String, key: Schema.String, shift: Schema.Boolean },
+  FocusedNode: { value: Schema.String, visible: Schema.Boolean },
+  BlurredNode: { value: Schema.String },
+  ClickedOutside: {},
+  ToggledExpanded: { value: Schema.String },
+  Expanded: { value: Schema.String },
+  Collapsed: { value: Schema.String },
+  ExpandedAll: {},
+  CollapsedAll: {},
+  SetExpanded: { state: Schema.Record(Schema.String, Schema.Boolean) },
+  Selected: { value: Schema.String },
+  Deselected: { value: Schema.String },
+  ToggledSelected: { value: Schema.String },
+  ClearedSelection: {},
+  SetSelected: { values: Schema.Array(Schema.String) },
+  Checked: { value: Schema.String },
+  Unchecked: { value: Schema.String },
+  ToggledChecked: { value: Schema.String },
+  CheckedAll: {},
+  UncheckedAll: {},
+  SetChecked: { values: Schema.Array(Schema.String) },
+  CompletedFocus: {}
+})
+
+export type Message = typeof Message.Type
+
+export const OutMessage = defineMessageUnion({
+  NodeExpanded: { value: Schema.String },
+  NodeCollapsed: { value: Schema.String }
+})
+
+export type OutMessage = typeof OutMessage.Type
+
+export type TreeContext = {
+  readonly data: ReadonlyArray<TreeNodeShape>
+  readonly expandOnClick?: boolean
+  readonly selectOnClick?: boolean
+  readonly allowRangeSelection?: boolean
+  readonly expandOnSpace?: boolean
+  readonly checkOnSpace?: boolean
+  readonly clearSelectionOnOutsideClick?: boolean
+}
+
+export type Result = {
+  readonly model: Model
+  readonly focus: Option.Option<string>
+  readonly outMessages: ReadonlyArray<OutMessage>
+}
+
+const done = (model: Model, outMessages: ReadonlyArray<OutMessage> = []): Result => ({
+  model,
+  focus: Option.none(),
+  outMessages
+})
+
+const focusing = (model: Model, value: Option.Option<string>): Result => ({ model, focus: value, outMessages: [] })
+
+const setExpanded = (model: Model, value: string, open: boolean): Result => {
+  const changed = (model.expanded[value] === true) !== open
+  const outMessages = changed ? [open ? OutMessage.NodeExpanded({ value }) : OutMessage.NodeCollapsed({ value })] : []
+
+  return done({ ...model, expanded: { ...model.expanded, [value]: open } }, outMessages)
+}
+
+const select = (model: Model, value: string): Model => ({
+  ...model,
+  anchor: value,
+  selected: model.multiple ? [...new Set([...model.selected, value])] : [value]
+})
+
+const toggleSelected = (model: Model, value: string): Model => {
+  if (model.selected.includes(value))
+    return { ...model, anchor: null, selected: model.selected.filter((item) => item !== value) }
+
+  return select(model, value)
+}
+
+const check = (model: Model, value: string, data: ReadonlyArray<TreeNodeShape>): Model => ({
+  ...model,
+  checked: model.checkStrictly
+    ? [...new Set([...model.checked, value])]
+    : [...new Set([...model.checked, ...getChildrenNodesValues(value, data)])]
+})
+
+const uncheck = (model: Model, value: string, data: ReadonlyArray<TreeNodeShape>): Model => {
+  const removed = model.checkStrictly ? [value] : getChildrenNodesValues(value, data)
+
+  return { ...model, checked: model.checked.filter((item) => !removed.includes(item)) }
+}
+
+export const nodeChecked = (model: Model, value: string, data: ReadonlyArray<TreeNodeShape>): boolean =>
+  model.checkStrictly ? model.checked.includes(value) : isNodeChecked(value, data, model.checked)
+
+export const nodeIndeterminate = (model: Model, value: string, data: ReadonlyArray<TreeNodeShape>): boolean =>
+  !model.checkStrictly && isNodeIndeterminate(value, data, model.checked)
+
+const toggleChecked = (model: Model, value: string, data: ReadonlyArray<TreeNodeShape>): Model =>
+  nodeChecked(model, value, data) ? uncheck(model, value, data) : check(model, value, data)
+
+const clicked = (model: Model, value: string, shift: boolean, context: TreeContext): Result => {
+  if (context.allowRangeSelection !== false && shift && model.anchor !== null)
+    return focusing(
+      { ...model, selected: valuesRange(model.anchor, value, flatValues(context.data)) },
+      Option.some(value)
+    )
+  const expanded =
+    context.expandOnClick === false ? done(model) : setExpanded(model, value, model.expanded[value] !== true)
+  const chosen = context.selectOnClick === true ? select(expanded.model, value) : expanded.model
+
+  return { model: chosen, focus: Option.some(value), outMessages: expanded.outMessages }
+}
+
+const vertical = (model: Model, value: string, step: number, shift: boolean, context: TreeContext): Result => {
+  const visible = visibleValues(context.data, model.expanded)
+  const target = Option.fromNullishOr(visible[visible.indexOf(value) + step])
+  const ranged = Option.match(target, {
+    onNone: () => model,
+    onSome: (next) =>
+      shift ? { ...model, selected: valuesRange(model.anchor, next, flatValues(context.data)) } : model
+  })
+
+  return focusing(ranged, target)
+}
+
+const right = (model: Model, value: string, context: TreeContext): Result => {
+  if (model.expanded[value] !== true) return setExpanded(model, value, true)
+  const node = findTreeNode(value, context.data)
+
+  return focusing(
+    model,
+    Option.flatMap(node, (found) => Option.fromNullishOr(childrenOf(found)[0]?.value))
+  )
+}
+
+const left = (model: Model, value: string, context: TreeContext): Result => {
+  const node = findTreeNode(value, context.data)
+  if (model.expanded[value] === true && Option.exists(node, nodeHasChildren)) return setExpanded(model, value, false)
+
+  return focusing(model, parentOf(value, context.data))
+}
+
+const space = (model: Model, value: string, context: TreeContext): Result => {
+  const expanded =
+    context.expandOnSpace === false ? done(model) : setExpanded(model, value, model.expanded[value] !== true)
+  const checked = context.checkOnSpace === true ? toggleChecked(expanded.model, value, context.data) : expanded.model
+
+  return { ...expanded, model: checked }
+}
+
+const pressed = (model: Model, value: string, key: string, shift: boolean, context: TreeContext): Result => {
+  if (key === "ArrowDown") return vertical(model, value, 1, shift, context)
+  if (key === "ArrowUp") return vertical(model, value, -1, shift, context)
+  if (key === "ArrowRight") return right(model, value, context)
+  if (key === "ArrowLeft") return left(model, value, context)
+
+  return key === " " ? space(model, value, context) : done(model)
+}
+
+export const handledKeys: ReadonlySet<string> = new Set(["ArrowDown", "ArrowUp", "ArrowRight", "ArrowLeft", " "])
+
+export const update = (model: Model, message: Message, context: TreeContext): Result =>
+  Message.match<Result>(message, {
+    Clicked: ({ value, shift }) => clicked(model, value, shift, context),
+    PressedKey: ({ value, key, shift }) => pressed(model, value, key, shift, context),
+    FocusedNode: ({ value, visible }) => done({ ...model, focus: { value, visible } }),
+    BlurredNode: ({ value }) => done(model.focus?.value === value ? { ...model, focus: null } : model),
+    ClickedOutside: () =>
+      done(context.clearSelectionOnOutsideClick === true ? { ...model, selected: [], anchor: null } : model),
+    ToggledExpanded: ({ value }) => setExpanded(model, value, model.expanded[value] !== true),
+    Expanded: ({ value }) => setExpanded(model, value, true),
+    Collapsed: ({ value }) => setExpanded(model, value, false),
+    ExpandedAll: () => done({ ...model, expanded: getTreeExpandedState(context.data, "*") }),
+    CollapsedAll: () => done({ ...model, expanded: getTreeExpandedState(context.data, []) }),
+    SetExpanded: ({ state }) => done({ ...model, expanded: state }),
+    Selected: ({ value }) => done(select(model, value)),
+    Deselected: ({ value }) =>
+      done({
+        ...model,
+        anchor: model.anchor === value ? null : model.anchor,
+        selected: model.selected.filter((item) => item !== value)
+      }),
+    ToggledSelected: ({ value }) => done(toggleSelected(model, value)),
+    ClearedSelection: () => done({ ...model, selected: [], anchor: null }),
+    SetSelected: ({ values }) => done({ ...model, selected: values }),
+    Checked: ({ value }) => done(check(model, value, context.data)),
+    Unchecked: ({ value }) => done(uncheck(model, value, context.data)),
+    ToggledChecked: ({ value }) => done(toggleChecked(model, value, context.data)),
+    CheckedAll: () =>
+      done({ ...model, checked: model.checkStrictly ? flatValues(context.data) : getAllChildrenNodes(context.data) }),
+    UncheckedAll: () => done({ ...model, checked: [] }),
+    SetChecked: ({ values }) => done({ ...model, checked: values }),
+    CompletedFocus: () => done(model)
+  })
