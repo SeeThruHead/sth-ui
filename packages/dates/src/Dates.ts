@@ -2,6 +2,14 @@ import { Day } from "./Day/Day.ts"
 import type { DayConfig } from "./Day/Day.ts"
 import { Month } from "./Month/Month.ts"
 import type { MonthConfig } from "./Month/Month.ts"
+import { CalendarHeader } from "./CalendarHeader/CalendarHeader.ts"
+import type { CalendarHeaderConfig } from "./CalendarHeader/CalendarHeader.ts"
+import { MonthsList } from "./MonthsList/MonthsList.ts"
+import type { MonthsListConfig } from "./MonthsList/MonthsList.ts"
+import { PickerControl } from "./PickerControl/PickerControl.ts"
+import type { PickerControlConfig } from "./PickerControl/PickerControl.ts"
+import { YearsList } from "./YearsList/YearsList.ts"
+import type { YearsListConfig } from "./YearsList/YearsList.ts"
 import { WeekdaysRow } from "./WeekdaysRow/WeekdaysRow.ts"
 import type { WeekdaysRowConfig } from "./WeekdaysRow/WeekdaysRow.ts"
 
@@ -9,6 +17,10 @@ export type DatesComponents = {
   readonly Day?: DayConfig
   readonly WeekdaysRow?: WeekdaysRowConfig
   readonly Month?: MonthConfig
+  readonly PickerControl?: PickerControlConfig
+  readonly CalendarHeader?: CalendarHeaderConfig
+  readonly MonthsList?: MonthsListConfig
+  readonly YearsList?: YearsListConfig
 }
 
 export type DatesConfig = { readonly components?: DatesComponents }
@@ -19,7 +31,11 @@ export const createDates = (config: DatesConfig = {}) => {
   return {
     Day: Day(components),
     WeekdaysRow: WeekdaysRow(components),
-    Month: Month(components)
+    Month: Month(components),
+    PickerControl: PickerControl(components),
+    CalendarHeader: CalendarHeader(components),
+    MonthsList: MonthsList(components),
+    YearsList: YearsList(components)
   }
 }
 
