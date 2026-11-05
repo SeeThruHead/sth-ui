@@ -1,6 +1,6 @@
 ---
 id: su-kv7o
-status: open
+status: closed
 deps: [su-h3dq, su-m6hw]
 links: []
 created: 2026-11-03T03:50:37Z
@@ -18,3 +18,9 @@ Bubble chart component. Mantine @mantine/charts; source ~/tmp/investigations/sth
 
 Same bar as core components: Mantine's props and Styles API, stories with play functions, docs page, light/dark/phone, checks green with 100% coverage.
 
+
+## Notes
+
+**2026-11-05T13:06:09Z**
+
+Built in @sth-ui/charts in HTML: one row of bubbles on category bands, height from y against recharts' nice ticks, area scaled between range[0] and range[1] over the z domain (ZAxis), row label on the left, axis line with tick marks, per-bubble tooltip (category and formatted z) in the grid tooltip style, text and grid colours. Tests at 100%.

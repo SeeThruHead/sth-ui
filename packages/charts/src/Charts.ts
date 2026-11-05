@@ -2,6 +2,8 @@ import { AreaChart } from "./AreaChart/AreaChart.ts"
 import type { AreaChartConfig } from "./AreaChart/AreaChart.ts"
 import { BarChart } from "./BarChart/BarChart.ts"
 import type { BarChartConfig } from "./BarChart/BarChart.ts"
+import { BubbleChart } from "./BubbleChart/BubbleChart.ts"
+import type { BubbleChartConfig } from "./BubbleChart/BubbleChart.ts"
 import { CompositeChart } from "./CompositeChart/CompositeChart.ts"
 import type { CompositeChartConfig } from "./CompositeChart/CompositeChart.ts"
 import { DonutChart } from "./DonutChart/DonutChart.ts"
@@ -33,6 +35,7 @@ export type ChartsComponents = {
   readonly FunnelChart?: FunnelChartConfig
   readonly RadialBarChart?: RadialBarChartConfig
   readonly ScatterChart?: ScatterChartConfig
+  readonly BubbleChart?: BubbleChartConfig
 }
 
 export type ChartsConfig = { readonly components?: ChartsComponents }
@@ -51,7 +54,8 @@ export const createCharts = (config: ChartsConfig = {}) => {
     RadarChart: RadarChart(components),
     FunnelChart: FunnelChart(components),
     RadialBarChart: RadialBarChart(components),
-    ScatterChart: ScatterChart(components)
+    ScatterChart: ScatterChart(components),
+    BubbleChart: BubbleChart(components)
   }
 }
 
