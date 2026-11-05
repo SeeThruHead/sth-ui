@@ -1,9 +1,11 @@
 import type { Cause } from "effect"
-import { Effect, Queue, Schema, Stream } from "effect"
+import { Effect, Option, Queue, Schema, Stream } from "effect"
 import { defineMessageUnion } from "foldkit/message"
 import * as Mount from "foldkit/mount"
 import { hotkeysOn } from "./useHotkeys/hotkey.ts"
 import { longPressOn, pointOf } from "./useLongPress/longPress.ts"
+import { movePosition, normalizeRadialValue, radialAngle, scrubOn } from "./useMove/scrub.ts"
+import type { Point, Scrub } from "./useMove/scrub.ts"
 
 export const ElementMessage = defineMessageUnion({
   HotkeyPressed: { hotkey: Schema.String },
@@ -21,7 +23,12 @@ export const ElementMessage = defineMessageUnion({
     bottom: Schema.Finite,
     right: Schema.Finite
   },
-  Intersected: { isIntersecting: Schema.Boolean, intersectionRatio: Schema.Finite }
+  Intersected: { isIntersecting: Schema.Boolean, intersectionRatio: Schema.Finite },
+  ScrubStarted: {},
+  ScrubEnded: {},
+  Moved: { x: Schema.Finite, y: Schema.Finite },
+  Turned: { value: Schema.Finite },
+  TurnEnded: { value: Schema.Finite }
 })
 export type ElementMessage = typeof ElementMessage.Type
 
@@ -225,3 +232,56 @@ const IntersectionMount = Mount.defineStream("IntersectionObserver", {
 
 export const intersection = (options: { readonly rootMargin?: string; readonly threshold?: ReadonlyArray<number> }) =>
   IntersectionMount({ rootMargin: "0px", threshold: [0], ...options })
+
+type MoveMessage = ReturnType<
+  typeof ElementMessage.ScrubStarted | typeof ElementMessage.ScrubEnded | typeof ElementMessage.Moved
+>
+
+type TurnMessage = ReturnType<
+  | typeof ElementMessage.ScrubStarted
+  | typeof ElementMessage.ScrubEnded
+  | typeof ElementMessage.Turned
+  | typeof ElementMessage.TurnEnded
+>
+
+const moved = (element: Element, point: Point, dir: "ltr" | "rtl"): ReadonlyArray<MoveMessage> =>
+  Option.toArray(
+    Option.map(movePosition(point, element.getBoundingClientRect(), dir), ({ x, y }) => ElementMessage.Moved({ x, y }))
+  )
+
+const moveMessages =
+  (element: Element, dir: "ltr" | "rtl") =>
+  (scrub: Scrub): ReadonlyArray<MoveMessage> => {
+    if (scrub.stage === "start") return [ElementMessage.ScrubStarted(), ...moved(element, scrub.point, dir)]
+    if (scrub.stage === "move") return moved(element, scrub.point, dir)
+
+    return [ElementMessage.ScrubEnded()]
+  }
+
+const MoveMount = Mount.defineStream("Move", {
+  args: { dir: Schema.Literals(["ltr", "rtl"]) },
+  messages: [ElementMessage.ScrubStarted, ElementMessage.ScrubEnded, ElementMessage.Moved],
+  execute: ({ element, dir }) =>
+    scrubOn(element, document).pipe(Stream.flatMap((scrub) => Stream.fromIterable(moveMessages(element, dir)(scrub))))
+})
+
+export const move = (options: { readonly dir?: "ltr" | "rtl" }) => MoveMount({ dir: "ltr", ...options })
+
+const turnMessages =
+  (element: Element, step: number) =>
+  (scrub: Scrub): ReadonlyArray<TurnMessage> => {
+    const value = normalizeRadialValue(radialAngle(scrub.point, element.getBoundingClientRect()), step)
+    if (scrub.stage === "start") return [ElementMessage.ScrubStarted(), ElementMessage.Turned({ value })]
+    if (scrub.stage === "move") return [ElementMessage.Turned({ value })]
+
+    return [ElementMessage.Turned({ value }), ElementMessage.TurnEnded({ value }), ElementMessage.ScrubEnded()]
+  }
+
+const RadialMoveMount = Mount.defineStream("RadialMove", {
+  args: { step: Schema.Finite },
+  messages: [ElementMessage.ScrubStarted, ElementMessage.ScrubEnded, ElementMessage.Turned, ElementMessage.TurnEnded],
+  execute: ({ element, step }) =>
+    scrubOn(element, document).pipe(Stream.flatMap((scrub) => Stream.fromIterable(turnMessages(element, step)(scrub))))
+})
+
+export const radialMove = (options: { readonly step?: number }) => RadialMoveMount({ step: 0.01, ...options })

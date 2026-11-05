@@ -1,6 +1,6 @@
 ---
 id: su-ah5l
-status: open
+status: closed
 deps: [su-mrcn, su-m6hw]
 links: []
 created: 2026-11-03T03:51:14Z
@@ -18,3 +18,9 @@ Port Mantine's useMove (~/tmp/investigations/sth-ui/source/mantine/packages/@man
 
 Tested to 100% (pure logic with property tests where it has laws; DOM pieces through a story with a play function); documented on the docs site.
 
+
+## Notes
+
+**2026-11-05T14:52:42Z**
+
+Ported on a shared scrub stream (element press, page moves, release; preventDefault while the event fires; tested on EventTargets) with pure position and angle maths (Mantine's step rounding without its dead branch, property-tested), as a Mount in mounts.ts with a demo, drag stories and docs page.

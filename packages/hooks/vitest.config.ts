@@ -26,7 +26,8 @@ const suite = await packageSuite({
     "src/useLongPress/longPress.ts",
     "src/usePagination/pagination.ts",
     "src/useHeadroom/headroom.ts",
-    "src/useLocalStorage/storage.ts"
+    "src/useLocalStorage/storage.ts",
+    "src/useMove/scrub.ts"
   ]
 })
 
