@@ -40,7 +40,8 @@ export default defineConfig({
         "src/BubbleChart/bubble.ts",
         "src/GaugeChart/gauge.ts",
         "src/Heatmap/calendar.ts",
-        "src/WaffleChart/waffle.ts"
+        "src/WaffleChart/waffle.ts",
+        "src/MatrixChart/matrix.ts"
       ],
       reporter: ["text-summary", "text", "json"],
       reportsDirectory: "coverage/components",

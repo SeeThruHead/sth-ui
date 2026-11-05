@@ -18,6 +18,8 @@ import { Heatmap } from "./Heatmap/Heatmap.ts"
 import type { HeatmapConfig } from "./Heatmap/Heatmap.ts"
 import { LineChart } from "./LineChart/LineChart.ts"
 import type { LineChartConfig } from "./LineChart/LineChart.ts"
+import { MatrixChart } from "./MatrixChart/MatrixChart.ts"
+import type { MatrixChartConfig } from "./MatrixChart/MatrixChart.ts"
 import { PieChart } from "./PieChart/PieChart.ts"
 import type { PieChartConfig } from "./PieChart/PieChart.ts"
 import { RadialBarChart } from "./RadialBarChart/RadialBarChart.ts"
@@ -48,6 +50,7 @@ export type ChartsComponents = {
   readonly Heatmap?: HeatmapConfig
   readonly WaffleChart?: WaffleChartConfig
   readonly BulletChart?: BulletChartConfig
+  readonly MatrixChart?: MatrixChartConfig
 }
 
 export type ChartsConfig = { readonly components?: ChartsComponents }
@@ -71,7 +74,8 @@ export const createCharts = (config: ChartsConfig = {}) => {
     GaugeChart: GaugeChart(components),
     Heatmap: Heatmap(components),
     WaffleChart: WaffleChart(components),
-    BulletChart: BulletChart(components)
+    BulletChart: BulletChart(components),
+    MatrixChart: MatrixChart(components)
   }
 }
 

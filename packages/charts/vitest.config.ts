@@ -13,7 +13,8 @@ const suite = await packageSuite({
     "src/BubbleChart/bubble.ts",
     "src/GaugeChart/gauge.ts",
     "src/Heatmap/calendar.ts",
-    "src/WaffleChart/waffle.ts"
+    "src/WaffleChart/waffle.ts",
+    "src/MatrixChart/matrix.ts"
   ]
 })
 
