@@ -132,6 +132,8 @@ import type { ColorSwatchConfig } from "./components/ColorSwatch/ColorSwatch.ts"
 import { EmptyState } from "./components/EmptyState/EmptyState.ts"
 import type { EmptyStateConfig } from "./components/EmptyState/EmptyState.ts"
 import { Combobox } from "./components/Combobox/Combobox.ts"
+import { Notification } from "./components/Notification/Notification.ts"
+import type { NotificationConfig } from "./components/Notification/Notification.ts"
 import { FileButton } from "./components/FileButton/FileButton.ts"
 import { Fieldset } from "./components/Fieldset/Fieldset.ts"
 import type { FieldsetConfig } from "./components/Fieldset/Fieldset.ts"
@@ -324,6 +326,7 @@ export type Components = {
   readonly ColorPicker?: ColorPickerConfig
   readonly ColorSwatch?: ColorSwatchConfig
   readonly Combobox?: ComboboxConfig
+  readonly Notification?: NotificationConfig
   readonly Fieldset?: FieldsetConfig
   readonly Divider?: DividerConfig
   readonly TableOfContents?: TableOfContentsConfig
@@ -461,6 +464,7 @@ export const createUi = (config: UiConfig = {}) => {
     ColorPicker: ColorPicker(components),
     ColorSwatch: ColorSwatch(components),
     Combobox: Combobox(components),
+    Notification: Notification(components),
     FileButton: FileButton(),
     Fieldset: Fieldset(components),
     Divider: Divider(components),
