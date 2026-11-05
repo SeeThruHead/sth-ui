@@ -145,6 +145,8 @@ import type { SwitchGroupConfig } from "./components/Switch/SwitchGroup.ts"
 import type { MenuConfig } from "./components/Menu/Menu.ts"
 import { Timeline } from "./components/Timeline/Timeline.ts"
 import type { TimelineConfig } from "./components/Timeline/Timeline.ts"
+import { Toolbar } from "./components/Toolbar/Toolbar.ts"
+import type { ToolbarConfig } from "./components/Toolbar/Toolbar.ts"
 import { Tooltip } from "./components/Tooltip/Tooltip.ts"
 import type { TooltipConfig } from "./components/Tooltip/Tooltip.ts"
 import { Portal } from "./components/Portal/Portal.ts"
@@ -231,6 +233,7 @@ export type Components = {
   readonly Pagination?: PaginationConfig
   readonly Paper?: PaperConfig
   readonly Popover?: PopoverConfig
+  readonly Toolbar?: ToolbarConfig
   readonly Tooltip?: TooltipConfig
   readonly Marquee?: MarqueeConfig
   readonly Menu?: MenuConfig
@@ -338,6 +341,7 @@ export const createUi = (config: UiConfig = {}) => {
     Pagination: Pagination(components),
     Paper: Paper(components),
     Popover: Popover(components),
+    Toolbar: Toolbar(components),
     Tooltip: Tooltip(components),
     Marquee: Marquee(components),
     Menu: Menu(components),
