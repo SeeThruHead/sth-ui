@@ -8,6 +8,7 @@ const suite = await packageSuite({
     "src/hooks/splitter.ts",
     "src/hooks/mask.ts",
     "src/components/MaskInput/model.ts",
+    "src/components/ComboboxPopover/model.ts",
     "src/components/Splitter/model.ts",
     "src/components/OverflowList/model.ts",
     "src/components/CopyButton/model.ts",
