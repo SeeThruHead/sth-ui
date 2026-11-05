@@ -127,6 +127,8 @@ import { ColorPicker } from "./components/ColorPicker/ColorPicker.ts"
 import type { ColorPickerConfig } from "./components/ColorPicker/ColorPicker.ts"
 import { ColorSwatch } from "./components/ColorSwatch/ColorSwatch.ts"
 import type { ColorSwatchConfig } from "./components/ColorSwatch/ColorSwatch.ts"
+import { EmptyState } from "./components/EmptyState/EmptyState.ts"
+import type { EmptyStateConfig } from "./components/EmptyState/EmptyState.ts"
 import { Combobox } from "./components/Combobox/Combobox.ts"
 import type { ComboboxConfig } from "./components/Combobox/Combobox.ts"
 import type { ChipConfig } from "./components/Chip/Chip.ts"
@@ -298,6 +300,7 @@ export type Components = {
   readonly ColorPicker?: ColorPickerConfig
   readonly ColorSwatch?: ColorSwatchConfig
   readonly Combobox?: ComboboxConfig
+  readonly EmptyState?: EmptyStateConfig
   readonly RadioGroup?: RadioGroupConfig
   readonly SwitchGroup?: SwitchGroupConfig
   readonly Portal?: PortalConfig
@@ -422,6 +425,7 @@ export const createUi = (config: UiConfig = {}) => {
     ColorPicker: ColorPicker(components),
     ColorSwatch: ColorSwatch(components),
     Combobox: Combobox(components),
+    EmptyState: EmptyState(components),
     ChipGroup: ChipGroup(components),
     RadioGroup: RadioGroup(components),
     SwitchGroup: SwitchGroup(components),
