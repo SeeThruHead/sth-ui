@@ -7,6 +7,7 @@ import { longPressOn, pointOf } from "./useLongPress/longPress.ts"
 import { movePosition, normalizeRadialValue, radialAngle, scrubOn } from "./useMove/scrub.ts"
 import type { Point, Scrub } from "./useMove/scrub.ts"
 import { dragOn } from "./useDrag/drag.ts"
+import { rovingMove } from "./useRovingIndex/roving.ts"
 import type { DragEvent } from "./useDrag/drag.ts"
 
 export const ElementMessage = defineMessageUnion({
@@ -31,6 +32,7 @@ export const ElementMessage = defineMessageUnion({
   Moved: { x: Schema.Finite, y: Schema.Finite },
   Turned: { value: Schema.Finite },
   TurnEnded: { value: Schema.Finite },
+  RovingFocused: { index: Schema.Int },
   Dragged: {
     xy: Schema.Tuple([Schema.Finite, Schema.Finite]),
     initial: Schema.Tuple([Schema.Finite, Schema.Finite]),
@@ -331,3 +333,85 @@ export const drag = (options: {
   readonly tapThreshold?: number
   readonly threshold?: readonly [number, number]
 }) => DragMount({ axis: "both", axisThreshold: 1, filterTaps: false, tapThreshold: 3, threshold: [0, 0], ...options })
+
+type RovingFocused = ReturnType<typeof ElementMessage.RovingFocused>
+
+type RovingArgs = {
+  readonly orientation: "horizontal" | "vertical" | "both"
+  readonly loop: boolean
+  readonly dir: "ltr" | "rtl"
+  readonly columns: number
+  readonly activateOnFocus: boolean
+}
+
+const itemsOf = (element: Element) => Array.from(element.querySelectorAll<HTMLElement>("[data-roving-index]"))
+
+const isElement = (value: EventTarget | null): value is Element => value instanceof Element
+
+const indexOf = (target: EventTarget | null) =>
+  Option.map(
+    Option.flatMap(Option.liftPredicate(target, isElement), (element) =>
+      Option.fromNullishOr(element.closest<HTMLElement>("[data-roving-index]"))
+    ),
+    (item) => Number(item.dataset["rovingIndex"])
+  )
+
+const roving = (queue: Queue.Queue<RovingFocused, Cause.Done>, element: Element, args: RovingArgs) => {
+  const focus = (index: number) => {
+    Option.map(
+      Option.fromNullishOr(itemsOf(element).find((each) => each.dataset["rovingIndex"] === String(index))),
+      (item) => {
+        item.focus()
+        if (args.activateOnFocus) item.click()
+      }
+    )
+    Queue.offerUnsafe(queue, ElementMessage.RovingFocused({ index }))
+  }
+  const onKey = (event: Event) => {
+    const items = itemsOf(element)
+    const disabled = (index: number) =>
+      items.some(
+        (item) => item.dataset["rovingIndex"] === String(index) && item.getAttribute("aria-disabled") === "true"
+      )
+    const key = { key: String(Reflect.get(event, "key")), ctrlKey: Reflect.get(event, "ctrlKey") === true }
+    Option.map(
+      Option.flatMap(indexOf(event.target), (current) =>
+        rovingMove(key, current, { ...args, total: items.length, isItemDisabled: disabled })
+      ),
+      (next) => {
+        event.preventDefault()
+        focus(next)
+      }
+    )
+  }
+  const onClick = (event: Event) =>
+    Option.map(indexOf(event.target), (index) => Queue.offerUnsafe(queue, ElementMessage.RovingFocused({ index })))
+  element.addEventListener("keydown", onKey)
+  element.addEventListener("click", onClick)
+
+  return () => {
+    element.removeEventListener("keydown", onKey)
+    element.removeEventListener("click", onClick)
+  }
+}
+
+const RovingMount = Mount.defineStream("RovingIndex", {
+  args: {
+    orientation: Schema.Literals(["horizontal", "vertical", "both"]),
+    loop: Schema.Boolean,
+    dir: Schema.Literals(["ltr", "rtl"]),
+    columns: Schema.Int,
+    activateOnFocus: Schema.Boolean
+  },
+  messages: [ElementMessage.RovingFocused],
+  execute: ({ element, ...args }) =>
+    Stream.callback<RovingFocused>((queue) =>
+      Effect.acquireRelease(
+        Effect.sync(() => roving(queue, element, args)),
+        (stop) => Effect.sync(stop)
+      )
+    )
+})
+
+export const rovingIndex = (options: Partial<RovingArgs>) =>
+  RovingMount({ orientation: "horizontal", loop: true, dir: "ltr", columns: 0, activateOnFocus: false, ...options })

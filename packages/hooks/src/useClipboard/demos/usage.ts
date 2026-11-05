@@ -45,7 +45,11 @@ export const update = (
         CopyExpired: ({ generation }) => ({ model: expired(model, generation) }),
         Done: () => ({ model }),
         Failed: () => ({ model }),
-        Picked: () => ({ model })
+        Picked: () => ({ model }),
+        FilesPicked: () => ({ model }),
+        Cancelled: () => ({ model }),
+        ScrollFinished: () => ({ model }),
+        ScrollCancelled: () => ({ model })
       })
   })
 

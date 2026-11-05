@@ -1,11 +1,14 @@
 import { Duration, Effect, Option, Schema } from "effect"
 import * as Command from "foldkit/command"
+import * as FoldkitFile from "foldkit/file"
 import { defineMessageUnion } from "foldkit/message"
 import { titleOf } from "./useDocumentTitle/title.ts"
 import { faviconType } from "./useFavicon/favicon.ts"
 import { withHash } from "./useHash/hash.ts"
 import { scrollOptions } from "./useWindowScroll/scroll.ts"
 import { storageChangeEvent } from "./useLocalStorage/storage.ts"
+import { scrollAt, scrollChange } from "./useScrollIntoView/scrollMath.ts"
+import type { Alignment } from "./useScrollIntoView/scrollMath.ts"
 
 export const BrowserMessage = defineMessageUnion({
   Done: {},
@@ -13,7 +16,11 @@ export const BrowserMessage = defineMessageUnion({
   CopyFailed: { error: Schema.String },
   CopyExpired: { generation: Schema.Int },
   Failed: { error: Schema.String },
-  Picked: { color: Schema.String }
+  Picked: { color: Schema.String },
+  FilesPicked: { files: Schema.Array(FoldkitFile.File) },
+  Cancelled: {},
+  ScrollFinished: {},
+  ScrollCancelled: {}
 })
 export type BrowserMessage = typeof BrowserMessage.Type
 
@@ -164,3 +171,197 @@ export const removeStorage = Command.define("RemoveStorage", {
       return done
     })
 })
+
+const isFile = (value: unknown): value is File => value instanceof File
+
+const fileInput = (options: {
+  readonly multiple: boolean
+  readonly accept: string
+  readonly capture: string
+  readonly directory: boolean
+}) => {
+  const input = document.createElement("input")
+  input.setAttribute("type", "file")
+  input.setAttribute("accept", options.accept)
+  input.toggleAttribute("multiple", options.multiple)
+  input.toggleAttribute("webkitdirectory", options.directory)
+  input.toggleAttribute("capture", options.capture !== "")
+  input.setAttribute("data-sth-file-dialog", "")
+  input.style.setProperty("display", "none")
+  document.body.append(input)
+
+  return input
+}
+
+type FileOutcome = ReturnType<typeof BrowserMessage.FilesPicked | typeof BrowserMessage.Cancelled>
+
+export const openFileDialog = Command.define("OpenFileDialog", {
+  args: { multiple: Schema.Boolean, accept: Schema.String, capture: Schema.String, directory: Schema.Boolean },
+  messages: [BrowserMessage.FilesPicked, BrowserMessage.Cancelled],
+  execute: (options) =>
+    Effect.callback<FileOutcome>((resume) => {
+      const input = fileInput(options)
+      const finish = (outcome: FileOutcome) => {
+        input.remove()
+        resume(Effect.succeed(outcome))
+      }
+      input.addEventListener("change", () =>
+        finish(BrowserMessage.FilesPicked({ files: Array.from<unknown>(Object(input.files)).filter(isFile) }))
+      )
+      input.addEventListener("cancel", () => finish(BrowserMessage.Cancelled()))
+      input.click()
+    })
+})
+
+export const fileDialog = (options: {
+  readonly multiple?: boolean
+  readonly accept?: string
+  readonly capture?: string
+  readonly directory?: boolean
+}) => openFileDialog({ multiple: true, accept: "*", capture: "", directory: false, ...options })
+
+const focusMark = "data-sth-focus-return"
+
+export const rememberFocus = Command.define("RememberFocus", {
+  args: { key: Schema.String },
+  messages: [BrowserMessage.Done],
+  execute: ({ key }) =>
+    Effect.sync(() => {
+      document.querySelectorAll(`[${focusMark}="${key}"]`).forEach((element) => element.removeAttribute(focusMark))
+      document.activeElement?.setAttribute(focusMark, key)
+
+      return done
+    })
+})
+
+export const returnFocus = Command.define("ReturnFocus", {
+  args: { key: Schema.String },
+  messages: [BrowserMessage.Done],
+  execute: ({ key }) =>
+    Effect.sync(() => {
+      document.querySelectorAll<HTMLElement>(`[${focusMark}="${key}"]`).forEach((element) => {
+        element.removeAttribute(focusMark)
+        element.focus()
+      })
+
+      return done
+    })
+})
+
+const frame = Effect.callback<number>((resume) => {
+  const id = requestAnimationFrame((time) => resume(Effect.succeed(time)))
+
+  return Effect.sync(() => cancelAnimationFrame(id))
+})
+
+type Scroll = {
+  readonly target: string
+  readonly parent: string
+  readonly axis: "x" | "y"
+  readonly alignment: Alignment
+  readonly duration: number
+  readonly offset: number
+  readonly cancelable: boolean
+}
+
+const viewOf = (scroll: Scroll) =>
+  Option.fromNullishOr(scroll.parent === "" ? null : document.querySelector(scroll.parent))
+
+const scrolled = (view: Option.Option<Element>) => Option.getOrElse(view, () => document.documentElement)
+
+const positionOf = (scroll: Scroll, view: Option.Option<Element>) =>
+  scroll.axis === "y" ? scrolled(view).scrollTop : scrolled(view).scrollLeft
+
+const changeOf = (scroll: Scroll, view: Option.Option<Element>, target: Element) => {
+  const box = target.getBoundingClientRect()
+  const frameBox = Option.match(view, {
+    onNone: () => ({ top: 0, left: 0, height: window.innerHeight, width: window.innerWidth }),
+    onSome: (element) => element.getBoundingClientRect()
+  })
+  const y = scroll.axis === "y"
+
+  return scrollChange(
+    { start: y ? box.top - frameBox.top : box.left - frameBox.left, size: y ? box.height : box.width },
+    y ? frameBox.height : frameBox.width,
+    scroll.alignment,
+    scroll.offset
+  )
+}
+
+const scrollTo = (scroll: Scroll, view: Option.Option<Element>, distance: number) =>
+  scrolled(view).scrollTo(scroll.axis === "y" ? { top: distance } : { left: distance })
+
+const animate = Effect.fn(function* (scroll: Scroll, view: Option.Option<Element>, target: Element) {
+  const start = positionOf(scroll, view)
+  const change = changeOf(scroll, view, target)
+  const instant = scroll.duration === 0 || window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  const began = yield* frame
+  const step = (time: number): Effect.Effect<void> => {
+    const progress = instant ? 1 : (time - began) / scroll.duration
+    scrollTo(scroll, view, scrollAt(start, change, progress))
+
+    return progress >= 1 ? Effect.void : Effect.flatMap(frame, step)
+  }
+
+  return yield* step(began)
+})
+
+const stopped = (scroll: Scroll) =>
+  scroll.cancelable
+    ? Effect.callback<void>((resume) => {
+        const stop = () => resume(Effect.void)
+        window.addEventListener("wheel", stop, { passive: true })
+        window.addEventListener("touchmove", stop, { passive: true })
+
+        return Effect.sync(() => {
+          window.removeEventListener("wheel", stop)
+          window.removeEventListener("touchmove", stop)
+        })
+      })
+    : Effect.never
+
+export const scrollIntoView = Command.define("ScrollIntoView", {
+  args: {
+    target: Schema.String,
+    parent: Schema.String,
+    axis: Schema.Literals(["x", "y"]),
+    alignment: Schema.Literals(["start", "end", "center"]),
+    duration: Schema.Finite,
+    offset: Schema.Finite,
+    cancelable: Schema.Boolean
+  },
+  messages: [BrowserMessage.ScrollFinished, BrowserMessage.ScrollCancelled],
+  execute: (scroll) =>
+    Effect.suspend(() =>
+      Option.match(Option.fromNullishOr(document.querySelector(scroll.target)), {
+        onNone: () => Effect.succeed(BrowserMessage.ScrollCancelled()),
+        onSome: (target) =>
+          Effect.raceFirst(
+            animate(scroll, viewOf(scroll), target).pipe(Effect.as(BrowserMessage.ScrollFinished())),
+            stopped(scroll).pipe(Effect.as(BrowserMessage.ScrollCancelled()))
+          )
+      })
+    )
+})
+
+export const scrollIntoViewOf = (
+  target: string,
+  options: {
+    readonly parent?: string
+    readonly axis?: "x" | "y"
+    readonly alignment?: Alignment
+    readonly duration?: number
+    readonly offset?: number
+    readonly cancelable?: boolean
+  }
+) =>
+  scrollIntoView({
+    target,
+    parent: "",
+    axis: "y",
+    alignment: "start",
+    duration: 1250,
+    offset: 0,
+    cancelable: true,
+    ...options
+  })

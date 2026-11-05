@@ -55,7 +55,10 @@ export default defineConfig({
         "src/useHeadroom/headroom.ts",
         "src/useLocalStorage/storage.ts",
         "src/useMove/scrub.ts",
-        "src/useDrag/drag.ts"
+        "src/useDrag/drag.ts",
+        "src/useRovingIndex/roving.ts",
+        "src/useScrollIntoView/scrollMath.ts",
+        "src/useCollapse/collapse.ts"
       ],
       reporter: ["text-summary", "text", "json"],
       reportsDirectory: "coverage/components",

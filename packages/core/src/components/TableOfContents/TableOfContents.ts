@@ -145,6 +145,12 @@ const ScrollSpy = Mount.defineStream("TableOfContentsScrollSpy", {
     )
 })
 
+export const scrollSpy = (options: {
+  readonly selector?: string
+  readonly offset?: number
+  readonly scrollHost?: string
+}) => ScrollSpy({ selector: defaultSelector, offset: 0, scrollHost: "", ...options })
+
 const variants = stylex.create({
   filled: { backgroundColor: accent.filled, color: colors.white },
   light: { backgroundColor: accent.light, color: accent.lightColor },
@@ -224,16 +230,7 @@ export const TableOfContents =
           )
         ),
         h.DataAttribute("variant", variant),
-        h.OnMount(
-          Mount.mapMessage(
-            ScrollSpy({
-              selector: spy.selector ?? defaultSelector,
-              offset: spy.offset ?? 0,
-              scrollHost: spy.scrollHost ?? ""
-            }),
-            props.toParentMessage
-          )
-        )
+        h.OnMount(Mount.mapMessage(scrollSpy(spy), props.toParentMessage))
       ],
       headings.map(control)
     )

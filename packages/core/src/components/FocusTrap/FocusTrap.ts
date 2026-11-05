@@ -83,18 +83,19 @@ const TrapFocus = Mount.defineStream("TrapFocus", {
     )
 })
 
+export const focusTrapAttributes = <M>(
+  h: HtmlBuilder<M>,
+  options: { readonly active?: boolean; readonly returnFocus?: boolean }
+) => [
+  h.Attribute(trapAttribute, options.active === false ? "inactive" : "active"),
+  h.Attribute("data-return-focus", options.returnFocus === true ? "true" : "false"),
+  h.OnMount(Mount.mapMessage(TrapFocus(), Function.absurd<M>))
+]
+
 export const FocusTrap = <M>(h: HtmlBuilder<M>, props: FocusTrapProps): Html => {
   const getStyles = stylesApi<M, "root">(h, props, undefined, "root")
 
-  return h.div(
-    [
-      ...getStyles("root"),
-      h.Attribute(trapAttribute, props.active === false ? "inactive" : "active"),
-      h.Attribute("data-return-focus", props.returnFocus === true ? "true" : "false"),
-      h.OnMount(Mount.mapMessage(TrapFocus(), Function.absurd<M>))
-    ],
-    props.children
-  )
+  return h.div([...getStyles("root"), ...focusTrapAttributes(h, props)], props.children)
 }
 
 export const FocusTrapInitialFocus = <M>(h: HtmlBuilder<M>): Html =>
