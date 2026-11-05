@@ -67,6 +67,10 @@ export const Colors: StoryObj = {
       "rgb(99, 230, 190)"
     )
     await expect(getComputedStyle(canvas.getByRole("button", { name: "Auto contrast" })).color).toBe("rgb(0, 0, 0)")
+    await expect(getComputedStyle(canvas.getByRole("button", { name: "Custom" })).color).toBe("rgb(255, 255, 255)")
+    await expect(["rgb(0, 0, 0)", "oklch(0 0 0)"]).toContain(
+      getComputedStyle(canvas.getByRole("button", { name: "Custom contrast" })).color
+    )
   }
 }
 

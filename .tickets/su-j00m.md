@@ -1,6 +1,6 @@
 ---
 id: su-j00m
-status: open
+status: closed
 deps: []
 links: []
 created: 2026-11-03T06:26:39Z
@@ -18,3 +18,9 @@ autoContrast works for palette colours (contrast slot generated in tools/accentS
 
 A custom light colour with autoContrast gets dark text in Button and ButtonGroupSection; stories prove it; checks green at 100%.
 
+
+## Notes
+
+**2026-11-05T10:44:44Z**
+
+Already handled by the CSS contrast computed with relative oklch (contrastColor, from the SegmentedControl commit), which works for any colour, not only palette ones. Added proof: Button colours demo has #fab005 with and without autoContrast (white vs black text) and ButtonGroupSection a custom #ffec99 with autoContrast (black text); Button stories 20/20.
