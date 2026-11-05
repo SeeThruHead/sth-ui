@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, fireEvent, userEvent, waitFor, within } from "storybook/test"
 import { present } from "@sth-ui/core/stories/dom.ts"
-import { demoApp } from "@sth-ui/core/stories/harness.ts"
+import { initialArgs } from "@sth-ui/core/stories/controls.ts"
+import { configureApp, demoApp } from "@sth-ui/core/stories/harness.ts"
+import * as ConfiguratorDemo from "./demos/configurator.ts"
 import * as UsageDemo from "./demos/usage.ts"
 
 const meta: Meta = { title: "Dates/TimePicker" }
@@ -155,5 +157,15 @@ export const PresetsAndPaste: StoryObj = {
     await userEvent.keyboard("{ArrowUp}")
     await expect(locked).toHaveValue("08")
     await waitFor(() => expect(document.querySelector("[data-time-picker-dropdown]")).toBeNull())
+  }
+}
+
+export const Configurator: StoryObj = {
+  render: configureApp(ConfiguratorDemo, { centered: true }),
+  args: initialArgs(ConfiguratorDemo.configurator.controls),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByText("Input label")).toBeVisible()
+    await expect(canvas.getByText("Input description")).toBeVisible()
   }
 }

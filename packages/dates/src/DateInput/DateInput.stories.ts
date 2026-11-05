@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, userEvent, waitFor, within } from "storybook/test"
 import { present } from "@sth-ui/core/stories/dom.ts"
-import { demoApp } from "@sth-ui/core/stories/harness.ts"
+import { initialArgs } from "@sth-ui/core/stories/controls.ts"
+import { configureApp, demoApp } from "@sth-ui/core/stories/harness.ts"
+import * as ConfiguratorDemo from "./demos/configurator.ts"
 import * as UsageDemo from "./demos/usage.ts"
 
 const meta: Meta = { title: "Dates/DateInput" }
@@ -85,5 +87,15 @@ export const Picking: StoryObj = {
     await userEvent.keyboard("{Escape}")
     await userEvent.click(canvas.getByRole("textbox", { name: "Read only" }))
     await expect(page.queryByRole("button", { name: "3 May 2024" })).toBeNull()
+  }
+}
+
+export const Configurator: StoryObj = {
+  render: configureApp(ConfiguratorDemo, { centered: true }),
+  args: initialArgs(ConfiguratorDemo.configurator.controls),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByText("Input label")).toBeVisible()
+    await expect(canvas.getByText("Input description")).toBeVisible()
   }
 }

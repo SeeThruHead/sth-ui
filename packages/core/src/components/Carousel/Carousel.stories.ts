@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, fireEvent, userEvent, waitFor, within } from "storybook/test"
-import { demoApp } from "../../stories/harness.ts"
+import { initialArgs } from "../../stories/controls.ts"
+import { configureApp, demoApp } from "../../stories/harness.ts"
+import * as ConfiguratorDemo from "./demos/configurator.ts"
 import * as MultipleDemo from "./demos/multiple.ts"
 import * as UsageDemo from "./demos/usage.ts"
 import * as VerticalDemo from "./demos/vertical.ts"
@@ -148,5 +150,15 @@ export const Scrolling: StoryObj = {
     await fireEvent.dragStart(viewport)
     await userEvent.click(canvas.getByRole("button", { name: "Add a slide" }))
     await status(within(canvas.getAllByRole("region")[1] ?? canvasElement), "Slide 2 of 3")
+  }
+}
+
+export const Configurator: StoryObj = {
+  render: configureApp(ConfiguratorDemo, { centered: true }),
+  args: initialArgs(ConfiguratorDemo.configurator.controls),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByText("Slide 1")).toBeVisible()
+    await expect(canvas.getByRole("button", { name: "Next slide" })).toBeVisible()
   }
 }

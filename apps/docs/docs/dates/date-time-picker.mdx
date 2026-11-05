@@ -10,6 +10,7 @@ hide_title: true
 ---
 
 import { Example } from "@site/src/components/Example"
+import { Configurator } from "@site/src/components/Configurator"
 
 ## Usage
 
@@ -22,11 +23,7 @@ every Input prop work as on the other picker inputs.
 Keep `DateTimePicker.init({ id, today, type, value }, context)` in the Model and route its Messages and Commands through
 `update(model, message, context)`; it reports `Changed`, `Opened` and `Closed`.
 
-<Example
-  height={300}
-  story="dates-datetimepicker--usage"
-  caption="One date and time, a range with seconds, and read only"
-/>
+<Configurator story="dates-datetimepicker--configurator" />
 
 ## Differences from Mantine
 

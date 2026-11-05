@@ -11,6 +11,7 @@ hide_title: true
 ---
 
 import { Example } from "@site/src/components/Example"
+import { Configurator } from "@site/src/components/Configurator"
 
 ## Usage
 
@@ -20,11 +21,7 @@ a day sets the value and closes it, and Escape or leaving the input closes it to
 `DateInput.update(model, message, context)`, and render it with `model` and `toParentMessage`. `update` reports
 `Changed` with the new value, a `YYYY-MM-DD` string or `null`.
 
-<Example
-  height={420}
-  story="dates-dateinput--usage"
-  caption="Limits, clearable with presets, a day-first format, and read only"
-/>
+<Configurator story="dates-dateinput--configurator" />
 
 ## Typing a date
 

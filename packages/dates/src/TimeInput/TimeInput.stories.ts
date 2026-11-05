@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, fireEvent, userEvent, waitFor, within } from "storybook/test"
-import { demoApp } from "@sth-ui/core/stories/harness.ts"
+import { initialArgs } from "@sth-ui/core/stories/controls.ts"
+import { configureApp, demoApp } from "@sth-ui/core/stories/harness.ts"
+import * as ConfiguratorDemo from "./demos/configurator.ts"
 import * as UsageDemo from "./demos/usage.ts"
 
 const meta: Meta = { title: "Dates/TimeInput" }
@@ -40,5 +42,15 @@ export const Limits: StoryObj = {
     await expect(await canvas.findByText(/· 12:00$/)).toBeVisible()
     await fireEvent.input(canvas.getByLabelText("Input label"), { target: { value: "06:45" } })
     await expect(await canvas.findByText(/^06:45 ·/)).toBeVisible()
+  }
+}
+
+export const Configurator: StoryObj = {
+  render: configureApp(ConfiguratorDemo, { centered: true }),
+  args: initialArgs(ConfiguratorDemo.configurator.controls),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByText("Input label")).toBeVisible()
+    await expect(canvas.getByText("Input description")).toBeVisible()
   }
 }

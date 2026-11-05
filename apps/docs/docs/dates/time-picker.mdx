@@ -13,6 +13,7 @@ hide_title: true
 ---
 
 import { Example } from "@site/src/components/Example"
+import { Configurator } from "@site/src/components/Configurator"
 
 ## Usage
 
@@ -28,11 +29,7 @@ Keep `TimePicker.init({ id, value }, context)` in the Model and route its Messag
 steps, `type`, `readOnly`, `disabled`) to the view. `update` reports `Changed`, `Focused` and `Blurred`, and returns
 the Commands that move focus.
 
-<Example
-  height={760}
-  story="dates-timepicker--usage"
-  caption="24 and 12 hour, limits, a duration, presets, read only, a select and disabled"
-/>
+<Configurator story="dates-timepicker--configurator" />
 
 ## Dropdown, presets and limits
 

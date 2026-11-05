@@ -10,6 +10,7 @@ hide_title: true
 ---
 
 import { Example } from "@site/src/components/Example"
+import { Configurator } from "@site/src/components/Configurator"
 
 ## Usage
 
@@ -18,11 +19,7 @@ size, variant). `value` is `"HH:mm"`, or `"HH:mm:ss"` with `withSeconds`, which 
 second (`step` overrides it). `onChange` gets the typed value. With `minTime` or `maxTime`, leaving the input with a
 time outside them changes it to the nearest limit, as Mantine does on blur.
 
-<Example
-  height={420}
-  story="dates-timeinput--usage"
-  caption="Plain, with seconds, limited to working hours, and read only"
-/>
+<Configurator story="dates-timeinput--configurator" />
 
 ## Differences from Mantine
 

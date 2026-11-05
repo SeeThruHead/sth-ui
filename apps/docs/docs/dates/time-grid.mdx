@@ -10,6 +10,7 @@ hide_title: true
 ---
 
 import { Example } from "@site/src/components/Example"
+import { Configurator } from "@site/src/components/Configurator"
 
 ## Usage
 
@@ -19,11 +20,7 @@ TimeGrid shows `data` (times as `"HH:mm"` or `"HH:mm:ss"`) as buttons in `cols` 
 function) and `disabled` disable buttons; `getControlProps` adds attributes to each; `size` and `radius` change the
 look.
 
-<Example
-  height={300}
-  story="dates-timegrid--usage"
-  caption="Hourly slots with one taken, evening times in 12 hour format with limits, and a disabled grid"
-/>
+<Configurator story="dates-timegrid--configurator" />
 
 ## Differences from Mantine
 

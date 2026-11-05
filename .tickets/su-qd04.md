@@ -20,3 +20,7 @@ Mantine Menu parts not in the first port (su-ugdq): trigger hover and click-hove
 **2026-11-05T11:43:48Z**
 
 Blocked upstream in part: @foldkit/ui/menu's ItemConfig takes only content and className, so items can't carry menuitemcheckbox/menuitemradio roles or aria-checked (nesting the role inside a menuitem is invalid ARIA); selecting always closes (no closeOnItemClick=false hook short of rewriting its model); there are no nested submenus or an arrow slot. Hover trigger and context menu need a model layer over FoldkitMenu (like Tooltip's), which changes Menu.Model for Menubar too. Next step: propose the item role/keep-open options upstream, then layer hover/context menu.
+
+**2026-11-05T23:06:04Z**
+
+When alignItemsLabels lands, add Menu's configurator (demos/configurator.ts with Mantine's alignItemsLabels control, a Configurator story, <Configurator> on the docs page).
