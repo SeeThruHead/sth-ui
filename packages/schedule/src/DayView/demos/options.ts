@@ -55,7 +55,7 @@ export const view = (_model: Model, h: HtmlBuilder<Message>, ui: Ui): Html =>
         date: day,
         events: [],
         withHeader: false,
-        now: "2025-01-16 10:00:00",
+        now: "2025-01-15 07:00:00",
         startTime: "09:30:00",
         intervalMinutes: 60,
         withSubHourGridLines: false,

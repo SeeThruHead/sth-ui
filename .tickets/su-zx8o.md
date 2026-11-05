@@ -18,3 +18,9 @@ Standalone schedule week view component. Mantine @mantine/schedule; source ~/tmp
 
 Same bar as core components: Mantine's props and Styles API, stories with play functions, docs page, light/dark/phone, checks green with 100% coverage.
 
+
+## Notes
+
+**2026-11-05T20:20:40Z**
+
+Part one built: WeekView on the shared TimeGrid (TimeGrid/TimeGrid.ts) and weekLayout.ts, with drag, resize and select across days, agenda, control props; docs schedule/week-view.mdx. Still to do: dragging and resizing all-day events, arrow keys across days.

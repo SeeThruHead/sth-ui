@@ -47,6 +47,7 @@ describe("week layout, as getWeekViewEvents", () => {
       "2025-01-17"
     ])
     expect(weekDays("2025-01-15", { withWeekendDays: false, weekendDays: [5, 6] })).toHaveLength(5)
+    expect(weekDays("2025-01-15", { withWeekendDays: false, weekendDays: [0, 1, 2, 3, 4, 5, 6] })).toHaveLength(7)
     expect(lastDayOf(event("x", "2025-01-15 00:00:00", "2025-01-16 00:00:00"))).toBe("2025-01-15")
     expect(lastDayOf(event("y", "2025-01-15 00:00:00", "2025-01-15 00:00:00"))).toBe("2025-01-15")
   })

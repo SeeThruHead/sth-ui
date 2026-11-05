@@ -5,7 +5,7 @@ import type { DayPositionedEvent, EventOverlapMode } from "./dayLayout.ts"
 import { dateOf, fromSeconds, secondsOf, timeOf } from "./datetime.ts"
 import type { ScheduleEvent } from "./events.ts"
 import { sortEvents } from "./recurrence.ts"
-import { Option } from "effect"
+import { Array as Arr, Option } from "effect"
 
 export type Hanging = "start" | "end" | "both" | "none"
 
@@ -37,12 +37,14 @@ export type WeekOptions = {
   readonly withWeekendDays?: boolean
 }
 
-export const weekDays = (date: DateString, options: WeekOptions = {}): ReadonlyArray<DateString> => {
+export const weekDays = (date: DateString, options: WeekOptions = {}): Arr.NonEmptyReadonlyArray<DateString> => {
   const start = startOfWeek(date, options.firstDayOfWeek ?? 1)
   const weekend = options.weekendDays ?? [0, 6]
-  const all = Array.from({ length: 7 }, (_, index) => addDays(start, index))
+  const all = Arr.makeBy(7, (index) => addDays(start, index))
+  const workdays = all.filter((day) => !weekend.includes(dayOfWeek(day)))
+  if (options.withWeekendDays !== false) return all
 
-  return options.withWeekendDays === false ? all.filter((day) => !weekend.includes(dayOfWeek(day))) : all
+  return Arr.isReadonlyArrayNonEmpty(workdays) ? workdays : all
 }
 
 export const lastDayOf = (event: ScheduleEvent): DateString =>

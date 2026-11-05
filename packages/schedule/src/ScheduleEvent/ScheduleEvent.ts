@@ -24,6 +24,7 @@ export type ScheduleEventProps<M> = StylesApiProps<ScheduleEventPart> & {
   readonly renderEventBody?: ((event: EventData) => Child) | undefined
   readonly renderEvent?: RenderEvent<M> | undefined
   readonly nowrap?: boolean
+  readonly hanging?: "start" | "end" | "both" | "none"
   readonly size?: "sm" | "md"
   readonly cascade?: boolean
   readonly static?: boolean
@@ -89,6 +90,18 @@ const styles = stylex.create({
   },
   filled: { backgroundColor: { default: accent.filled, ":hover": accent.filledHover }, color: accent.contrast },
   md: { fontSize: "14px", padding: "4px 6px" },
+  hangingStart: {
+    borderStartStartRadius: 0,
+    borderEndStartRadius: 0,
+    paddingInlineStart: "6px",
+    boxShadow: "inset 2px 0 0 color-mix(in srgb, currentColor 30%, transparent)"
+  },
+  hangingEnd: {
+    borderStartEndRadius: 0,
+    borderEndEndRadius: 0,
+    paddingInlineEnd: "6px",
+    boxShadow: "inset -2px 0 0 color-mix(in srgb, currentColor 30%, transparent)"
+  },
   nowrap: { whiteSpace: "nowrap", textOverflow: "ellipsis", lineHeight: 1.25 },
   still: { cursor: "default", pointerEvents: "none" },
   cascadeInner: { boxShadow: "0 0 0 1px var(--sth-color-body, white)" }
@@ -137,7 +150,8 @@ export const ScheduleEvent = <M>(h: HtmlBuilder<M>, props: ScheduleEventProps<M>
     ),
     h.DataAttribute("event-id", String(event.id)),
     ...(typeof event.id === "number" ? [h.DataAttribute("event-numeric", "")] : []),
-    ...flags(h, props)
+    ...flags(h, props),
+    ...(props.hanging === undefined || props.hanging === "none" ? [] : [h.DataAttribute("hanging", props.hanging)])
   ]
   const children = [
     ...handle(h, props, "start", getStyles),
@@ -148,6 +162,8 @@ export const ScheduleEvent = <M>(h: HtmlBuilder<M>, props: ScheduleEventProps<M>
           styles.inner,
           variant === "filled" && styles.filled,
           props.nowrap === true && styles.nowrap,
+          (props.hanging === "start" || props.hanging === "both") && styles.hangingStart,
+          (props.hanging === "end" || props.hanging === "both") && styles.hangingEnd,
           props.size === "md" && styles.md,
           props.static === true && styles.still,
           props.cascade === true && styles.cascadeInner,
