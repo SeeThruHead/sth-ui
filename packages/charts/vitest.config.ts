@@ -8,7 +8,8 @@ const suite = await packageSuite({
     "src/pie/pie.ts",
     "src/grid/grid.ts",
     "src/RadarChart/radar.ts",
-    "src/FunnelChart/funnel.ts"
+    "src/FunnelChart/funnel.ts",
+    "src/RadialBarChart/radial.ts"
   ]
 })
 

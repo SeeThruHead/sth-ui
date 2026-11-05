@@ -12,6 +12,8 @@ import { LineChart } from "./LineChart/LineChart.ts"
 import type { LineChartConfig } from "./LineChart/LineChart.ts"
 import { PieChart } from "./PieChart/PieChart.ts"
 import type { PieChartConfig } from "./PieChart/PieChart.ts"
+import { RadialBarChart } from "./RadialBarChart/RadialBarChart.ts"
+import type { RadialBarChartConfig } from "./RadialBarChart/RadialBarChart.ts"
 import { RadarChart } from "./RadarChart/RadarChart.ts"
 import type { RadarChartConfig } from "./RadarChart/RadarChart.ts"
 import { Sparkline } from "./Sparkline/Sparkline.ts"
@@ -27,6 +29,7 @@ export type ChartsComponents = {
   readonly CompositeChart?: CompositeChartConfig
   readonly RadarChart?: RadarChartConfig
   readonly FunnelChart?: FunnelChartConfig
+  readonly RadialBarChart?: RadialBarChartConfig
 }
 
 export type ChartsConfig = { readonly components?: ChartsComponents }
@@ -43,7 +46,8 @@ export const createCharts = (config: ChartsConfig = {}) => {
     BarChart: BarChart(components),
     CompositeChart: CompositeChart(components),
     RadarChart: RadarChart(components),
-    FunnelChart: FunnelChart(components)
+    FunnelChart: FunnelChart(components),
+    RadialBarChart: RadialBarChart(components)
   }
 }
 
