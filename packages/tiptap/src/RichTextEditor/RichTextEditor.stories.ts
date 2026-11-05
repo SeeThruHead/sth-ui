@@ -5,6 +5,7 @@ import { demoApp } from "@sth-ui/core/stories/harness.ts"
 import * as ColorsDemo from "./demos/colors.ts"
 import * as ContentDemo from "./demos/content.ts"
 import * as ExtrasDemo from "./demos/extras.ts"
+import * as ImagesDemo from "./demos/images.ts"
 import * as TablesDemo from "./demos/tables.ts"
 import * as UsageDemo from "./demos/usage.ts"
 import * as VariantsDemo from "./demos/variants.ts"
@@ -243,5 +244,34 @@ export const Tables: StoryObj = {
     await waitFor(() => expect(editor.querySelectorAll("th")).toHaveLength(0), { timeout: 3000 })
     await userEvent.click(canvas.getByRole("button", { name: "Delete table" }))
     await waitFor(() => expect(editor.querySelector("table")).toBeNull(), { timeout: 3000 })
+  }
+}
+
+const imageFile = (name: string) =>
+  new File(["<svg xmlns='http://www.w3.org/2000/svg'/>"], name, { type: "image/svg+xml" })
+
+export const Images: StoryObj = {
+  render: demoApp(ImagesDemo),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const [editor, plain] = await canvas.findAllByRole("textbox")
+    if (editor === undefined || plain === undefined) throw new Error("two editors expected")
+    await userEvent.click(within(editor).getByText("Upload an image"))
+    const [control, plainControl] = canvas.getAllByRole("button", { name: "Upload image" })
+    if (control === undefined || plainControl === undefined) throw new Error("two controls expected")
+    await waitFor(() => expect(control).toBeEnabled(), { timeout: 3000 })
+    const input = present(control.closest("div")?.querySelector<HTMLInputElement>("input[type=file]"))
+    await userEvent.click(control)
+    await userEvent.upload(input, [imageFile("photo.svg"), imageFile("logo.svg"), imageFile("fail.svg")])
+    await waitFor(() => expect(editor.querySelector("img[src='images/avatar-1.svg']")).not.toBeNull(), {
+      timeout: 3000
+    })
+    await waitFor(() => expect(within(editor).getByRole("img", { name: "logo.svg" })).toBeVisible(), { timeout: 3000 })
+    await expect(editor.querySelectorAll("img")).toHaveLength(3)
+    await waitFor(() => expect(editor.querySelectorAll("img")).toHaveLength(2), { timeout: 6000 })
+    await userEvent.click(within(plain).getByText("No uploads here"))
+    const plainInput = present(plainControl.closest("div")?.querySelector<HTMLInputElement>("input[type=file]"))
+    await userEvent.upload(plainInput, [new File(["png"], "photo.png", { type: "image/png" })])
+    await expect(plain.querySelector("img")).toBeNull()
   }
 }

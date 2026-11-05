@@ -7,7 +7,12 @@ import * as Mount from "foldkit/mount"
 import { ContentStyles, editorClass } from "../content.ts"
 import { controlNames } from "../controls.ts"
 import * as ColorPicker from "@sth-ui/core/components/ColorPicker/ColorPicker.ts"
+import * as FileInput from "@sth-ui/core/components/FileInput/FileInput.ts"
 import * as Popover from "@sth-ui/core/components/Popover/Popover.ts"
+import * as FoldkitFile from "foldkit/file"
+import { Duration, Random } from "effect"
+import { failUpload, finishUpload, imageFiles, removeUpload, uploadOptionsOf } from "../upload.ts"
+import type { ResolvedUploadOptions } from "../upload.ts"
 import * as Subscription from "foldkit/subscription"
 import { contentId, editorOf, emptySnapshot, linkCalls, runCalls, runControl, snapshotOf, Snapshot } from "../editor.ts"
 
@@ -33,6 +38,7 @@ export const Model = Schema.Struct({
   link: LinkEditor,
   color: ColorEditor,
   sourceCode: Schema.Boolean,
+  image: FileInput.Model,
   table: Schema.Struct({ popover: Popover.Model, columns: Schema.Int, rows: Schema.Int })
 })
 export type Model = typeof Model.Type
@@ -56,7 +62,8 @@ export const Message = defineMessageUnion({
   GotTablePopover: { message: Popover.Message },
   HoveredTableSize: { columns: Schema.Int, rows: Schema.Int },
   LeftTableGrid: {},
-  InsertedTable: { columns: Schema.Int, rows: Schema.Int, withHeaderRow: Schema.Boolean }
+  InsertedTable: { columns: Schema.Int, rows: Schema.Int, withHeaderRow: Schema.Boolean },
+  GotImageInput: { message: FileInput.Message }
 })
 export type Message = typeof Message.Type
 
@@ -88,6 +95,7 @@ export const init = (config: InitConfig): Model => ({
     picker: ColorPicker.init({ id: `${colorPopoverId(config.id)}-picker` })
   },
   sourceCode: false,
+  image: FileInput.init({ id: `${config.id}-image` }),
   table: { popover: Popover.init({ id: `${config.id}-table` }), columns: 0, rows: 0 }
 })
 
@@ -151,6 +159,74 @@ export const ToggleSourceCode = Command.define("RichTextEditorToggleSourceCode",
 
       return Message.Ran()
     })
+})
+
+class UploadFailed extends Schema.TaggedError<UploadFailed, { readonly brand: unique symbol }>()("UploadFailed", {
+  cause: Schema.Unknown
+}) {}
+
+const failed = Effect.fn("RichTextEditor.uploadFailed")(function* (
+  editor: Editor,
+  options: ResolvedUploadOptions,
+  file: File,
+  uploadId: string,
+  error: UploadFailed
+) {
+  options.onImageUploadError(file, error.cause)
+  failUpload(editor, uploadId)
+  yield* Effect.sleep(Duration.seconds(3))
+  removeUpload(editor, uploadId)
+})
+
+type Pending = { readonly file: File; readonly uploadId: string; readonly preview: string }
+
+const pending = Effect.fn("RichTextEditor.pending")(function* (file: File) {
+  const drawn = yield* Random.nextIntBetween(1, 2_147_483_647)
+
+  return { file, uploadId: String(drawn), preview: URL.createObjectURL(file) }
+})
+
+const placeholder = ({ uploadId, preview }: Pending) => ({
+  type: "image",
+  attrs: { src: preview, uploading: true, uploadId }
+})
+
+const uploadOne = (editor: Editor, options: ResolvedUploadOptions, { file, uploadId, preview }: Pending) =>
+  Effect.tryPromise({
+    try: () => options.onImageUpload(file),
+    catch: (cause) => new UploadFailed({ cause })
+  }).pipe(
+    Effect.map((result) => finishUpload(editor, uploadId, result)),
+    Effect.catch((error) => failed(editor, options, file, uploadId, error)),
+    Effect.ensuring(Effect.sync(() => URL.revokeObjectURL(preview)))
+  )
+
+const uploadAll = Effect.fn("RichTextEditor.uploadAll")(function* (
+  editor: Editor,
+  options: ResolvedUploadOptions,
+  files: ReadonlyArray<File>
+) {
+  const uploads = yield* Effect.forEach(imageFiles(files), pending)
+  runCalls(editor, [{ name: "insertContent", args: [uploads.map(placeholder)] }])
+  yield* Effect.forEach(uploads, (upload) => uploadOne(editor, options, upload), { concurrency: "unbounded" })
+
+  return Message.Ran()
+})
+
+export const UploadImages = Command.define("RichTextEditorUploadImages", {
+  args: { id: Schema.String, files: Schema.Array(FoldkitFile.File) },
+  messages: [Message.Ran],
+  execute: ({ id, files }) =>
+    Option.match(
+      Option.zipWith(editorOf(id), Option.flatMap(editorOf(id), uploadOptionsOf), (editor, options) => ({
+        editor,
+        options
+      })),
+      {
+        onNone: () => Effect.succeed(Message.Ran()),
+        onSome: ({ editor, options }) => uploadAll(editor, options, files)
+      }
+    )
 })
 
 export type Result = {
@@ -288,6 +364,21 @@ export const update = (model: Model, message: Message): Result =>
         tablePopover(model, Popover.close(model.table.popover)),
         runOn(model, [{ name: "insertTable", args: [{ rows, cols: columns, withHeaderRow }] }])
       ),
+    GotImageInput: ({ message: inner }) => {
+      const result = FileInput.update(model.image, inner)
+      const files = result.outMessage?._tag === "Changed" ? result.outMessage.files : []
+
+      return {
+        model: { ...model, image: result.model },
+        commands: [
+          ...result.commands.map((command) =>
+            Command.mapMessage(command, (lifted) => Message.GotImageInput({ message: lifted }))
+          ),
+          ...(files.length === 0 ? [] : [UploadImages({ id: model.id, files })])
+        ],
+        outMessages: []
+      }
+    },
     ToggledSourceCode: () => ({
       model: { ...model, sourceCode: !model.sourceCode },
       commands: [ToggleSourceCode({ id: model.id, active: !model.sourceCode })],

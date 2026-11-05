@@ -27,6 +27,8 @@ import { CheckIcon } from "@sth-ui/icons/icons/CheckIcon.ts"
 import { EyedropperIcon } from "@sth-ui/icons/icons/EyedropperIcon.ts"
 import { PaletteIcon } from "@sth-ui/icons/icons/PaletteIcon.ts"
 import { ProhibitIcon } from "@sth-ui/icons/icons/ProhibitIcon.ts"
+import { FileButton } from "@sth-ui/core/components/FileButton/FileButton.ts"
+import { ImageIcon } from "@sth-ui/icons/icons/ImageIcon.ts"
 import { TableIcon } from "@sth-ui/icons/icons/TableIcon.ts"
 import { XIcon } from "@sth-ui/icons/icons/XIcon.ts"
 import type { PopoverOptions } from "@sth-ui/core/components/Popover/Popover.ts"
@@ -85,6 +87,12 @@ export type RichTextEditorTableInsertControl = {
   readonly popoverProps?: PopoverOptions
 }
 
+export type RichTextEditorImageUploadControl = {
+  readonly _tag: "RichTextEditorImageUploadControl"
+  readonly icon?: Icon
+  readonly accept?: string
+}
+
 export type RichTextEditorColorControl = { readonly _tag: "RichTextEditorColorControl"; readonly color: string }
 
 export type RichTextEditorColorPickerControl = {
@@ -101,6 +109,7 @@ export type RichTextEditorItem<M> =
   | RichTextEditorColorPickerControl
   | RichTextEditorSourceCodeControl
   | RichTextEditorTableInsertControl
+  | RichTextEditorImageUploadControl
 
 export type RichTextEditorControlsGroup<M> = {
   readonly _tag: "RichTextEditorControlsGroup"
@@ -138,6 +147,10 @@ export const richTextEditorSourceCodeControl = (
 export const richTextEditorTableInsertControl = (
   control: Omit<RichTextEditorTableInsertControl, "_tag"> = {}
 ): RichTextEditorTableInsertControl => ({ _tag: "RichTextEditorTableInsertControl", ...control })
+
+export const richTextEditorImageUploadControl = (
+  control: Omit<RichTextEditorImageUploadControl, "_tag"> = {}
+): RichTextEditorImageUploadControl => ({ _tag: "RichTextEditorImageUploadControl", ...control })
 
 export const richTextEditorColorControl = (color: string): RichTextEditorColorControl => ({
   _tag: "RichTextEditorColorControl",
@@ -666,12 +679,35 @@ const tableInsertNode = <M>(
   })
 }
 
+const imageUploadNode = <M>(context: Context<M>, control: RichTextEditorImageUploadControl, position: Position): Html =>
+  FileButton()(context.h, {
+    model: context.props.model.image,
+    toParentMessage: (message) => context.props.toParentMessage(Message.GotImageInput({ message })),
+    accept: control.accept ?? "image/*",
+    multiple: true,
+    children: (open) =>
+      buttonNode(
+        context,
+        {
+          label: context.labels.imageUploadControlLabel,
+          content: [iconOf(context, control.icon ?? ImageIcon)],
+          active: false,
+          disabled: context.props.model.snapshot.disabled.includes("ImageUpload"),
+          interactive: true,
+          onClick: open
+        },
+        position,
+        []
+      )
+  })
+
 const groupItemNode = <M>(context: Context<M>, item: RichTextEditorItem<M>, position: Position): Html => {
   if (item._tag === "RichTextEditorLinkControl") return linkNode(context, item, position)
   if (item._tag === "RichTextEditorColorControl") return colorNode(context, item, position)
   if (item._tag === "RichTextEditorColorPickerControl") return colorPickerNode(context, item, position)
   if (item._tag === "RichTextEditorSourceCodeControl") return sourceCodeNode(context, item, position)
   if (item._tag === "RichTextEditorTableInsertControl") return tableInsertNode(context, item, position)
+  if (item._tag === "RichTextEditorImageUploadControl") return imageUploadNode(context, item, position)
 
   return controlNode(context, item, position)
 }

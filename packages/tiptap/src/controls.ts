@@ -39,6 +39,7 @@ import { TextSuperscriptIcon } from "@sth-ui/icons/icons/TextSuperscriptIcon.ts"
 import { TextUnderlineIcon } from "@sth-ui/icons/icons/TextUnderlineIcon.ts"
 import type { Editor } from "@tiptap/core"
 import { CaretCircleRightIcon } from "@sth-ui/icons/icons/CaretCircleRightIcon.ts"
+import { ImageIcon } from "@sth-ui/icons/icons/ImageIcon.ts"
 import { ParagraphIcon } from "@sth-ui/icons/icons/ParagraphIcon.ts"
 import { can, stored } from "./call.ts"
 import type { Call } from "./call.ts"
@@ -165,6 +166,12 @@ export const controls = {
   TableMergeCells: guarded(action("tableMergeCellsControlLabel", TableIcon, "mergeCells"), "table"),
   TableSplitCell: guarded(action("tableSplitCellControlLabel", TableIcon, "splitCell"), "table"),
   TableInsert: guarded(action("tableInsertControlLabel", TableIcon, "insertTable"), "table"),
+  ImageUpload: {
+    label: "imageUploadControlLabel",
+    icon: ImageIcon,
+    operation: { name: "insertContent" },
+    requires: "image"
+  },
   Details: details,
   InvisibleCharacters: invisibleCharacters
 } satisfies Readonly<Record<string, ControlSpec>>

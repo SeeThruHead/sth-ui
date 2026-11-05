@@ -102,6 +102,9 @@ const styles = stylex.create({
     boxSizing: "border-box"
   },
   headerCell: { textAlign: "start", fontWeight: 700 },
+  image: { maxWidth: "100%", marginBottom: space.xs },
+  uploading: { opacity: 0.5 },
+  uploadError: { outlineWidth: "2px", outlineStyle: "solid", outlineColor: colors.error },
   last: { marginBottom: 0 },
   code: {
     lineHeight: lineHeight.md,
@@ -154,6 +157,12 @@ const blockClasses: Readonly<Record<string, (place: Place) => string>> = {
   details: (place) => className(styles.details, endOf(place)),
   detailsSummary: () => className(styles.detailsSummary),
   table: () => className(styles.table),
+  image: (place) =>
+    className(
+      styles.image,
+      place.node.attrs["uploading"] === true ? styles.uploading : null,
+      place.node.attrs["uploadError"] === true ? styles.uploadError : null
+    ),
   tableCell: () => className(styles.cell),
   tableHeader: () => className(styles.cell, styles.headerCell)
 }

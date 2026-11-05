@@ -95,6 +95,16 @@ other table controls, from `TableDelete` to `TableSplitCell`, are disabled outsi
   caption="Insert a table, add a column, toggle the header row, delete it"
 />
 
+## Images
+
+Add Tiptap's `Image` extension and `ImageUploads.configure({ onImageUpload, onImageUploadError })` to the editor.
+`richTextEditorImageUploadControl({ accept })` opens a file picker (images by default); each picked image is shown at
+once from the file while `onImageUpload` runs, then replaced by the URL it resolves to (a string, or `{ src, alt,
+title }`). A failed upload calls `onImageUploadError`, is outlined in red and removed after three seconds. Without
+`ImageUploads` the control does nothing.
+
+<Example height={420} story="tiptap-richtexteditor--images" caption="Two uploads that succeed and one that fails" />
+
 ## Subtle variant, labels and custom controls
 
 `variant="subtle"` draws controls without borders. `labels` replaces any control's label (all of Mantine's label keys
@@ -117,7 +127,7 @@ inline mark its own class, so the HTML it reports stays clean.
 
 ## Not built yet
 
-The image upload control is still to come; the Typography and code highlight style switches
+Uploading images pasted or dropped into the editor is still to come; the Typography and code highlight style switches
 wait on the Typography decision.
 
 ## Differences from Mantine
@@ -127,5 +137,7 @@ wait on the Typography decision.
   `richTextEditorContent` rather than JSX subcomponents.
 - `initialExternal` is an option of `RichTextEditor.init` rather than of the Link control, and the external toggle's
   hint is a `title` rather than a Tooltip.
+- Uploads are set up with an `ImageUploads` extension next to Tiptap's `Image`, instead of Mantine's
+  `getUploadImageExtension(Image, options)`.
 - Content styles come from classes the editor adds to each node, not from a Typography stylesheet, and Tiptap's own
   injected CSS is turned off. The content element has the `textbox` role.
