@@ -8,6 +8,7 @@ import * as DisallowInputDemo from "./demos/disallow-input.ts"
 import * as EyeDropperDemo from "./demos/eye-dropper.ts"
 import * as FixOnBlurDemo from "./demos/fix-on-blur.ts"
 import * as FormatsDemo from "./demos/formats.ts"
+import * as FullWidthDemo from "./demos/full-width.ts"
 import * as SectionsDemo from "./demos/sections.ts"
 import * as StatesDemo from "./demos/states.ts"
 import * as SwatchesOnlyDemo from "./demos/swatches-only.ts"
@@ -379,5 +380,18 @@ export const Dark: StoryObj = {
     const canvas = within(canvasElement)
     const input = await canvas.findByRole("textbox", { name: "Input label" })
     await expect(css(input).backgroundColor).toBe("rgb(46, 46, 46)")
+  }
+}
+
+export const FullWidthDropdown: StoryObj = {
+  render: demoApp(FullWidthDemo, { centered: true }),
+  play: async ({ canvasElement }) => {
+    const input = await within(canvasElement).findByRole("textbox", { name: "Full width dropdown" })
+    await userEvent.setup().click(input)
+    await waitFor(() => expect(dropdown()).not.toBeNull())
+    await waitFor(() => expect(Math.round(box(dropdown()).width)).toBe(Math.round(box(input).width)))
+    const wrapper = present(page.getAllByRole("slider")[0]?.parentElement)
+    await expect(wrapper).toHaveAttribute("data-full-width")
+    await expect(Math.round(box(wrapper).width)).toBe(Math.round(box(input).width) - 18)
   }
 }

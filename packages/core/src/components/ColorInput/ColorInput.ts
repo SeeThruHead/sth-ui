@@ -49,6 +49,7 @@ export type ColorInputOptions = InputBaseOptions & {
   readonly closeOnColorSwatchClick?: boolean
   readonly swatchesPerRow?: number
   readonly withinPortal?: boolean
+  readonly fullWidth?: boolean
 }
 
 export type ColorInputProps<M> = Omit<
@@ -151,6 +152,7 @@ const styles = stylex.create({
     animationDuration: "150ms",
     animationTimingFunction: "ease"
   },
+  fullWidth: { width: "var(--button-width)", boxSizing: "border-box" },
   eyeDropperButton: {
     width: colorInputVars.buttonSize,
     height: colorInputVars.buttonSize,
@@ -208,6 +210,7 @@ const ownKeys = [
   "swatches",
   "swatchesPerRow",
   "withinPortal",
+  "fullWidth",
   "eyeDropperIcon",
   "styles"
 ] as const
@@ -294,6 +297,7 @@ export const ColorInput = (config: {
                   "dropdown",
                   dropdownStyles.dropdown,
                   styles.dropdown,
+                  props.fullWidth === true && styles.fullWidth,
                   setVars([popoverVars.zIndex, "300"])
                 ),
                 h.DataAttribute("color-input-dropdown", ""),
@@ -309,7 +313,7 @@ export const ColorInput = (config: {
                   format: props.format ?? "hex",
                   size,
                   focusable: false,
-                  ...Struct.pick(props, ["withPicker", "swatches", "swatchesPerRow"]),
+                  ...Struct.pick(props, ["withPicker", "swatches", "swatchesPerRow", "fullWidth"]),
                   styles: Struct.pick(props.styles ?? {}, pickerParts)
                 })
               ]
