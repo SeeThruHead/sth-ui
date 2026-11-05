@@ -2,7 +2,7 @@ import { Effect, Function, MutableRef, Option, Schema, Stream } from "effect"
 import type { HtmlBuilder } from "foldkit/html"
 import * as Mount from "foldkit/mount"
 import { keyboardSteps } from "../shared/keyboard.ts"
-import { bandIndex, keptTicks, nearestIndex, xFraction } from "./grid.ts"
+import { bandIndex, endShifts, keptTicks, nearestIndex, shiftedSpans, xFraction } from "./grid.ts"
 
 const isHtml = (element: Element): element is HTMLElement => element instanceof HTMLElement
 
@@ -94,7 +94,15 @@ export const gridHover = <M>(h: HtmlBuilder<M>) => h.OnMount(Mount.mapMessage(Gr
 
 const thin = (row: HTMLElement) => {
   const ticks = within(row, "[data-x-tick]")
-  const kept = keptTicks(ticks.map((tick) => tick.getBoundingClientRect()))
+  ticks.forEach((tick) => tick.style.removeProperty("translate"))
+  const bounds = row.getBoundingClientRect()
+  const natural = ticks.map((tick) => tick.getBoundingClientRect())
+  const shifts = endShifts(natural, bounds)
+  ticks.forEach((tick, index) => {
+    const shift = (index === 0 ? shifts.head : 0) + (index === ticks.length - 1 ? shifts.tail : 0)
+    if (shift !== 0) tick.style.setProperty("translate", `${shift}px 0`)
+  })
+  const kept = keptTicks(shiftedSpans(natural, shifts))
   ticks.forEach((tick, index) => tick.style.setProperty("visibility", kept.includes(index) ? "visible" : "hidden"))
 }
 

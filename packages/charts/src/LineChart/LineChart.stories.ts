@@ -31,6 +31,12 @@ export const Usage: StoryObj = {
       "3600"
     ])
     await expect(root.querySelectorAll("[data-x-tick]")).toHaveLength(5)
+    const xTicks = Array.from(root.querySelectorAll<HTMLElement>("[data-x-tick]"))
+    const row = present(xTicks[0]?.parentElement).getBoundingClientRect()
+    await waitFor(() =>
+      expect(present(xTicks.at(-1)).getBoundingClientRect().right).toBeLessThanOrEqual(row.right + 0.5)
+    )
+    await expect(present(xTicks[0]).getBoundingClientRect().left).toBeGreaterThanOrEqual(row.left - 0.5)
     await expect(plot.querySelectorAll("[data-dot-index]")).toHaveLength(15)
     await expect(getComputedStyle(present(plot.querySelector("path"))).stroke).toBe("rgb(76, 110, 245)")
     await expect(plot.querySelectorAll("line")).toHaveLength(5)

@@ -77,6 +77,27 @@ export const keptTicks = (spans: ReadonlyArray<Span>): ReadonlyArray<number> => 
     .map((entry) => entry.index)
 }
 
+export const endShifts = (
+  spans: ReadonlyArray<Span>,
+  bounds: Span
+): { readonly head: number; readonly tail: number } => {
+  const head = spans.at(0)
+  const tail = spans.at(-1)
+  if (head === undefined || tail === undefined) return { head: 0, tail: 0 }
+
+  return { head: Math.max(0, bounds.left - head.left), tail: Math.min(0, bounds.right - tail.right) }
+}
+
+export const shiftedSpans = (
+  spans: ReadonlyArray<Span>,
+  shifts: { readonly head: number; readonly tail: number }
+): ReadonlyArray<Span> =>
+  spans.map((span, index) => {
+    const shift = (index === 0 ? shifts.head : 0) + (index === spans.length - 1 ? shifts.tail : 0)
+
+    return { left: span.left + shift, right: span.right + shift }
+  })
+
 export type Band = { readonly index: number; readonly low: number; readonly high: number }
 
 export const stackedBands = (

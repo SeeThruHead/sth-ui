@@ -3,7 +3,9 @@ import {
   bandCenter,
   bandIndex,
   bandPoints,
+  endShifts,
   keptTicks,
+  shiftedSpans,
   nearestIndex,
   stackedBands,
   numberAt,
@@ -88,5 +90,23 @@ describe("grid chart layout, as recharts lays out a line chart", () => {
     expect(bandIndex(1, 4)).toBe(3)
     expect(bandIndex(-0.2, 4)).toBe(0)
     expect(bandIndex(0.5, 0)).toBe(0)
+  })
+
+  it("moves the end labels inside the axis, as recharts' preserveStartEnd", () => {
+    const spans = [
+      { left: -20, right: 20 },
+      { left: 80, right: 120 },
+      { left: 180, right: 220 }
+    ]
+    const shifts = endShifts(spans, { left: 0, right: 200 })
+    expect(shifts).toEqual({ head: 20, tail: -20 })
+    expect(shiftedSpans(spans, shifts)).toEqual([
+      { left: 0, right: 40 },
+      { left: 80, right: 120 },
+      { left: 160, right: 200 }
+    ])
+    expect(endShifts([{ left: 10, right: 50 }], { left: 0, right: 200 })).toEqual({ head: 0, tail: 0 })
+    expect(shiftedSpans([{ left: -10, right: 30 }], { head: 10, tail: 0 })).toEqual([{ left: 0, right: 40 }])
+    expect(endShifts([], { left: 0, right: 200 })).toEqual({ head: 0, tail: 0 })
   })
 })
