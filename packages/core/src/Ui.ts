@@ -11,6 +11,8 @@ import type { AppShellConfig } from "./components/AppShell/AppShell.ts"
 import { AspectRatio } from "./components/AspectRatio/AspectRatio.ts"
 import type { AspectRatioConfig } from "./components/AspectRatio/AspectRatio.ts"
 import { AlphaSlider } from "./components/AlphaSlider/AlphaSlider.ts"
+import { AngleSlider } from "./components/AngleSlider/AngleSlider.ts"
+import type { AngleSliderConfig } from "./components/AngleSlider/AngleSlider.ts"
 import type { AlphaSliderConfig } from "./components/AlphaSlider/AlphaSlider.ts"
 import { Accordion } from "./components/Accordion/Accordion.ts"
 import type { AccordionConfig } from "./components/Accordion/Accordion.ts"
@@ -227,6 +229,7 @@ export type Components = {
   readonly AppShell?: AppShellConfig
   readonly AspectRatio?: AspectRatioConfig
   readonly AlphaSlider?: AlphaSliderConfig
+  readonly AngleSlider?: AngleSliderConfig
   readonly Accordion?: AccordionConfig
   readonly Affix?: AffixConfig
   readonly Autocomplete?: AutocompleteConfig
@@ -354,6 +357,7 @@ export const createUi = (config: UiConfig = {}) => {
     AppShell: AppShell(components),
     AspectRatio: AspectRatio(components),
     AlphaSlider: AlphaSlider(components),
+    AngleSlider: AngleSlider(components),
     Accordion: Accordion(components),
     Affix: Affix(components),
     Autocomplete: Autocomplete(components),
