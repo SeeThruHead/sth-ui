@@ -3,6 +3,7 @@ import { expect, userEvent, waitFor, within } from "storybook/test"
 import { present } from "../../stories/dom.ts"
 import { demoApp } from "../../stories/harness.ts"
 import * as DisabledDemo from "./demos/disabled.ts"
+import * as InvertedDemo from "./demos/inverted.ts"
 import * as LabelDemo from "./demos/label.ts"
 import * as MarksDemo from "./demos/marks.ts"
 import * as OptionsDemo from "./demos/options.ts"
@@ -70,12 +71,15 @@ export const PressingTheTrack: StoryObj = {
       clientX: box(track).left + box(track).width * fraction,
       clientY: box(track).top + box(track).height / 2
     })
-    await userEvent.pointer([
-      { keys: "[MouseLeft>]", target: track, coords: at(0.75) },
+    const user = userEvent.setup()
+    await user.pointer({ keys: "[MouseLeft>]", target: track, coords: at(0.75) })
+    await waitFor(() => expect(thumb).toHaveAttribute("data-dragging"))
+    await user.pointer([
       { target: track, coords: at(0.6) },
       { keys: "[/MouseLeft]", target: track, coords: at(0.6) }
     ])
     await waitFor(() => expect(thumb).toHaveAttribute("aria-valuenow", "60"))
+    await waitFor(() => expect(thumb).not.toHaveAttribute("data-dragging"))
   }
 }
 
@@ -84,6 +88,7 @@ export const Disabled: StoryObj = {
   play: async ({ canvasElement }) => {
     const thumb = await waitFor(() => present(canvasElement.querySelector<HTMLElement>("[role='slider']")))
     await expect(thumb).toHaveAttribute("aria-disabled", "true")
+    await expect(present(canvasElement.querySelector("[data-filled]"))).toHaveAttribute("data-disabled")
     await expect(css(thumb).display).toBe("none")
     await expect(css(trackOf(thumb).children[1]).backgroundColor).toBe("rgb(173, 181, 189)")
   }
@@ -230,6 +235,30 @@ export const Dark: StoryObj = {
   }
 }
 
+export const Inverted: StoryObj = {
+  render: demoApp(InvertedDemo),
+  play: async ({ canvasElement }) => {
+    const thumb = await within(canvasElement).findByRole("slider", { name: "Inverted" })
+    const track = trackOf(thumb)
+    const root = present(track.parentElement)
+    const bar = present(track.children[1])
+    await expect(track).toHaveAttribute("data-inverted")
+    await expect(bar).toHaveAttribute("data-inverted")
+    await expect(root).toHaveAttribute("data-orientation", "horizontal")
+    const rail = present(track.firstElementChild).getBoundingClientRect()
+    const overhang = track.getBoundingClientRect().left - rail.left
+    await expect(bar.getBoundingClientRect().left - track.getBoundingClientRect().left).toBeCloseTo(
+      track.getBoundingClientRect().width * 0.8 - overhang,
+      0
+    )
+    await expect(Math.round(bar.getBoundingClientRect().right)).toBe(
+      Math.round(present(track.firstElementChild).getBoundingClientRect().right)
+    )
+    const marks = [...root.querySelectorAll("[data-filled]")]
+    await expect(marks).toHaveLength(1)
+  }
+}
+
 export const Options: StoryObj = {
   render: demoApp(OptionsDemo),
   play: async ({ canvasElement }) => {
@@ -242,6 +271,9 @@ export const Options: StoryObj = {
     numeric.focus()
     await waitFor(() => expect(css(labelOf(numeric)).opacity).toBe("1"))
     const [, unnamed] = canvas.getAllByRole("slider")
-    await expect(box(trackOf(present(unnamed))).height).toBe(8)
+    await expect(box(trackOf(present(unnamed))).width).toBe(8)
+    const invertedBar = present(trackOf(present(unnamed)).children[1])
+    await expect(invertedBar).toHaveAttribute("data-inverted")
+    await expect(box(invertedBar).top).toBeLessThan(box(trackOf(present(unnamed))).top)
   }
 }

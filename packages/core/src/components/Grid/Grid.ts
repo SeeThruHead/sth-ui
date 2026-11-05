@@ -112,27 +112,36 @@ export const Grid =
     const grow = props.grow === true
     const cols = props.children.map((col) =>
       h.div(
-        getStyles(
-          "col",
-          styles.col,
-          container ? gridRules.colContainer : gridRules.colMedia,
-          colVars(col, columns, grow)
-        ),
+        [
+          ...getStyles(
+            "col",
+            styles.col,
+            container ? gridRules.colContainer : gridRules.colMedia,
+            colVars(col, columns, grow)
+          ),
+          h.DataAttribute("with-col-vars", "")
+        ],
         col.children
       )
     )
-    const grid = h.div(getStyles("root", styles.root, setDefinedStyle(["overflow", props.overflow])), [
-      h.div(
-        getStyles(
-          "inner",
-          styles.inner,
-          container ? gridRules.gapContainer : gridRules.gapMedia,
-          gapVars(props.gutter ?? "md"),
-          setDefinedStyle(["justifyContent", props.justify], ["alignItems", props.align])
-        ),
-        cols
-      )
-    ])
+    const grid = h.div(
+      [
+        ...getStyles("root", styles.root, setDefinedStyle(["overflow", props.overflow])),
+        h.DataAttribute("with-gap", "")
+      ],
+      [
+        h.div(
+          getStyles(
+            "inner",
+            styles.inner,
+            container ? gridRules.gapContainer : gridRules.gapMedia,
+            gapVars(props.gutter ?? "md"),
+            setDefinedStyle(["justifyContent", props.justify], ["alignItems", props.align])
+          ),
+          cols
+        )
+      ]
+    )
 
     return container ? h.div(getStyles("container", styles.container), [grid]) : grid
   }

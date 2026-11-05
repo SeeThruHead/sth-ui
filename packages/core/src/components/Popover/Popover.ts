@@ -117,7 +117,8 @@ export const Popover =
               ["borderRadius", mapDefined(props.radius, radiusValue)],
               ["boxShadow", mapDefined(props.shadow, shadowValue)]
             )
-          )
+          ),
+          h.DataAttribute("position", position)
         ],
         [
           ...props.children,

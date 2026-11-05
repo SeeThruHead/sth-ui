@@ -41,6 +41,9 @@ export const ClampAndWrap: StoryObj = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const clamped = await canvas.findByRole("heading", { level: 3 })
+    await expect(clamped).toHaveAttribute("data-order", "3")
+    await expect(clamped).toHaveAttribute("data-line-clamp")
+    await expect(canvas.getByRole("heading", { level: 4 })).not.toHaveAttribute("data-line-clamp")
     await expect(style(clamped).webkitLineClamp).toBe("1")
     await expect(clamped.getBoundingClientRect().height).toBeCloseTo(22 * 1.4, 0)
     await expect(style(canvas.getByRole("heading", { level: 4 })).textWrap).toBe("balance")

@@ -160,6 +160,19 @@ export const Types: StoryObj = {
   }
 }
 
+export const HoveringScrollbar: StoryObj = {
+  render: demoApp(TypesDemo),
+  play: async ({ canvasElement }) => {
+    const [, always] = await viewports(canvasElement, 4)
+    const corner = present(rootOf(always).children[3])
+    await expect(corner).not.toHaveAttribute("data-hovered")
+    await userEvent.hover(scrollbar(always, "vertical"))
+    await waitFor(() => expect(corner).toHaveAttribute("data-hovered"))
+    await userEvent.unhover(scrollbar(always, "vertical"))
+    await waitFor(() => expect(corner).not.toHaveAttribute("data-hovered"))
+  }
+}
+
 export const ScrollType: StoryObj = {
   render: demoApp(TypesDemo),
   play: async ({ canvasElement }) => {

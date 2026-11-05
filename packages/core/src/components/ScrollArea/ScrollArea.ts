@@ -464,6 +464,8 @@ const scrollArea = <M>(
         h.DataAttribute("state", shown ? "visible" : "hidden"),
         ...(type === "never" ? [h.DataAttribute("hidden", "")] : []),
         h.OnMount(Mount.mapMessage(WheelScrollbar({ axis, viewport: viewportId(model) }), props.toParentMessage)),
+        h.OnMouseEnter(props.toParentMessage(Message.HoveredScrollbar({ hovered: true }))),
+        h.OnMouseLeave(props.toParentMessage(Message.HoveredScrollbar({ hovered: false }))),
         h.OnPointerDown((_type, button, _sx, _sy, _t, x, y, _pointer, target) =>
           button === 0 ? pressedScrollbar(props, axis, x, y, target) : Option.none()
         )
@@ -525,12 +527,15 @@ const scrollArea = <M>(
       ...(showX && showY
         ? [
             h.div(
-              getStyles(
-                "corner",
-                styles.corner,
-                position === "left" && styles.cornerLeft,
-                position === "right" && styles.cornerRight
-              ),
+              [
+                ...getStyles(
+                  "corner",
+                  styles.corner,
+                  position === "left" && styles.cornerLeft,
+                  position === "right" && styles.cornerRight
+                ),
+                ...(model.scrollbarHovered ? [h.DataAttribute("hovered", "")] : [])
+              ],
               []
             )
           ]

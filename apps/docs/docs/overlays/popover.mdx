@@ -70,3 +70,5 @@ target on Escape. A click outside, or focus leaving the dropdown, closes it.
 - State lives in your model (`Popover.Model`), as with every stateful sth-ui component.
 - `closeOnEscape`, `closeOnClickOutside` and `returnFocus` are `@foldkit/ui`'s behaviour and always on; `trapFocus`,
   `withOverlay`, `middlewares` and `keepMounted` are not ported yet.
+- `data-position` on the dropdown is the requested `position`; the side it lands on after flipping is in
+  `data-placement`.

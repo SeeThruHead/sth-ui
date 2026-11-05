@@ -217,6 +217,8 @@ export const listInputs = <M>(
         ),
         ...(context.isActive ? [h.DataAttribute("combobox-selected", "")] : []),
         ...(list.isChosen(item.value) ? [h.DataAttribute("checked", "")] : []),
+        ...(list.isChosen(item.value) ? [h.DataAttribute("combobox-active", "")] : []),
+        ...(item.disabled === true ? [h.DataAttribute("combobox-disabled", "")] : []),
         ...(reverse ? [h.DataAttribute("reverse", "")] : [])
       ],
       reverse
@@ -235,9 +237,10 @@ export const listInputs = <M>(
     itemToValue: (value: string) => value,
     itemToDisplayText: (value: string) => itemOf(value).label,
     isItemDisabled: (value: string) => itemOf(value).disabled === true,
-    itemsAttributes: childAttributes(
-      getStyles("dropdown", dropdownStyles.dropdown, styles.dropdown, setVars([popoverVars.zIndex, "300"]))
-    ),
+    itemsAttributes: childAttributes([
+      ...getStyles("dropdown", dropdownStyles.dropdown, styles.dropdown, setVars([popoverVars.zIndex, "300"])),
+      ...(listed.length === 0 ? [h.DataAttribute("hidden", "")] : [])
+    ]),
     ...(props.maxDropdownHeight === undefined
       ? {}
       : {

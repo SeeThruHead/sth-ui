@@ -52,6 +52,7 @@ export const Grow: StoryObj = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const short = await canvas.findByRole("button", { name: "Short" })
+    await expect(short.closest("[data-grow]")).not.toBeNull()
     const cells = [short, canvas.getByRole("button", { name: "Mid" })].map((button) => present(button.parentElement))
     await expect(cells[0]?.getBoundingClientRect().width).toBeCloseTo(cells[1]?.getBoundingClientRect().width ?? 0, 0)
     await expect(short.getBoundingClientRect().width).toBeCloseTo(cells[0]?.getBoundingClientRect().width ?? 0, 0)

@@ -68,6 +68,7 @@ export const ChoosingDirection: StoryObj = {
     const downRight = await canvas.findByRole("button", { name: "down-right" })
     await userEvent.click(downRight)
     await waitFor(() => expect(covers(indicatorIn(canvasElement), downRight)).toBe(true))
+    await expect(indicatorIn(canvasElement)).toHaveAttribute("data-initialized")
     await userEvent.click(canvas.getByRole("button", { name: "up-left" }))
     await waitFor(() =>
       expect(covers(indicatorIn(canvasElement), canvas.getByRole("button", { name: "up-left" }))).toBe(true)

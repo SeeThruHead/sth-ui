@@ -58,7 +58,7 @@ export const FloatingIndicator =
           [indicatorVars.duration, Predicate.isNumber(duration) ? `${duration}ms` : duration]
         )
       ),
-      ...(props.target ? [] : [h.DataAttribute("hidden", "")]),
+      ...(props.target ? [h.DataAttribute("initialized", "")] : [h.DataAttribute("hidden", "")]),
       h.AriaHidden(true)
     ])
   }

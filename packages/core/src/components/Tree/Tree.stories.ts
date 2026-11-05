@@ -417,3 +417,19 @@ export const DraggingByHandle: StoryObj = {
     await waitFor(() => expect(parentValue(root, "todo.md")).toBe("archive"))
   }
 }
+
+export const Hovering: StoryObj = {
+  render: demoApp(UsageDemo),
+  play: async ({ canvasElement }) => {
+    const root = await tree(canvasElement, "Files")
+    const src = label(root, "src")
+    await userEvent.hover(src)
+    await waitFor(() => expect(src).toHaveAttribute("data-hovered"))
+    await expect(item(root, "src")).toHaveAttribute("data-hovered")
+    await userEvent.hover(label(root, "package.json"))
+    await waitFor(() => expect(src).not.toHaveAttribute("data-hovered"))
+    await expect(label(root, "package.json")).toHaveAttribute("data-hovered")
+    await userEvent.unhover(root)
+    await waitFor(() => expect(label(root, "package.json")).not.toHaveAttribute("data-hovered"))
+  }
+}

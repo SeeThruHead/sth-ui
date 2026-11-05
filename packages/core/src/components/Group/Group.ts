@@ -59,7 +59,7 @@ export const Group =
           [groupVars.wrap, props.wrap],
           [groupVars.childWidth, cappedWidth]
         )
-      ),
+      ).concat(grow ? [h.DataAttribute("grow", "")] : []),
       children
     )
   }

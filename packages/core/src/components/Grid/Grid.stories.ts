@@ -25,6 +25,8 @@ export const Usage: StoryObj = {
   render: demo(UsageDemo.view),
   play: async ({ canvasElement }) => {
     const first = await colOf(canvasElement, "1")
+    await expect(first).toHaveAttribute("data-with-col-vars")
+    await expect(canvasElement.querySelector("[data-with-gap]")).not.toBeNull()
     await expect(width(first)).toBeCloseTo((900 - 2 * 16) / 3, 0)
     await expect(left(await colOf(canvasElement, "2")) - left(first)).toBeCloseTo((900 - 32) / 3 + 16, 0)
   }

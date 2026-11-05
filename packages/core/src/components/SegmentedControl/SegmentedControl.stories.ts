@@ -174,6 +174,7 @@ export const ReadOnly: StoryObj = {
     await expect(group).toHaveAttribute("aria-readonly", "true")
     await userEvent.click(within(group).getByRole("radio", { name: "React" }))
     await expect(within(group).getByRole("radio", { name: "Vue" })).toBeChecked()
+    await expect(within(group).getByRole("radio", { name: "Vue" }).closest("[data-read-only]")).not.toBeNull()
   }
 }
 
@@ -193,6 +194,7 @@ export const Options: StoryObj = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const vertical = await canvas.findByRole("radiogroup", { name: "Vertical" })
+    await expect(vertical.closest("[data-with-items-borders]")).toBeNull()
     await expect(vertical).toHaveAttribute("aria-orientation", "vertical")
     const angular = within(vertical).getByRole("radio", { name: "Angular" })
     await expect(box(angular).top).toBeGreaterThan(

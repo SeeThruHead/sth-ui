@@ -240,7 +240,8 @@ export const Checkbox =
                     h.Id(props.id),
                     ...(description === "" ? [] : [h.AriaDescribedBy(description)]),
                     ...(isShown(props.error) ? [h.AriaInvalid(true)] : []),
-                    ...(error ? [h.DataAttribute("error", "")] : [])
+                    ...(error ? [h.DataAttribute("error", "")] : []),
+                    ...(indeterminate ? [h.DataAttribute("indeterminate", "")] : [])
                   ],
                   []
                 ),

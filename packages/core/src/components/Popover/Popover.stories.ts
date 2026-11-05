@@ -60,6 +60,7 @@ export const Opening: StoryObj = {
     await expect(css(panel).zIndex).toBe("300")
     await expect(canvasElement.contains(panel)).toBe(false)
     await waitFor(() => expect(panel).toHaveAttribute("data-placement", "bottom"))
+    await expect(panel).toHaveAttribute("data-position", "bottom")
     await expect(box(panel).top).toBeGreaterThanOrEqual(box(button).bottom + 8)
     const arrow = present(panel.querySelector("[aria-hidden='true']:not(svg)"))
     await expect(box(arrow).width).toBeCloseTo(7 * Math.SQRT2, 0)

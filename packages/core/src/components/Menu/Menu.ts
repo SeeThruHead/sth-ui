@@ -150,7 +150,8 @@ export const Menu =
             styles.item,
             item.disabled === true && styles.disabled
           ),
-          ...(active ? [h.DataAttribute("menu-active", "")] : [])
+          ...(active ? [h.DataAttribute("menu-active", "")] : []),
+          ...(item.disabled === true ? [h.DataAttribute("disabled", "")] : [])
         ],
         [
           ...section("left", item.leftSection),

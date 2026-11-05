@@ -5,7 +5,7 @@ import { shared } from "../../styles/shared.ts"
 import { stylesApi, withDefaults } from "../../styles/StylesApi.ts"
 import type { ComponentConfig, StylesApiProps } from "../../styles/StylesApi.ts"
 import { colors } from "../../theme/tokens.stylex.ts"
-import { textStyles } from "../Text/Text.ts"
+import { textModifiers, textStyles } from "../Text/Text.ts"
 import type { TextOptions } from "../Text/Text.ts"
 
 export type AnchorPart = "root"
@@ -59,6 +59,7 @@ export const Anchor =
     const props = withDefaults(config.Anchor, input)
     const getStyles = stylesApi<M, AnchorPart>(h, props, config.Anchor, "root")
     const underline = props.underline ?? "hover"
+    const modifiers = textModifiers(props)
     const button = props.component === "button"
 
     return h[button ? "button" : "a"](
@@ -73,6 +74,10 @@ export const Anchor =
           shared.focusRing
         ),
         h.DataAttribute("underline", underline),
+        ...(modifiers.truncate === undefined ? [] : [h.DataAttribute("truncate", modifiers.truncate)]),
+        ...(modifiers.lineClamp ? [h.DataAttribute("line-clamp", "")] : []),
+        ...(modifiers.inline ? [h.DataAttribute("inline", "")] : []),
+        ...(modifiers.inherit ? [h.DataAttribute("inherit", "")] : []),
         ...(props.variant === undefined ? [] : [h.DataAttribute("variant", props.variant)]),
         ...(button ? [h.Type("button")] : []),
         ...(props.href === undefined ? [] : [h.Href(props.href)]),

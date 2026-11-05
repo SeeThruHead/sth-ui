@@ -1,5 +1,3 @@
-import { Predicate } from "effect"
-
 export type StylesApi = {
   readonly file: string
   readonly parts: ReadonlyArray<string>
@@ -7,20 +5,33 @@ export type StylesApi = {
   readonly vars: ReadonlyArray<{ readonly group: string; readonly names: ReadonlyArray<string> }>
 }
 
-type PartType = { readonly component: string; readonly file: string; readonly parts: ReadonlyArray<string> | string }
+type PartType = {
+  readonly component: string
+  readonly file: string
+  readonly parts: ReadonlyArray<string>
+  readonly refs: ReadonlyArray<string>
+}
 
 const unique = (values: ReadonlyArray<string>): ReadonlyArray<string> => [...new Set(values)]
 
 export const partTypesOf = (file: string, source: string): ReadonlyArray<PartType> =>
   [...source.matchAll(/^export type (\w+)Part = ([^\n]+)$/gm)].map((found) => {
     const body = found[2] ?? ""
-    const literals = [...body.matchAll(/"(\w+)"/g)].map((part) => part[1] ?? "")
 
-    return { component: found[1] ?? "", file, parts: literals.length > 0 ? literals : body.replace(/Part$/, "") }
+    return {
+      component: found[1] ?? "",
+      file,
+      parts: [...body.matchAll(/"(\w+)"/g)].map((part) => part[1] ?? ""),
+      refs: [...body.matchAll(/\b(\w+)Part\b/g)].map((ref) => ref[1] ?? "")
+    }
   })
 
 export const dataAttributesOf = (source: string): ReadonlyArray<string> =>
-  unique([...source.matchAll(/DataAttribute\("([\w-]+)"/g)].map((found) => `data-${found[1] ?? ""}`)).toSorted()
+  unique(
+    [...source.matchAll(/(?:DataAttribute\(|setAttribute\(["']data-)"?([\w-]+)"?/g)].map(
+      (found) => `data-${found[1] ?? ""}`
+    )
+  ).toSorted()
 
 export const varsOf = (source: string): StylesApi["vars"] =>
   [...source.matchAll(/export const (\w+) = stylex\.defineVars\(\{([\s\S]*?)\n\}\)/g)].map((found) => ({
@@ -28,19 +39,14 @@ export const varsOf = (source: string): StylesApi["vars"] =>
     names: [...(found[2] ?? "").matchAll(/^\s+\[?(?:`)?([\w$-]+)/gm)].map((name) => name[1] ?? "")
   }))
 
-const partsFor = (type: PartType, types: ReadonlyArray<PartType>): ReadonlyArray<string> => {
-  if (!Predicate.isString(type.parts)) return type.parts
-  const alias = types.find((other) => other.component === type.parts)
+const referenced = (type: PartType, types: ReadonlyArray<PartType>): ReadonlyArray<PartType> =>
+  type.refs.flatMap((ref) => types.filter((other) => other.component === ref))
 
-  return alias === undefined ? [] : partsFor(alias, types)
-}
+const partsFor = (type: PartType, types: ReadonlyArray<PartType>): ReadonlyArray<string> =>
+  unique([...referenced(type, types).flatMap((other) => partsFor(other, types)), ...type.parts])
 
-const filesFor = (type: PartType, types: ReadonlyArray<PartType>): ReadonlyArray<string> => {
-  if (!Predicate.isString(type.parts)) return [type.file]
-  const alias = types.find((other) => other.component === type.parts)
-
-  return alias === undefined ? [type.file] : [type.file, ...filesFor(alias, types)]
-}
+const filesFor = (type: PartType, types: ReadonlyArray<PartType>): ReadonlyArray<string> =>
+  unique([type.file, ...referenced(type, types).flatMap((other) => filesFor(other, types))])
 
 export const stylesApiOf = (
   types: ReadonlyArray<PartType>,

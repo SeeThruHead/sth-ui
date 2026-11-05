@@ -250,6 +250,7 @@ export const Model = Schema.Struct({
   checked: Schema.Array(Schema.String),
   anchor: Schema.NullOr(Schema.String),
   focus: Schema.NullOr(Focus),
+  hovered: Schema.NullOr(Schema.String),
   drag: Schema.NullOr(Drag),
   multiple: Schema.Boolean,
   checkStrictly: Schema.Boolean
@@ -280,6 +281,7 @@ export const init = (config: InitConfig): Model => {
     anchor: null,
     focus: null,
     drag: null,
+    hovered: null,
     multiple: config.multiple === true,
     checkStrictly: strict
   }
@@ -313,7 +315,8 @@ export const Message = defineMessageUnion({
   DraggedOver: { target: Schema.String, position: TreeDragDropPosition },
   DragLeft: { target: Schema.String },
   Dropped: {},
-  DragEnded: {}
+  DragEnded: {},
+  HoveredNode: { value: Schema.NullOr(Schema.String) }
 })
 
 export type Message = typeof Message.Type
@@ -511,5 +514,6 @@ export const update = (model: Model, message: Message, context: TreeContext): Re
     DragLeft: ({ target }) =>
       done(model.drag?.over?.target === target ? { ...model, drag: { ...model.drag, over: null } } : model),
     Dropped: () => dropped(model, context),
-    DragEnded: () => done({ ...model, drag: null })
+    DragEnded: () => done({ ...model, drag: null }),
+    HoveredNode: ({ value }) => done(model.hovered === value ? model : { ...model, hovered: value })
   })

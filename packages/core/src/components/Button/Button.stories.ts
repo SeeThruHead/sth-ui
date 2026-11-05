@@ -86,6 +86,12 @@ export const SectionsAndOrder: StoryObj = {
     const swapped = await canvas.findByRole("button", { name: "→ Swapped ←" })
     await expect(swapped.textContent).toBe("→Swapped←")
     await expect(canvas.getByRole("button", { name: "← Both →" }).textContent).toBe("←Both→")
+    const both = canvas.getByRole("button", { name: "← Both →" })
+    await expect(both).toHaveAttribute("data-with-left-section")
+    await expect(both).toHaveAttribute("data-with-right-section")
+    await expect(within(both).getByText("←")).toHaveAttribute("data-position", "left")
+    await expect(within(both).getByText("→")).toHaveAttribute("data-position", "right")
+    await expect(canvas.getByRole("button", { name: "Spread ▾" })).toHaveAttribute("data-block")
     await expect(getComputedStyle(canvas.getByRole("button", { name: "Spread ▾" })).display).toBe("block")
   }
 }
@@ -98,6 +104,9 @@ export const States: StoryObj = {
     await expect(disabled).toBeDisabled()
     await expect(canvas.getByRole("button", { name: "Loading" })).toHaveAttribute("aria-busy", "true")
     await expect(canvas.getByRole("button", { name: "Loading" })).toBeDisabled()
+    await expect(disabled).toHaveAttribute("data-disabled")
+    await expect(canvas.getByRole("button", { name: "Loading" })).toHaveAttribute("data-loading")
+    await expect(canvas.getByText("Loading")).toHaveAttribute("data-loading")
     await expect(
       within(canvas.getByRole("button", { name: "Dots" })).getByRole("status", { hidden: true })
     ).toBeInTheDocument()

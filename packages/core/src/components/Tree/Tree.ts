@@ -172,7 +172,8 @@ const TreeEvent = Schema.Union([
   Message.DraggedOver,
   Message.DragLeft,
   Message.Dropped,
-  Message.DragEnded
+  Message.DragEnded,
+  Message.HoveredNode
 ])
 
 type TreeEvent = typeof TreeEvent.Type
@@ -208,6 +209,13 @@ const blurOf = (root: Element) => (event: Event) =>
 
 const outsideOf = (root: Element) => (event: Event) =>
   Option.liftPredicate(Message.ClickedOutside(), () => !(isElement(event.target) && root.contains(event.target)))
+
+const hoverOf = (root: Element) => (event: Event) =>
+  Option.some(
+    Message.HoveredNode({
+      value: Option.getOrNull(Option.map(labelOf(root, event.target), ({ value }) => value))
+    })
+  )
 
 const draggingAttribute = "data-tree-dragging"
 
@@ -318,7 +326,8 @@ const WatchTree = Mount.defineStream("TreeEvents", {
     Message.DraggedOver,
     Message.DragLeft,
     Message.Dropped,
-    Message.DragEnded
+    Message.DragEnded,
+    Message.HoveredNode
   ],
   execute: ({ element, outside, dragAndDrop, handle }) =>
     Stream.callback<TreeEvent>((queue) =>
@@ -327,6 +336,8 @@ const WatchTree = Mount.defineStream("TreeEvents", {
           const send = offer(queue)
           const listeners: ReadonlyArray<readonly [string, (event: Event) => Option.Option<TreeEvent>]> = [
             ["click", clickOf(element)],
+            ["mouseover", hoverOf(element)],
+            ["mouseleave", () => Option.some(Message.HoveredNode({ value: null }))],
             ["focusin", focusOf(element)],
             ["focusout", blurOf(element)],
             ...(dragAndDrop
@@ -445,6 +456,7 @@ export const Tree =
       const selected = model.selected.includes(node.value)
       const hasChildren = nodeHasChildren(node)
       const children = node.children ?? []
+      const hovered = model.hovered === node.value
       const focused = model.focus !== null && model.focus.value === node.value && model.focus.visible
       const dragging = model.drag?.dragged === node.value
       const over = model.drag?.over?.target === node.value ? model.drag.over.position : null
@@ -463,6 +475,7 @@ export const Tree =
         ...(selected ? [h.DataAttribute("selected", "")] : []),
         ...(dragAndDrop ? [h.Draggable(true)] : []),
         ...(dragging ? [h.DataAttribute("dragging", "")] : []),
+        ...(hovered ? [h.DataAttribute("hovered", "")] : []),
         ...(over === null ? [] : [h.DataAttribute("drag-over", over)])
       ]
       const payload: RenderTreeNodePayload<M> = {
@@ -506,6 +519,7 @@ export const Tree =
           h.DataAttribute("level", String(level)),
           ...(selected ? [h.DataAttribute("selected", "")] : []),
           ...(dragging ? [h.DataAttribute("dragging", "")] : []),
+          ...(hovered ? [h.DataAttribute("hovered", "")] : []),
           h.Tabindex(first ? 0 : -1),
           h.OnKeyDownSelfPreventDefault((key, modifiers) =>
             Option.liftPredicate(key, (pressed) => handledKeys.has(pressed)).pipe(

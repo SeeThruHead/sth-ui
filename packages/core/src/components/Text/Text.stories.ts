@@ -73,6 +73,9 @@ export const TruncateAndClamp: StoryObj = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const end = await canvas.findByText(long)
+    await expect(end).toHaveAttribute("data-truncate", "end")
+    await expect(canvas.getByText(`Start: ${long}`)).toHaveAttribute("data-truncate", "start")
+    await expect(canvas.getByText(`Clamped: ${long}`)).toHaveAttribute("data-line-clamp")
     await expect(style(end).textOverflow).toBe("ellipsis")
     await expect(end.scrollWidth).toBeGreaterThan(end.clientWidth)
     await expect(style(canvas.getByText(`Start: ${long}`)).direction).toBe("rtl")
@@ -90,6 +93,8 @@ export const InheritAndInline: StoryObj = {
     await expect(style(inherited).fontSize).toBe("24px")
     await expect(style(inherited).fontWeight).toBe("700")
     const inline = canvas.getByText("Inline span")
+    await expect(inline).toHaveAttribute("data-inline")
+    await expect(inherited).toHaveAttribute("data-inherit")
     await expect(inline.tagName).toBe("SPAN")
     await expect(style(inline).lineHeight).toBe("16px")
     const label = canvas.getByText("A label, balanced")

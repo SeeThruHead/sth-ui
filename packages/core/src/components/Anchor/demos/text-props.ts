@@ -20,6 +20,13 @@ export const view = <M>(h: HtmlBuilder<M>, ui: Ui): Html =>
         lineClamp: 1,
         download: "notes.txt",
         children: ["A long anchor that is clamped to a single line of text"]
+      }),
+      ui.Anchor(h, {
+        href: "#truncated",
+        truncate: "start",
+        inline: true,
+        inherit: true,
+        children: ["Truncated anchor"]
       })
     ]
   })

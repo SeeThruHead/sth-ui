@@ -47,6 +47,7 @@ export type SliderOptions = {
   readonly showLabelOnHover?: boolean
   readonly thumbSize?: number
   readonly orientation?: "horizontal" | "vertical"
+  readonly inverted?: boolean
 }
 
 export type SliderProps<M> = SliderOptions &
@@ -216,6 +217,13 @@ const styles = stylex.create({
 
 export const sliderLook = { sizes, styles }
 
+const past = `calc(${sliderVars.size} * -1)`
+
+const invertedBar = (vertical: boolean, at: string): Readonly<Record<string, string>> =>
+  vertical
+    ? { position: "absolute", left: "0", right: "0", top: past, bottom: at, pointerEvents: "none" }
+    : { position: "absolute", top: "0", bottom: "0", left: at, right: past, pointerEvents: "none" }
+
 const percent = (value: number, min: number, max: number) => `${((value - min) / (max - min)) * 100}%`
 
 const sizeStyle = (size: SliderOptions["size"]) => (Predicate.isNumber(size) ? null : sizes[size ?? "md"])
@@ -227,11 +235,12 @@ export const Slider =
     const getStyles = stylesApi<M, SliderPart>(h, props, config.Slider, "root")
     const vertical = props.orientation === "vertical"
     const disabled = props.disabled === true
+    const inverted = props.inverted === true
     const { min, max } = props.model
     const label = props.label === undefined ? (value: number): Child => String(value) : props.label
     const marks = props.marks ?? []
     const markView = (mark: SliderMark): Html => {
-      const filled = mark.value <= props.value
+      const filled = inverted ? mark.value >= props.value : mark.value <= props.value
 
       return h.div(
         [
@@ -251,7 +260,8 @@ export const Slider =
                 filled && styles.markFilled,
                 filled && disabled && styles.markFilledDisabled
               ),
-              ...(filled ? [h.DataAttribute("filled", "")] : [])
+              ...(filled ? [h.DataAttribute("filled", "")] : []),
+              ...(disabled ? [h.DataAttribute("disabled", "")] : [])
             ],
             []
           ),
@@ -279,6 +289,7 @@ export const Slider =
           h.div(
             [
               ...attributes.root,
+              h.DataAttribute("orientation", vertical ? "vertical" : "horizontal"),
               ...getStyles(
                 "root",
                 styles.root,
@@ -302,14 +313,19 @@ export const Slider =
                     styles.track,
                     vertical && styles.trackVertical,
                     disabled && styles.trackDisabled
-                  )
+                  ),
+                  ...(inverted ? [h.DataAttribute("inverted", "")] : [])
                 ],
                 [
                   h.div(getStyles("rail", styles.rail, vertical && styles.railVertical), []),
                   h.div(
                     [
-                      ...attributes.filledTrack,
-                      ...getStyles("bar", styles.bar, vertical && styles.barVertical, disabled && styles.barDisabled)
+                      ...(inverted
+                        ? [h.Style(invertedBar(vertical, percent(props.value, min, max)))]
+                        : attributes.filledTrack),
+                      ...getStyles("bar", styles.bar, vertical && styles.barVertical, disabled && styles.barDisabled),
+                      ...(inverted ? [h.DataAttribute("inverted", "")] : []),
+                      ...(disabled ? [h.DataAttribute("disabled", "")] : [])
                     ],
                     []
                   ),
@@ -322,7 +338,8 @@ export const Slider =
                         styles.thumb,
                         vertical && styles.thumbVertical,
                         disabled && styles.thumbDisabled
-                      )
+                      ),
+                      ...(props.model.dragState._tag === "Dragging" ? [h.DataAttribute("dragging", "")] : [])
                     ],
                     [
                       ...(props.thumbChildren === undefined ? [] : [props.thumbChildren]),

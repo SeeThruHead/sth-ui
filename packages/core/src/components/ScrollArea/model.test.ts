@@ -99,6 +99,9 @@ describe("ScrollArea model", () => {
   })
 
   it("shows scrollbars on hover and hides them after leaving", () => {
+    const hovered = update(init({ id: "area" }), Message.HoveredScrollbar({ hovered: true }))
+    expect(hovered.model.scrollbarHovered).toBe(true)
+    expect(update(hovered.model, Message.HoveredScrollbar({ hovered: false })).model.scrollbarHovered).toBe(false)
     const entered = update(init({ id: "area" }), Message.EnteredRoot())
     expect(entered.model.shown).toBe(true)
     const left = update(entered.model, Message.LeftRoot(), { type: "hover" })

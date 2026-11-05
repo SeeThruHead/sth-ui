@@ -45,3 +45,5 @@ The target gets `aria-haspopup`, `aria-expanded` and, while open, `aria-controls
 - `HoverCard.Group` (shared delays) and the `events` and `interactive` props are not ported. Moving from the target to
   the card is covered by `closeDelay` rather than a safe triangle.
 - `initiallyOpened` is an `init` option; `onOpen` and `onClose` are the `Opened` and `Closed` out messages.
+- `data-position` on the dropdown is the requested `position`; the side it lands on after flipping is in
+  `data-placement`.

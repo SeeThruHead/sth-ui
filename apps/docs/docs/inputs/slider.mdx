@@ -64,6 +64,13 @@ the value), `label: null` removes it, and `labelAlwaysOn` keeps it on screen.
 
 <Example height={280} story="inputs-slider--vertical" caption="orientation vertical with marks" />
 
+## Inverted
+
+`inverted` fills the bar from the value to the maximum instead of from the minimum, and fills the marks above the
+value.
+
+<Example height={120} story="inputs-slider--inverted" caption="inverted at 80" />
+
 ## Accessibility
 
 The thumb has `role="slider"` with `aria-valuemin`, `aria-valuemax`, `aria-valuenow` and `aria-orientation`; name it
@@ -73,6 +80,6 @@ step, Page Up and Page Down move further, and Home and End jump to the minimum a
 ## Differences from Mantine
 
 - State lives in your model, and dragging needs the slider's subscription lifted into yours.
-- `domain`, `scale`, `precision`, `restrictToMarks`, `startPointValue`, `inverted`, `onChangeEnd` and
-  `labelTransitionProps` are not ported yet, nor RangeSlider.
+- `domain`, `scale`, `precision`, `restrictToMarks`, `startPointValue`, `onChangeEnd` and
+  `labelTransitionProps` are not ported yet (see [RangeSlider](/inputs/range-slider) for two thumbs).
 - The track's rounded background is a real element (part `rail`) instead of `::before`.

@@ -127,6 +127,7 @@ export const States: StoryObj = {
     await expect(canvasElement.contains(open)).toBe(true)
     await expect(css(open).borderTopLeftRadius).toBe("8px")
     await waitFor(() => expect(open).toHaveAttribute("data-placement"))
+    await expect(open).toHaveAttribute("data-position")
     const gap =
       open.getAttribute("data-placement") === "top"
         ? box(withArrow).top - box(open).bottom

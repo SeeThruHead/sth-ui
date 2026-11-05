@@ -52,6 +52,11 @@ export const TextProps: StoryObj = {
     const clamped = canvas.getByRole("link", { name: /long anchor/ })
     await expect(clamped.getBoundingClientRect().height).toBeLessThan(30)
     await expect(clamped).toHaveAttribute("download", "notes.txt")
+    await expect(clamped).toHaveAttribute("data-line-clamp")
+    const truncated = canvas.getByRole("link", { name: "Truncated anchor" })
+    await expect(truncated).toHaveAttribute("data-truncate", "start")
+    await expect(truncated).toHaveAttribute("data-inline")
+    await expect(truncated).toHaveAttribute("data-inherit")
   }
 }
 

@@ -142,6 +142,7 @@ export const OpeningDisabledItems: StoryObj = {
     const menu = await openMenu(await canvas.findByRole("button", { name: "Toggle menu" }))
     const gallery = within(menu).getByRole("menuitem", { name: "Gallery" })
     await expect(gallery).toHaveAttribute("aria-disabled", "true")
+    await expect(gallery.firstElementChild).toHaveAttribute("data-disabled")
     await expect(css(gallery.firstElementChild).opacity).toBe("0.6")
     await expect(within(menu).getByRole("menuitem", { name: /^Search/ })).toHaveAttribute("aria-disabled", "true")
     await expect(within(menu).getAllByRole("separator")).toHaveLength(1)

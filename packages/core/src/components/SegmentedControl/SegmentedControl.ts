@@ -241,7 +241,8 @@ export const SegmentedControl =
               ),
               h.DataAttribute("orientation", vertical ? "vertical" : "horizontal"),
               ...(props.fullWidth === true ? [h.DataAttribute("full-width", "")] : []),
-              ...(disabled ? [h.DataAttribute("disabled", "")] : [])
+              ...(disabled ? [h.DataAttribute("disabled", "")] : []),
+              ...(separators ? [h.DataAttribute("with-items-borders", "")] : [])
             ],
             [
               h.div([...getStyles("indicator", styles.indicator), h.AriaHidden(true)], []),
@@ -271,7 +272,8 @@ export const SegmentedControl =
                           props.readOnly === true && styles.readOnly,
                           option.isDisabled && styles.disabled
                         ),
-                        ...(active ? [h.DataAttribute("active", "")] : [])
+                        ...(active ? [h.DataAttribute("active", "")] : []),
+                        ...(props.readOnly === true ? [h.DataAttribute("read-only", "")] : [])
                       ],
                       [
                         h.span(

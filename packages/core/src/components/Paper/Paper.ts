@@ -46,15 +46,18 @@ export const Paper =
     const getStyles = stylesApi<M, PaperPart>(h, props, config.Paper, "root")
 
     return h[props.component ?? "div"](
-      getStyles(
-        "root",
-        styles.root,
-        props.withBorder === true && styles.border,
-        setDefinedStyle(
-          ["borderRadius", mapDefined(props.radius, radiusValue)],
-          ["boxShadow", mapDefined(props.shadow, shadowValue)]
-        )
-      ),
+      [
+        ...getStyles(
+          "root",
+          styles.root,
+          props.withBorder === true && styles.border,
+          setDefinedStyle(
+            ["borderRadius", mapDefined(props.radius, radiusValue)],
+            ["boxShadow", mapDefined(props.shadow, shadowValue)]
+          )
+        ),
+        ...(props.withBorder === true ? [h.DataAttribute("with-border", "")] : [])
+      ],
       props.children
     )
   }

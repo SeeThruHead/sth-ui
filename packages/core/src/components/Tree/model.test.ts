@@ -233,6 +233,16 @@ const values = (moved: ReadonlyArray<{ readonly value: string }>) => moved.map((
 
 const allowDrop = ({ targetNode }: { readonly targetNode: string }) => targetNode !== "lazy"
 
+describe("Tree hover", () => {
+  it("remembers the hovered node", () => {
+    const model = init({ id: "tree", data })
+    const hovered = update(model, Message.HoveredNode({ value: "src" }), context).model
+    expect(hovered.hovered).toBe("src")
+    expect(update(hovered, Message.HoveredNode({ value: "src" }), context).model).toBe(hovered)
+    expect(update(hovered, Message.HoveredNode({ value: null }), context).model.hovered).toBeNull()
+  })
+})
+
 describe("Tree drag and drop", () => {
   it("picks before, after or inside like Mantine", () => {
     expect(dropPosition(5, 30, false, false)).toBe("before")

@@ -27,6 +27,7 @@ export const RadiusShadowBorder: StoryObj = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const border = await canvas.findByText("With border")
+    await expect(border).toHaveAttribute("data-with-border")
     await expect(style(border).borderTopStyle).toBe("solid")
     await expect(style(border).borderTopColor).toBe("rgb(222, 226, 230)")
     await expect(style(canvas.getByText("Radius xl, shadow md")).borderTopLeftRadius).toBe("32px")

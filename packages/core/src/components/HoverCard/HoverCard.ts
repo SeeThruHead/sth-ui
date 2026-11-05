@@ -138,6 +138,7 @@ export const HoverCard =
             )
           ),
           h.Id(dropdownId(model)),
+          h.DataAttribute("position", position),
           ...(roles ? [h.Role(role)] : []),
           h.OnMount(
             Mount.mapMessage(

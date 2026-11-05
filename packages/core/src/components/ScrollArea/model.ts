@@ -45,7 +45,8 @@ export const Model = Schema.Struct({
   generation: Schema.Int,
   drag: Schema.Option(Drag),
   edges: Edges,
-  overflowing: Schema.Option(Schema.Boolean)
+  overflowing: Schema.Option(Schema.Boolean),
+  scrollbarHovered: Schema.Boolean
 })
 
 export type Model = typeof Model.Type
@@ -57,7 +58,8 @@ export const init = (config: { readonly id: string }): Model => ({
   generation: 0,
   drag: Option.none(),
   edges: { top: true, bottom: false, left: true, right: false },
-  overflowing: Option.none()
+  overflowing: Option.none(),
+  scrollbarHovered: false
 })
 
 export const Message = defineMessageUnion({
@@ -70,7 +72,8 @@ export const Message = defineMessageUnion({
   MovedPointer: { x: Schema.Finite, y: Schema.Finite },
   ReleasedPointer: {},
   Wheeled: { axis: Axis, delta: Schema.Finite },
-  CompletedScroll: {}
+  CompletedScroll: {},
+  HoveredScrollbar: { hovered: Schema.Boolean }
 })
 
 export type Message = typeof Message.Type
@@ -218,6 +221,7 @@ export const update = (model: Model, message: Message, context: ScrollAreaContex
       outMessages: overflowChange(model, metrics)
     }),
     Scrolled: ({ metrics }) => scrolled(model, metrics, context),
+    HoveredScrollbar: ({ hovered }) => unchanged({ ...model, scrollbarHovered: hovered }),
     EnteredRoot: () => ({
       model: { ...model, shown: true, generation: model.generation + 1 },
       effect: none,

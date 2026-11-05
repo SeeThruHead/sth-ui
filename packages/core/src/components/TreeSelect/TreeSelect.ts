@@ -429,7 +429,8 @@ export const TreeSelect = (
           ...(item.hasChildren ? [h.DataAttribute("aria-expanded", String(item.expanded))] : []),
           ...(checkbox ? [h.DataAttribute("aria-checked", ariaChecked)] : []),
           ...(active ? [h.DataAttribute("combobox-selected", "")] : []),
-          ...(ticked ? [h.DataAttribute("checked", "")] : [])
+          ...(ticked ? [h.DataAttribute("checked", ""), h.DataAttribute("combobox-active", "")] : []),
+          ...(item.node.nodeProps?.disabled === true ? [h.DataAttribute("combobox-disabled", "")] : [])
         ],
         [...(withLines && item.level > 1 ? lines(item) : []), ...content]
       )

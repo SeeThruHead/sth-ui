@@ -250,12 +250,21 @@ export const Button = (config: { readonly Button?: ButtonConfig; readonly Loader
     const disabled = props.disabled === true
     const loading = props.loading === true
     const slot = (name: ButtonSlot): ReadonlyArray<Html> => {
-      if (name === "label") return [h.span(getStyles("label", styles.label), props.children)]
+      if (name === "label") {
+        return [
+          h.span(
+            [...getStyles("label", styles.label), ...(loading ? [h.DataAttribute("loading", "")] : [])],
+            props.children
+          )
+        ]
+      }
       const content = name === "leftSection" ? props.leftSection : props.rightSection
       if (content === undefined) return []
       const side = name === "leftSection" ? styles.sectionLeft : styles.sectionRight
 
-      return [h.span(getStyles("section", styles.section, side), [content])]
+      const position = name === "leftSection" ? "left" : "right"
+
+      return [h.span([...getStyles("section", styles.section, side), h.DataAttribute("position", position)], [content])]
     }
     const loaderView = loading
       ? [
@@ -288,7 +297,11 @@ export const Button = (config: { readonly Button?: ButtonConfig; readonly Loader
         props.groupPosition !== undefined && groupStyles.focused
       ),
       ...buttonBehaviour(h, { ...props, disabled: disabled || loading }),
-      ...(loading ? [h.AriaBusy(true)] : [])
+      ...(loading ? [h.AriaBusy(true), h.DataAttribute("loading", "")] : []),
+      ...(disabled ? [h.DataAttribute("disabled", "")] : []),
+      ...(props.fullWidth === true ? [h.DataAttribute("block", "")] : []),
+      ...(props.leftSection === undefined ? [] : [h.DataAttribute("with-left-section", "")]),
+      ...(props.rightSection === undefined ? [] : [h.DataAttribute("with-right-section", "")])
     ]
     const children = [
       ...loaderView,

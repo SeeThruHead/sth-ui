@@ -77,7 +77,10 @@ export const Title =
         sizeStyle(props.size),
         ...clampStyles(props.lineClamp),
         props.textWrap === undefined ? null : wraps[props.textWrap]
-      ),
+      ).concat([
+        h.DataAttribute("order", String(order)),
+        ...(props.lineClamp === undefined ? [] : [h.DataAttribute("line-clamp", "")])
+      ]),
       props.children
     )
   }

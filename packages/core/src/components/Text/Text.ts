@@ -116,11 +116,35 @@ export const textStyles = (props: TextOptions): ReadonlyArray<Sx> => {
   ]
 }
 
+const truncateValue = (truncate: TextTruncate | undefined): string | undefined => {
+  if (truncate === undefined || truncate === false) return undefined
+
+  return truncate === "start" ? "start" : "end"
+}
+
+export const textModifiers = (props: TextOptions) => ({
+  truncate: truncateValue(props.truncate),
+  lineClamp: props.lineClamp !== undefined,
+  inline: props.inline === true,
+  inherit: props.inherit === true
+})
+
 export const Text =
   (config: { readonly Text?: TextConfig }) =>
   <M>(h: HtmlBuilder<M>, input: TextProps): Html => {
     const props = withDefaults(config.Text, input)
     const getStyles = stylesApi<M, TextPart>(h, props, config.Text, "root")
 
-    return h[elementOf(props)](getStyles("root", ...textStyles(props)), props.children)
+    const modifiers = textModifiers(props)
+
+    return h[elementOf(props)](
+      [
+        ...getStyles("root", ...textStyles(props)),
+        ...(modifiers.truncate === undefined ? [] : [h.DataAttribute("truncate", modifiers.truncate)]),
+        ...(modifiers.lineClamp ? [h.DataAttribute("line-clamp", "")] : []),
+        ...(modifiers.inline ? [h.DataAttribute("inline", "")] : []),
+        ...(modifiers.inherit ? [h.DataAttribute("inherit", "")] : [])
+      ],
+      props.children
+    )
   }

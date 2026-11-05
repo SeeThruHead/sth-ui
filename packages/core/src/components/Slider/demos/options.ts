@@ -98,6 +98,6 @@ export const view = (model: Model, h: HtmlBuilder<Message>, ui: Ui): Html =>
         showLabelOnHover: false,
         mb: 32
       }),
-      ui.Slider(h, { ...second(model), size: "xs" })
+      ui.Slider(h, { ...second(model), size: "xs", orientation: "vertical", inverted: true, h: 120 })
     ]
   })
