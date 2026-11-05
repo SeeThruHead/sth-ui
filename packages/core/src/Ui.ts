@@ -2,6 +2,8 @@ import { ActionIcon } from "./components/ActionIcon/ActionIcon.ts"
 import type { ActionIconConfig } from "./components/ActionIcon/ActionIcon.ts"
 import { ActionIconGroup } from "./components/ActionIcon/ActionIconGroup.ts"
 import type { ActionIconGroupConfig } from "./components/ActionIcon/ActionIconGroup.ts"
+import { Alert } from "./components/Alert/Alert.ts"
+import type { AlertConfig } from "./components/Alert/Alert.ts"
 import { Anchor } from "./components/Anchor/Anchor.ts"
 import type { AnchorConfig } from "./components/Anchor/Anchor.ts"
 import { AppShell } from "./components/AppShell/AppShell.ts"
@@ -187,6 +189,7 @@ import type { UnstyledButtonConfig } from "./components/UnstyledButton/UnstyledB
 export type Components = {
   readonly ActionIcon?: ActionIconConfig
   readonly ActionIconGroup?: ActionIconGroupConfig
+  readonly Alert?: AlertConfig
   readonly Anchor?: AnchorConfig
   readonly AppShell?: AppShellConfig
   readonly AspectRatio?: AspectRatioConfig
@@ -296,6 +299,7 @@ export const createUi = (config: UiConfig = {}) => {
     Transition,
     ActionIcon: ActionIcon(components),
     ActionIconGroup: ActionIconGroup(components),
+    Alert: Alert(components),
     Anchor: Anchor(components),
     AppShell: AppShell(components),
     AspectRatio: AspectRatio(components),

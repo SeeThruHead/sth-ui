@@ -1,10 +1,40 @@
 ---
 title: Alert
 description: "Attract user attention with important static message."
-status: planned
+status: built
 ticket: su-dzpi
+files:
+  - components/Alert/Alert.ts
 hide_title: true
-generated: true
 ---
 
-Not implemented yet. This page fills in with live examples, props and theming once the component is built.
+import { Example } from "@site/src/components/Example"
+
+## Usage
+
+Alert shows an important message: a `title`, an optional `icon` and the message as `children`. `variant` is `light`
+(default), `filled`, `outline`, `default`, `transparent` or `white`; `color` and `radius` style it, and
+`autoContrast` picks black or white text for a filled alert.
+
+<Example height={180} story="feedback-alert--usage" caption="A light blue alert with an icon" />
+
+## Variants
+
+<Example height={620} story="feedback-alert--variants" caption="Every variant" />
+
+## Close button
+
+`withCloseButton` adds a close button; `onClose` is the message it sends.
+
+<Example height={160} story="feedback-alert--close" caption="A filled alert you can dismiss" />
+
+## Accessibility
+
+- The root has `role="alert"` (change it with `role`).
+- With an `id`, the alert is labelled by its title (`aria-labelledby`) and described by its message
+  (`aria-describedby`).
+- Set `closeButtonLabel` so the close button has a name.
+
+## Differences from Mantine
+
+- Mantine makes its own id for the ARIA links; here pass `id` to get them.
