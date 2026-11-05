@@ -17,6 +17,8 @@ import * as SearchFuzzyDemo from "./demos/search-fuzzy.ts"
 import * as SearchHighlightDemo from "./demos/search-highlight.ts"
 import * as StatesDemo from "./demos/states.ts"
 import * as UsageDemo from "./demos/usage.ts"
+import * as FlatDemo from "./demos/flat.ts"
+import * as VirtualizedDemo from "./demos/virtualized.ts"
 
 const meta: Meta = { title: "DataDisplay/Tree" }
 
@@ -559,5 +561,66 @@ export const HighlightingSearch: StoryObj = {
     )
     const marks = Array.from(canvasElement.querySelectorAll("mark")).map((mark) => mark.textContent)
     await expect(marks).toEqual(["use", "use"])
+  }
+}
+
+export const Virtualized: StoryObj = {
+  render: demoApp(VirtualizedDemo),
+  play: async ({ canvasElement }) => {
+    const largeTree = await within(canvasElement).findByRole("tree", { name: "Large tree" })
+    await waitFor(() => expect(within(largeTree).getByText("File 1.1.1")).toBeVisible())
+    const rows = within(largeTree).getAllByRole("treeitem")
+    await expect(rows.length).toBeLessThan(60)
+    await expect(rows[0]).toHaveAttribute("tabindex", "0")
+    await expect(rows[0]).toHaveAttribute("aria-expanded", "true")
+    await expect(largeTree).toHaveAttribute("data-with-lines")
+    const file = present(within(largeTree).getByText("File 1.1.1").closest("[role=treeitem]"))
+    await expect(file).toHaveAttribute("data-level", "3")
+    await expect(file).toHaveAttribute("data-parent", "group-1-folder-1")
+    const markers = Array.from(file.querySelectorAll(":scope > span"))
+    await expect(markers).toHaveLength(2)
+    await expect(getComputedStyle(present(markers[0])).borderLeftWidth).toBe("1px")
+  }
+}
+
+export const ScrollingVirtualized: StoryObj = {
+  render: demoApp(VirtualizedDemo),
+  play: async ({ canvasElement }) => {
+    const largeTree = await within(canvasElement).findByRole("tree", { name: "Large tree" })
+    await waitFor(() => expect(within(largeTree).getByText("Group 1")).toBeVisible())
+    const scroller = present(largeTree.querySelector<HTMLElement>("[role=list]"))
+    scroller.scrollTo({ top: scroller.scrollHeight })
+    await waitFor(() => expect(within(largeTree).getByText("Group 30")).toBeVisible())
+    await expect(within(largeTree).queryByText("Group 1")).toBeNull()
+    await waitFor(() => expect(within(largeTree).getByText("File 30.10.5")).toBeVisible())
+    const file = present(within(largeTree).getByText("File 30.10.5").closest("[role=treeitem]"))
+    await expect(file.querySelectorAll(":scope > span")).toHaveLength(1)
+  }
+}
+
+export const ExpandingVirtualized: StoryObj = {
+  render: demoApp(VirtualizedDemo),
+  play: async ({ canvasElement }) => {
+    const user = userEvent.setup()
+    const largeTree = await within(canvasElement).findByRole("tree", { name: "Large tree" })
+    await user.click(await within(largeTree).findByText("Folder 1.2"))
+    await waitFor(() => expect(within(largeTree).getByText("File 1.2.1")).toBeVisible())
+    const group = present(within(largeTree).getByText("Group 1").closest<HTMLElement>("[role=treeitem]"))
+    group.focus()
+    await user.keyboard("{ArrowDown}")
+    await waitFor(() =>
+      expect(present(within(largeTree).getByText("Folder 1.1").closest("[role=treeitem]"))).toHaveFocus()
+    )
+  }
+}
+
+export const Flat: StoryObj = {
+  render: demoApp(FlatDemo),
+  play: async ({ canvasElement }) => {
+    const flat = await within(canvasElement).findByRole("tree", { name: "Flat tree" })
+    const rows = within(flat).getAllByRole("treeitem")
+    await expect(rows[0]).toHaveAttribute("tabindex", "0")
+    await expect(rows[0]?.querySelectorAll(":scope > span")).toHaveLength(0)
+    await expect(flat).not.toHaveAttribute("data-with-lines")
   }
 }

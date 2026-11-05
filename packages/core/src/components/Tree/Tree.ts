@@ -8,7 +8,7 @@ import * as Mount from "foldkit/mount"
 import type { Child } from "../../content.ts"
 import { spacing } from "../../styles/styleProps.ts"
 import type { StyleValue } from "../../styles/styleProps.ts"
-import { listOf, mapDefined, setDefinedVars, setVars, stylesApi, withDefaults } from "../../styles/StylesApi.ts"
+import { listOf, mapDefined, setDefinedVars, setVars, stylesApi, sx, withDefaults } from "../../styles/StylesApi.ts"
 import type { ComponentConfig, StylesApiProps, Sx } from "../../styles/StylesApi.ts"
 import { palette } from "../../theme/palette.stylex.ts"
 import { accent, colors, space } from "../../theme/tokens.stylex.ts"
@@ -21,7 +21,7 @@ import {
   nodeIndeterminate,
   update as updateModel
 } from "./model.ts"
-import type { Model, OutMessage, TreeAllowDrop, TreeContext } from "./model.ts"
+import type { FlattenedTreeNode, Model, OutMessage, TreeAllowDrop, TreeContext } from "./model.ts"
 import { treeVars } from "./Tree.stylex.ts"
 import { Loader } from "../Loader/Loader.ts"
 import type { LoaderConfig } from "../Loader/Loader.ts"
@@ -41,6 +41,7 @@ export {
   Model,
   defaultTreeNodeFilter,
   filterTreeData,
+  flattenTreeData,
   moveTreeNode,
   nodeChecked,
   nodeHasChildren,
@@ -49,6 +50,8 @@ export {
 } from "./model.ts"
 export type {
   CheckedNodeStatus,
+  FlatTreeLineState,
+  FlattenedTreeNode,
   InitConfig,
   TreeAllowDrop,
   TreeContext,
@@ -446,23 +449,42 @@ const styles = stylex.create({
     }
   },
   dropInside: { backgroundColor: accent.light },
-  loader: { marginInlineStart: "4px" }
+  loader: { marginInlineStart: "4px" },
+  flatLine: {
+    position: "absolute",
+    top: 0,
+    bottom: 0,
+    width: 0,
+    borderInlineStartWidth: treeVars.lineWidth,
+    borderInlineStartStyle: "solid",
+    borderInlineStartColor: treeVars.lineColor,
+    pointerEvents: "none",
+    zIndex: 1
+  },
+  flatLineClosing: { bottom: "auto", height: "12px" }
 })
 
-export const Tree = (config: { readonly Tree?: TreeConfig; readonly Loader?: LoaderConfig }) => {
+export type FlatTreeNodeProps<M> = Omit<TreeProps<M>, "ariaLabel"> & {
+  readonly entry: FlattenedTreeNode<TreeNodeData>
+  readonly focusable?: boolean
+}
+
+type TreeBuildConfig = { readonly Tree?: TreeConfig; readonly Loader?: LoaderConfig }
+
+const labelOffset = (level: number) => setVars([treeVars.labelOffset, `calc(${treeVars.levelOffset} * ${level - 1})`])
+
+const treeBuilder = (config: TreeBuildConfig) => {
   const loader = Loader(config)
 
-  return <M>(h: HtmlBuilder<M>, input: TreeProps<M>): Html => {
-    const props = withDefaults(config.Tree, input)
+  return <M>(h: HtmlBuilder<M>, props: Omit<TreeProps<M>, "ariaLabel"> & { readonly ariaLabel?: string }) => {
     const getStyles = stylesApi<M, TreePart>(h, props, config.Tree, "root")
     const { model, toParentMessage: lift } = props
     const lines = props.withLines === true
     const dragAndDrop = props.withDragAndDrop === true
-    const nodeView = (node: TreeNodeData, level: number, first: boolean, last: boolean): Html => {
+    const partsOf = (node: TreeNodeData, level: number) => {
       const expanded = model.expanded[node.value] === true
       const selected = model.selected.includes(node.value)
       const hasChildren = nodeHasChildren(node)
-      const children = node.children ?? []
       const isLoading = model.loading.includes(node.value)
       const hovered = model.hovered === node.value
       const focused = model.focus !== null && model.focus.value === node.value && model.focus.visible
@@ -509,7 +531,41 @@ export const Tree = (config: { readonly Tree?: TreeConfig; readonly Loader?: Loa
           select: lift(Message.Selected({ value: node.value }))
         }
       }
-      const subtreeShown = children.length > 0 && (expanded || props.keepMounted === true)
+
+      return { expanded, selected, hasChildren, isLoading, hovered, dragging, labelStyles, labelAttributes, payload }
+    }
+    type Parts = ReturnType<typeof partsOf>
+    const labelView = (node: TreeNodeData, parts: Parts): Html =>
+      props.renderNode === undefined
+        ? h.div([...getStyles("label", ...parts.labelStyles), ...parts.labelAttributes], [node.label])
+        : props.renderNode(parts.payload)
+    const rowAttributes = (node: TreeNodeData, level: number, parts: Parts, focusable: boolean) => [
+      h.Role("treeitem"),
+      h.AriaSelected(parts.selected),
+      ...(parts.hasChildren ? [h.AriaExpanded(parts.expanded)] : []),
+      h.DataAttribute("value", node.value),
+      h.DataAttribute("level", String(level)),
+      ...(parts.selected ? [h.DataAttribute("selected", "")] : []),
+      ...(parts.dragging ? [h.DataAttribute("dragging", "")] : []),
+      ...(parts.hovered ? [h.DataAttribute("hovered", "")] : []),
+      h.Tabindex(focusable ? 0 : -1),
+      h.OnKeyDownSelfPreventDefault((key, modifiers) =>
+        Option.liftPredicate(key, (pressed) => handledKeys.has(pressed)).pipe(
+          Option.map((pressed) =>
+            lift(Message.PressedKey({ value: node.value, key: pressed, shift: modifiers.shiftKey }))
+          )
+        )
+      )
+    ]
+    const loadingRow = (level: number, parts: Parts): Html =>
+      h.li(
+        [...getStyles("node", styles.node, labelOffset(level + 1)), h.DataAttribute("loading", "")],
+        [h.div(getStyles("label", ...parts.labelStyles), [loader(h, { size: 16, styles: { root: [styles.loader] } })])]
+      )
+    const nodeView = (node: TreeNodeData, level: number, first: boolean, last: boolean): Html => {
+      const parts = partsOf(node, level)
+      const children = node.children ?? []
+      const subtreeShown = children.length > 0 && (parts.expanded || props.keepMounted === true)
 
       return h.li(
         [
@@ -517,37 +573,20 @@ export const Tree = (config: { readonly Tree?: TreeConfig; readonly Loader?: Loa
             "node",
             styles.node,
             lines && styles.lined,
-            lines && level > 1 && !dragging && styles.horizontal,
-            lines && level > 1 && !dragging && styles.vertical,
+            lines && level > 1 && !parts.dragging && styles.horizontal,
+            lines && level > 1 && !parts.dragging && styles.vertical,
             lines && level > 1 && last && styles.verticalLast,
-            setVars([treeVars.labelOffset, `calc(${treeVars.levelOffset} * ${level - 1})`])
+            labelOffset(level)
           ),
-          h.Role("treeitem"),
-          h.AriaSelected(selected),
-          ...(hasChildren ? [h.AriaExpanded(expanded)] : []),
-          h.DataAttribute("value", node.value),
-          h.DataAttribute("level", String(level)),
-          ...(selected ? [h.DataAttribute("selected", "")] : []),
-          ...(dragging ? [h.DataAttribute("dragging", "")] : []),
-          ...(hovered ? [h.DataAttribute("hovered", "")] : []),
-          h.Tabindex(first ? 0 : -1),
-          h.OnKeyDownSelfPreventDefault((key, modifiers) =>
-            Option.liftPredicate(key, (pressed) => handledKeys.has(pressed)).pipe(
-              Option.map((pressed) =>
-                lift(Message.PressedKey({ value: node.value, key: pressed, shift: modifiers.shiftKey }))
-              )
-            )
-          )
+          ...rowAttributes(node, level, parts, first)
         ],
         [
-          props.renderNode === undefined
-            ? h.div([...getStyles("label", ...labelStyles), ...labelAttributes], [node.label])
-            : props.renderNode(payload),
+          labelView(node, parts),
           ...(subtreeShown
             ? [
                 h.ul(
                   [
-                    ...getStyles("subtree", styles.subtree, !expanded && styles.hidden),
+                    ...getStyles("subtree", styles.subtree, !parts.expanded && styles.hidden),
                     h.Role("group"),
                     h.DataAttribute("level", String(level))
                   ],
@@ -555,59 +594,106 @@ export const Tree = (config: { readonly Tree?: TreeConfig; readonly Loader?: Loa
                 )
               ]
             : []),
-          ...(expanded && isLoading && children.length === 0
+          ...(parts.expanded && parts.isLoading && children.length === 0
             ? [
                 h.ul(
                   [...getStyles("subtree", styles.subtree), h.Role("group"), h.DataAttribute("level", String(level))],
-                  [
-                    h.li(
-                      [
-                        ...getStyles(
-                          "node",
-                          styles.node,
-                          setVars([treeVars.labelOffset, `calc(${treeVars.levelOffset} * ${level})`])
-                        ),
-                        h.DataAttribute("loading", "")
-                      ],
-                      [
-                        h.div(getStyles("label", ...labelStyles), [
-                          loader(h, { size: 16, styles: { root: [styles.loader] } })
-                        ])
-                      ]
-                    )
-                  ]
+                  [loadingRow(level, parts)]
                 )
               ]
             : [])
         ]
       )
     }
+    const flatNodeView = (entry: FlattenedTreeNode<TreeNodeData>, focusable: boolean): Html => {
+      const parts = partsOf(entry.node, entry.level)
+
+      return h.div(
+        [
+          ...getStyles(
+            "node",
+            styles.node,
+            styles.lined,
+            lines && entry.level > 1 && !parts.dragging && styles.horizontal,
+            labelOffset(entry.level)
+          ),
+          ...rowAttributes(entry.node, entry.level, parts, focusable),
+          ...(entry.parent === null ? [] : [h.DataAttribute("parent", entry.parent)])
+        ],
+        [
+          ...(lines
+            ? entry.linesPath.flatMap((state, index) =>
+                state === "none"
+                  ? []
+                  : [
+                      h.span(
+                        [
+                          ...sx(h, styles.flatLine, state === "closing" && styles.flatLineClosing),
+                          setStyleAttribute(h, index + 2)
+                        ],
+                        []
+                      )
+                    ]
+              )
+            : []),
+          labelView(entry.node, parts)
+        ]
+      )
+    }
+    const rootAttributes = [
+      ...getStyles("root", styles.root, setDefinedVars([treeVars.levelOffset, mapDefined(props.levelOffset, spacing)])),
+      h.Role("tree"),
+      h.AriaMultiSelectable(model.multiple),
+      ...(props.ariaLabel === undefined ? [] : [h.AriaLabel(props.ariaLabel)]),
+      h.DataAttribute("tree-root", ""),
+      h.DataAttribute("tree-id", model.id),
+      ...(lines ? [h.DataAttribute("with-lines", "")] : []),
+      h.OnMount(
+        Mount.mapMessage(
+          WatchTree({
+            outside: props.clearSelectionOnOutsideClick === true,
+            dragAndDrop,
+            handle: props.withDragHandle === true
+          }),
+          lift
+        )
+      )
+    ]
+
+    return { nodeView, flatNodeView, rootAttributes }
+  }
+}
+
+const setStyleAttribute = <M>(h: HtmlBuilder<M>, column: number) =>
+  h.Style({ insetInlineStart: `calc((${column} - 1.5) * ${treeVars.levelOffset})` })
+
+export const Tree = (config: TreeBuildConfig) => {
+  const build = treeBuilder(config)
+
+  return <M>(h: HtmlBuilder<M>, input: TreeProps<M>): Html => {
+    const props = withDefaults(config.Tree, input)
+    const { nodeView, rootAttributes } = build(h, props)
 
     return h.ul(
-      [
-        ...getStyles(
-          "root",
-          styles.root,
-          setDefinedVars([treeVars.levelOffset, mapDefined(props.levelOffset, spacing)])
-        ),
-        h.Role("tree"),
-        h.AriaMultiSelectable(model.multiple),
-        ...(props.ariaLabel === undefined ? [] : [h.AriaLabel(props.ariaLabel)]),
-        h.DataAttribute("tree-root", ""),
-        h.DataAttribute("tree-id", model.id),
-        ...(lines ? [h.DataAttribute("with-lines", "")] : []),
-        h.OnMount(
-          Mount.mapMessage(
-            WatchTree({
-              outside: props.clearSelectionOnOutsideClick === true,
-              dragAndDrop,
-              handle: props.withDragHandle === true
-            }),
-            lift
-          )
-        )
-      ],
+      rootAttributes,
       props.data.map((node, index) => nodeView(node, 1, index === 0, index === props.data.length - 1))
     )
   }
+}
+
+export const FlatTreeNode = (config: TreeBuildConfig) => {
+  const build = treeBuilder(config)
+
+  return <M>(h: HtmlBuilder<M>, input: FlatTreeNodeProps<M>): Html => {
+    const props = withDefaults(config.Tree, input)
+
+    return build(h, props).flatNodeView(props.entry, props.focusable === true)
+  }
+}
+
+export const treeRootAttributes = (config: TreeBuildConfig) => {
+  const build = treeBuilder(config)
+
+  return <M>(h: HtmlBuilder<M>, input: TreeProps<M>): ReadonlyArray<ChildAttribute> =>
+    childAttributes(build(h, withDefaults(config.Tree, input)).rootAttributes)
 }

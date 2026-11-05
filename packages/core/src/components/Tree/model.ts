@@ -579,3 +579,56 @@ export const mergeAsyncChildren = <Node extends Branch<Node> & { readonly hasChi
       ? node
       : { ...node, children: mergeAsyncChildren(node.children, parentValue, children) }
   })
+
+export type FlatTreeLineState = "continuing" | "closing" | "none"
+
+export type FlattenedTreeNode<Node> = {
+  readonly node: Node
+  readonly level: number
+  readonly parent: string | null
+  readonly hasChildren: boolean
+  readonly expanded: boolean
+  readonly linesPath: ReadonlyArray<FlatTreeLineState>
+}
+
+type FlatNode<Node> = TreeNodeShape & { readonly value: string; readonly children?: ReadonlyArray<Node> | undefined }
+
+const linesFor = (
+  level: number,
+  last: boolean,
+  ancestorsLast: ReadonlyArray<boolean>
+): ReadonlyArray<FlatTreeLineState> =>
+  Array.from({ length: Math.max(0, level - 1) }, (_, offset): FlatTreeLineState => {
+    const column = offset + 2
+    if (column === level) return last ? "closing" : "continuing"
+
+    return ancestorsLast[column - 1] === true ? "none" : "continuing"
+  })
+
+const flattened = <Node extends FlatNode<Node>>(
+  data: ReadonlyArray<Node>,
+  expanded: TreeExpandedState,
+  parent: string | null,
+  level: number,
+  ancestorsLast: ReadonlyArray<boolean>
+): ReadonlyArray<FlattenedTreeNode<Node>> =>
+  data.flatMap((node, index) => {
+    const last = index === data.length - 1
+    const open = expanded[node.value] === true
+    const entry = {
+      node,
+      level,
+      parent,
+      hasChildren: nodeHasChildren(node),
+      expanded: open,
+      linesPath: linesFor(level, last, ancestorsLast)
+    }
+    const children = open ? (node.children ?? []) : []
+
+    return [entry, ...flattened(children, expanded, node.value, level + 1, [...ancestorsLast, last])]
+  })
+
+export const flattenTreeData = <Node extends FlatNode<Node>>(
+  data: ReadonlyArray<Node>,
+  expanded: TreeExpandedState
+): ReadonlyArray<FlattenedTreeNode<Node>> => flattened(data, expanded, null, 1, [])

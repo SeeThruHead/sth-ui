@@ -249,7 +249,7 @@ import { VisuallyHidden } from "./components/VisuallyHidden/VisuallyHidden.ts"
 import type { VisuallyHiddenConfig } from "./components/VisuallyHidden/VisuallyHidden.ts"
 import { Tour } from "./components/Tour/Tour.ts"
 import type { TourConfig } from "./components/Tour/Tour.ts"
-import { Tree } from "./components/Tree/Tree.ts"
+import { FlatTreeNode, Tree, treeRootAttributes } from "./components/Tree/Tree.ts"
 import type { TreeConfig } from "./components/Tree/Tree.ts"
 import { TreeSelect } from "./components/TreeSelect/TreeSelect.ts"
 import type { TreeSelectConfig } from "./components/TreeSelect/TreeSelect.ts"
@@ -541,6 +541,8 @@ export const createUi = (config: UiConfig = {}) => {
     Title: Title(components),
     Tour: Tour(components),
     Tree: Tree(components),
+    FlatTreeNode: FlatTreeNode(components),
+    treeRootAttributes: treeRootAttributes(components),
     TreeSelect: TreeSelect(components),
     UnstyledButton: UnstyledButton(components),
     VisuallyHidden: VisuallyHidden(components)

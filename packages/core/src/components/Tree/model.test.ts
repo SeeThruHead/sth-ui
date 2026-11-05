@@ -1,6 +1,7 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Option } from "effect"
 import {
+  flattenTreeData,
   defaultTreeNodeFilter,
   dropPosition,
   filterTreeData,
@@ -396,5 +397,57 @@ describe("Tree async children", () => {
       { value: "root", children: [{ value: "documents", children, hasChildren: false }] },
       { value: "other" }
     ])
+  })
+})
+
+describe("flattenTreeData, as Mantine's", () => {
+  type Node = { readonly value: string; readonly children?: ReadonlyArray<Node>; readonly hasChildren?: boolean }
+  const flatData: ReadonlyArray<Node> = [
+    { value: "a" },
+    {
+      value: "b",
+      children: [{ value: "b1" }, { value: "b2", children: [{ value: "b2a" }, { value: "b2b" }] }, { value: "b3" }]
+    },
+    { value: "c" }
+  ]
+  const linesByValue = (state: Readonly<Record<string, boolean>>) =>
+    Object.fromEntries(flattenTreeData(flatData, state).map((row) => [row.node.value, row.linesPath]))
+
+  it("draws continuing, closing and missing lines by sibling position", () => {
+    const lines = linesByValue({ a: true, b: true, b2: true, c: true })
+    expect(lines["a"]).toEqual([])
+    expect(lines["b1"]).toEqual(["continuing"])
+    expect(lines["b3"]).toEqual(["closing"])
+    expect(lines["b2a"]).toEqual(["continuing", "continuing"])
+    expect(lines["b2b"]).toEqual(["continuing", "closing"])
+    const lastAncestor: ReadonlyArray<Node> = [
+      { value: "root", children: [{ value: "first" }, { value: "last", children: [{ value: "l1" }, { value: "l2" }] }] }
+    ]
+    const nested = Object.fromEntries(
+      flattenTreeData(lastAncestor, { root: true, last: true }).map((row) => [row.node.value, row.linesPath])
+    )
+    expect(nested["last"]).toEqual(["closing"])
+    expect(nested["l1"]).toEqual(["none", "continuing"])
+    expect(nested["l2"]).toEqual(["none", "closing"])
+  })
+
+  it("leaves collapsed branches out and reports parents and children", () => {
+    const flat = flattenTreeData(flatData, { b: false })
+    expect(flat.map((row) => row.node.value)).toEqual(["a", "b", "c"])
+    const open = flattenTreeData(flatData, { b: true })
+    expect(open.find((row) => row.node.value === "b1")?.parent).toBe("b")
+    expect(open.find((row) => row.node.value === "b")?.expanded).toBe(true)
+    const shapes: ReadonlyArray<Node> = [
+      { value: "populated", children: [{ value: "child" }] },
+      { value: "empty", children: [] },
+      { value: "async", hasChildren: true },
+      { value: "leaf" }
+    ]
+    expect(Object.fromEntries(flattenTreeData(shapes, {}).map((row) => [row.node.value, row.hasChildren]))).toEqual({
+      populated: true,
+      empty: false,
+      async: true,
+      leaf: false
+    })
   })
 })
