@@ -1,5 +1,4 @@
-import type { Duration } from "effect"
-import { Option, Stream } from "effect"
+import { Duration, Effect, Option, Stream } from "effect"
 import { colorSchemeChanges, darkQuery } from "./useColorScheme/colorScheme.ts"
 import type { ColorScheme } from "./useColorScheme/colorScheme.ts"
 import { idleChanges } from "./useIdle/idle.ts"
@@ -15,6 +14,9 @@ import type { ScrollPosition } from "./useWindowScroll/scroll.ts"
 import { hotkeysOn } from "./useHotkeys/hotkey.ts"
 import type { HotkeyItem, HotkeysOptions } from "./useHotkeys/hotkey.ts"
 import { pointOf } from "./useLongPress/longPress.ts"
+import { headroom as headroomStart, headroomPinned, headroomStep, scrollDirectionOf } from "./useHeadroom/headroom.ts"
+import type { HeadroomEvent } from "./useHeadroom/headroom.ts"
+import { storageChangeEvent } from "./useLocalStorage/storage.ts"
 import type { ListenerOptions } from "./useWindowEvent/windowEvent.ts"
 
 export const windowEvent = <A extends Event = Event>(type: string, options: ListenerOptions = {}): Stream.Stream<A> =>
@@ -83,3 +85,64 @@ export const fullscreen: Stream.Stream<boolean> = Stream.suspend(() =>
 )
 
 export const eyeDropperSupported = (): boolean => "EyeDropper" in window && !navigator.userAgent.includes("OPR")
+
+type Scrolled =
+  | { readonly _tag: "Scrolled"; readonly y: number }
+  | { readonly _tag: "Resizing" }
+  | { readonly _tag: "Resized" }
+
+const scrolls: Stream.Stream<Scrolled> = Stream.suspend(() =>
+  Stream.merge(
+    eventsOf(window, "scroll").pipe(Stream.map((): Scrolled => ({ _tag: "Scrolled", y: window.scrollY }))),
+    eventsOf(window, "resize").pipe(
+      Stream.switchMap(() =>
+        Stream.concat(
+          Stream.succeed<Scrolled>({ _tag: "Resizing" }),
+          Stream.fromEffect(Effect.sleep(Duration.millis(300)).pipe(Effect.as<Scrolled>({ _tag: "Resized" })))
+        )
+      )
+    )
+  )
+)
+
+type Direction = { readonly last: number; readonly resizing: boolean }
+
+export const scrollDirection: Stream.Stream<"up" | "down"> = scrolls.pipe(
+  Stream.mapAccum(
+    (): Direction => ({ last: window.scrollY, resizing: false }),
+    (state: Direction, event: Scrolled): readonly [Direction, ReadonlyArray<"up" | "down">] => {
+      if (event._tag === "Resizing") return [{ ...state, resizing: true }, []]
+      if (event._tag === "Resized") return [{ ...state, resizing: false }, []]
+      if (state.resizing) return [state, []]
+
+      return [{ ...state, last: event.y }, [scrollDirectionOf(state.last, event.y)]]
+    }
+  )
+)
+
+export type HeadroomChange = {
+  readonly pinned: boolean
+  readonly scrollProgress: number
+  readonly events: ReadonlyArray<HeadroomEvent>
+}
+
+export const headroom = (options: { readonly fixedAt?: number; readonly scrollDistance?: number }) =>
+  windowScroll.pipe(
+    Stream.mapAccum(
+      () => headroomStart,
+      (state, position): readonly [typeof headroomStart, ReadonlyArray<HeadroomChange>] => {
+        const [next, events] = headroomStep(state, position.y, { fixedAt: 0, scrollDistance: 100, ...options })
+
+        return [next, [{ pinned: headroomPinned(next), scrollProgress: next.scrollProgress, events }]]
+      }
+    )
+  )
+
+export type StorageKind = "localStorage" | "sessionStorage"
+
+export const storedValue = (kind: StorageKind, key: string): Stream.Stream<string | null> =>
+  Stream.suspend(() => watch([[window, ["storage", storageChangeEvent(kind)]]], () => window[kind].getItem(key)))
+
+export const viewportSize: Stream.Stream<{ readonly width: number; readonly height: number }> = Stream.suspend(() =>
+  watch([[window, ["resize", "orientationchange"]]], () => ({ width: window.innerWidth, height: window.innerHeight }))
+)

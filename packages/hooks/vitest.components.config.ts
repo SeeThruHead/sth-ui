@@ -51,7 +51,9 @@ export default defineConfig({
         "src/useClipboard/clipboard.ts",
         "src/useHotkeys/hotkey.ts",
         "src/useLongPress/longPress.ts",
-        "src/usePagination/pagination.ts"
+        "src/usePagination/pagination.ts",
+        "src/useHeadroom/headroom.ts",
+        "src/useLocalStorage/storage.ts"
       ],
       reporter: ["text-summary", "text", "json"],
       reportsDirectory: "coverage/components",

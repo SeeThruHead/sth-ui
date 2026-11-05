@@ -1,6 +1,6 @@
 ---
 id: su-tspo
-status: open
+status: closed
 deps: [su-mrcn, su-m6hw]
 links: []
 created: 2026-11-03T03:51:14Z
@@ -18,3 +18,9 @@ Port Mantine's useIntersection and useInViewport (~/tmp/investigations/sth-ui/so
 
 Tested to 100% (pure logic with property tests where it has laws; DOM pieces through a story with a play function); documented on the docs site.
 
+
+## Notes
+
+**2026-11-05T14:49:14Z**
+
+Ported as described on its docs page: pure logic in the logic suite where there is any (headroom progress and pin/release/fix events traced against Mantine's code, storage reading), Streams in browser.ts, Commands in commands.ts and Mounts in mounts.ts, covered by the demo's stories at 100%.

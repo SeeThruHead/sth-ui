@@ -10,7 +10,18 @@ export const ElementMessage = defineMessageUnion({
   Pressed: { stage: Schema.Literals(["started", "longPressed", "finished", "cancelled"]) },
   MouseMoved: { x: Schema.Finite, y: Schema.Finite },
   FocusChanged: { focused: Schema.Boolean },
-  Mutated: { types: Schema.Array(Schema.String) }
+  Mutated: { types: Schema.Array(Schema.String) },
+  Resized: {
+    x: Schema.Finite,
+    y: Schema.Finite,
+    width: Schema.Finite,
+    height: Schema.Finite,
+    top: Schema.Finite,
+    left: Schema.Finite,
+    bottom: Schema.Finite,
+    right: Schema.Finite
+  },
+  Intersected: { isIntersecting: Schema.Boolean, intersectionRatio: Schema.Finite }
 })
 export type ElementMessage = typeof ElementMessage.Type
 
@@ -139,3 +150,78 @@ const MutationMount = Mount.defineStream("MutationObserver", {
 
 export const mutationObserver = (options: Partial<MutationOptions>) =>
   MutationMount({ childList: false, subtree: false, attributes: false, characterData: false, ...options })
+
+type Resized = ReturnType<typeof ElementMessage.Resized>
+
+const resizing = (queue: Queue.Queue<Resized, Cause.Done>, element: Element) => {
+  const observer = new ResizeObserver((entries) =>
+    entries.forEach(({ contentRect }) =>
+      Queue.offerUnsafe(
+        queue,
+        ElementMessage.Resized({
+          x: contentRect.x,
+          y: contentRect.y,
+          width: contentRect.width,
+          height: contentRect.height,
+          top: contentRect.top,
+          left: contentRect.left,
+          bottom: contentRect.bottom,
+          right: contentRect.right
+        })
+      )
+    )
+  )
+  observer.observe(element)
+
+  return observer
+}
+
+const ResizeMount = Mount.defineStream("ResizeObserver", {
+  args: {},
+  messages: [ElementMessage.Resized],
+  execute: ({ element }) =>
+    Stream.callback<Resized>((queue) =>
+      Effect.acquireRelease(
+        Effect.sync(() => resizing(queue, element)),
+        (observer) => Effect.sync(() => observer.disconnect())
+      )
+    )
+})
+
+export const resizeObserver = () => ResizeMount({})
+
+type Intersected = ReturnType<typeof ElementMessage.Intersected>
+
+const intersecting = (
+  queue: Queue.Queue<Intersected, Cause.Done>,
+  element: Element,
+  options: { readonly rootMargin: string; readonly threshold: ReadonlyArray<number> }
+) => {
+  const observer = new IntersectionObserver(
+    (entries) =>
+      entries
+        .slice(-1)
+        .forEach(({ isIntersecting, intersectionRatio }) =>
+          Queue.offerUnsafe(queue, ElementMessage.Intersected({ isIntersecting, intersectionRatio }))
+        ),
+    { rootMargin: options.rootMargin, threshold: [...options.threshold] }
+  )
+  observer.observe(element)
+
+  return observer
+}
+
+const IntersectionMount = Mount.defineStream("IntersectionObserver", {
+  args: { rootMargin: Schema.String, threshold: Schema.Array(Schema.Finite) },
+  messages: [ElementMessage.Intersected],
+  execute: ({ element, ...options }) =>
+    Stream.callback<Intersected>((queue) =>
+      Effect.acquireRelease(
+        Effect.sync(() => intersecting(queue, element, options)),
+        (observer) => Effect.sync(() => observer.disconnect())
+      )
+    )
+})
+
+export const intersection = (options: { readonly rootMargin?: string; readonly threshold?: ReadonlyArray<number> }) =>
+  IntersectionMount({ rootMargin: "0px", threshold: [0], ...options })

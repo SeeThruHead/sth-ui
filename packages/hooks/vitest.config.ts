@@ -24,7 +24,9 @@ const suite = await packageSuite({
     "src/useClipboard/clipboard.ts",
     "src/useHotkeys/hotkey.ts",
     "src/useLongPress/longPress.ts",
-    "src/usePagination/pagination.ts"
+    "src/usePagination/pagination.ts",
+    "src/useHeadroom/headroom.ts",
+    "src/useLocalStorage/storage.ts"
   ]
 })
 

@@ -5,6 +5,7 @@ import { titleOf } from "./useDocumentTitle/title.ts"
 import { faviconType } from "./useFavicon/favicon.ts"
 import { withHash } from "./useHash/hash.ts"
 import { scrollOptions } from "./useWindowScroll/scroll.ts"
+import { storageChangeEvent } from "./useLocalStorage/storage.ts"
 
 export const BrowserMessage = defineMessageUnion({
   Done: {},
@@ -131,4 +132,35 @@ export const openEyeDropper = Command.define("OpenEyeDropper", {
       Effect.map(({ sRGBHex }) => BrowserMessage.Picked({ color: sRGBHex })),
       Effect.catch((error) => Effect.succeed(BrowserMessage.Failed({ error })))
     )
+})
+
+const Kind = Schema.Literals(["localStorage", "sessionStorage"])
+
+const announce = (kind: "localStorage" | "sessionStorage") => window.dispatchEvent(new Event(storageChangeEvent(kind)))
+
+const encodeJson = Schema.encodeUnknownEffect(Schema.fromJsonString(Schema.Unknown))
+
+export const writeStorage = Command.define("WriteStorage", {
+  args: { kind: Kind, key: Schema.String, value: Schema.Unknown },
+  messages: [BrowserMessage.Done, BrowserMessage.Failed],
+  execute: ({ kind, key, value }) =>
+    encodeJson(value).pipe(
+      Effect.mapError(String),
+      Effect.flatMap((text) => Effect.try({ try: () => window[kind].setItem(key, text), catch: String })),
+      Effect.map(() => announce(kind)),
+      Effect.as(done),
+      Effect.catch((error) => Effect.succeed(BrowserMessage.Failed({ error })))
+    )
+})
+
+export const removeStorage = Command.define("RemoveStorage", {
+  args: { kind: Kind, key: Schema.String },
+  messages: [BrowserMessage.Done],
+  execute: ({ kind, key }) =>
+    Effect.sync(() => {
+      window[kind].removeItem(key)
+      announce(kind)
+
+      return done
+    })
 })
