@@ -3,7 +3,9 @@ import * as stylex from "@stylexjs/stylex"
 import { expect, userEvent, waitFor, within } from "storybook/test"
 import { AtIcon } from "@sth-ui/icons/icons/AtIcon.ts"
 import { present } from "../../stories/dom.ts"
-import { demo, demoApp, story } from "../../stories/harness.ts"
+import { initialArgs } from "../../stories/controls.ts"
+import { configure, demo, demoApp, story } from "../../stories/harness.ts"
+import * as ConfiguratorDemo from "./demos/configurator.ts"
 import * as ClearButtonDemo from "./demos/clear-button.ts"
 import * as ComponentDemo from "./demos/component.ts"
 import * as CompoundDemo from "./demos/compound.ts"
@@ -441,5 +443,13 @@ export const Dark: StoryObj = {
     await expect(css(plain).backgroundColor).toBe("rgb(46, 46, 46)")
     await expect(css(plain).borderTopColor).toBe("rgb(66, 66, 66)")
     await expect(css(canvas.getByRole("textbox", { name: "Error as boolean" })).borderTopColor).toBe("rgb(224, 49, 49)")
+  }
+}
+
+export const Configurator: StoryObj = {
+  render: configure(ConfiguratorDemo, { centered: true }),
+  args: initialArgs(ConfiguratorDemo.configurator.controls),
+  play: async ({ canvasElement }) => {
+    await expect(await within(canvasElement).findByPlaceholderText("Input component")).toBeVisible()
   }
 }

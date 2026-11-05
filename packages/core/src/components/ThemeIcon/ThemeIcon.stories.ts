@@ -2,7 +2,9 @@ import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, within } from "storybook/test"
 import { HeartIcon } from "@sth-ui/icons/icons/HeartIcon.ts"
 import { present } from "../../stories/dom.ts"
-import { demo, story } from "../../stories/harness.ts"
+import { initialArgs } from "../../stories/controls.ts"
+import { configure, demo, story } from "../../stories/harness.ts"
+import * as ConfiguratorDemo from "./demos/configurator.ts"
 import type { ThemeIconSize } from "./ThemeIcon.ts"
 import * as UsageDemo from "./demos/usage.ts"
 import * as VariantsDemo from "./demos/variants.ts"
@@ -105,4 +107,10 @@ export const Dark: StoryObj = {
     const icon = await within(canvasElement).findByRole("img", { name: "default" })
     await expect(css(icon).backgroundColor).toBe("rgb(46, 46, 46)")
   }
+}
+
+export const Configurator: StoryObj = {
+  render: configure(ConfiguratorDemo, { centered: true }),
+  args: initialArgs(ConfiguratorDemo.configurator.controls),
+  play: async (context) => Usage.play?.(context)
 }

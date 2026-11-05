@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, within } from "storybook/test"
-import { demo } from "../../stories/harness.ts"
+import { initialArgs } from "../../stories/controls.ts"
+import { configure, demo } from "../../stories/harness.ts"
+import * as ConfiguratorDemo from "./demos/configurator.ts"
 import { present } from "../../stories/dom.ts"
 import * as UsageDemo from "./demos/usage.ts"
 import * as AlignAndJustifyDemo from "./demos/align-and-justify.ts"
@@ -34,4 +36,10 @@ export const AlignAndJustify: StoryObj = {
     await expect(parentStyle(top).justifyContent).toBe("flex-end")
     await expect(parentStyle(top).rowGap).toBe("10px")
   }
+}
+
+export const Configurator: StoryObj = {
+  render: configure(ConfiguratorDemo, { centered: true }),
+  args: initialArgs(ConfiguratorDemo.configurator.controls),
+  play: async (context) => Usage.play?.(context)
 }

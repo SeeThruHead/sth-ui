@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, userEvent, waitFor, within } from "storybook/test"
 import { present } from "../../stories/dom.ts"
-import { demo, demoApp } from "../../stories/harness.ts"
+import { initialArgs } from "../../stories/controls.ts"
+import { configure, demo, demoApp } from "../../stories/harness.ts"
+import * as ConfiguratorDemo from "./demos/configurator.ts"
 import * as LabelDemo from "./demos/label.ts"
 import * as RootColorDemo from "./demos/root-color.ts"
 import * as SectionEventsDemo from "./demos/section-events.ts"
@@ -135,5 +137,13 @@ export const Dark: StoryObj = {
   play: async ({ canvasElement }) => {
     const [circles = []] = await rings(canvasElement)
     await expect(css(circles[0]).stroke).toBe("rgb(66, 66, 66)")
+  }
+}
+
+export const Configurator: StoryObj = {
+  render: configure(ConfiguratorDemo, { centered: true }),
+  args: initialArgs(ConfiguratorDemo.configurator.controls),
+  play: async ({ canvasElement }) => {
+    await expect(await within(canvasElement).findByText("Application data usage")).toBeVisible()
   }
 }

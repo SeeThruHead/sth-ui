@@ -83,14 +83,41 @@ const followContent = (frame: HTMLIFrameElement): (() => void) => {
 
 const storyFrame = process.env.NODE_ENV === "production" ? "/storybook/iframe" : "/storybook/iframe.html"
 
+export type StoryArgs = Readonly<Record<string, string | number | boolean>>
+
+const argText = (value: string | number | boolean): string =>
+  typeof value === "boolean" ? `!${String(value)}` : String(value)
+
+const urlArgs = (args: StoryArgs | undefined): string =>
+  args === undefined
+    ? ""
+    : `&args=${Object.entries(args)
+        .map(([name, value]) => `${name}:${encodeURIComponent(argText(value))}`)
+        .join(";")}`
+
+const sendArgs = (frame: HTMLIFrameElement | null, story: string, args: StoryArgs) =>
+  frame?.contentWindow?.postMessage(
+    {
+      key: "storybook-channel",
+      event: { type: "updateStoryArgs", args: [{ storyId: story, updatedArgs: args }], from: "manager" }
+    },
+    "*"
+  )
+
 export const Example = ({
   story,
   caption,
-  height
+  height,
+  args,
+  code,
+  children
 }: {
   readonly story: string
   readonly caption?: string
   readonly height?: number
+  readonly args?: StoryArgs
+  readonly code?: string
+  readonly children?: React.ReactNode
 }) => {
   const [theme, setTheme] = useState("Mantine")
   const { colorMode } = useColorMode()
@@ -98,7 +125,8 @@ export const Example = ({
   const [width, setWidth] = useState("desktop")
   const frame = useRef<HTMLIFrameElement>(null)
   const base = useBaseUrl(storyFrame)
-  const source = `${base}?id=${story}&viewMode=story&embed=true&globals=theme:${theme};scheme:${scheme}`
+  const [firstArgs] = useState(args)
+  const source = `${base}?id=${story}&viewMode=story&embed=true&globals=theme:${theme};scheme:${scheme}${urlArgs(firstArgs)}`
 
   const stop = useRef<() => void>(() => undefined)
   const loaded = useCallback(() => {
@@ -109,6 +137,9 @@ export const Example = ({
 
   useEffect(() => () => stop.current(), [])
   useEffect(() => setScheme(colorMode), [colorMode])
+  useEffect(() => {
+    if (args !== undefined) sendArgs(frame.current, story, args)
+  }, [args, story])
 
   return (
     <figure className={styles.example}>
@@ -120,18 +151,21 @@ export const Example = ({
           <Picker name="width" value={width} choose={setWidth} />
         </div>
       </div>
-      <div className={width === "phone" ? styles.phoneStage : styles.stage}>
-        <iframe
-          ref={frame}
-          key={source}
-          title={caption ?? story}
-          className={width === "phone" ? styles.phone : styles.frame}
-          src={source}
-          style={height === undefined ? undefined : { height: `${height}px` }}
-          onLoad={loaded}
-        />
+      <div className={children === undefined ? undefined : styles.configurator}>
+        <div className={width === "phone" ? styles.phoneStage : styles.stage}>
+          <iframe
+            ref={frame}
+            key={source}
+            title={caption ?? story}
+            className={width === "phone" ? styles.phone : styles.frame}
+            src={source}
+            style={height === undefined ? undefined : { height: `${height}px` }}
+            onLoad={loaded}
+          />
+        </div>
+        {children}
       </div>
-      {codes[story] === undefined ? null : <Code code={codes[story]} />}
+      {code !== undefined ? <Code code={code} /> : codes[story] === undefined ? null : <Code code={codes[story]} />}
       <a className={styles.open} href={`${useBaseUrl("/storybook/")}?path=/story/${story}`}>
         Open in Storybook
       </a>

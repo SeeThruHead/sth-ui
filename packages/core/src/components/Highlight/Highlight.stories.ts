@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, within } from "storybook/test"
-import { demo } from "../../stories/harness.ts"
+import { initialArgs } from "../../stories/controls.ts"
+import { configure, demo } from "../../stories/harness.ts"
+import * as ConfiguratorDemo from "./demos/configurator.ts"
 import * as AccentInsensitiveDemo from "./demos/accent-insensitive.ts"
 import * as CaseInsensitiveDemo from "./demos/case-insensitive.ts"
 import * as ColorsDemo from "./demos/colors.ts"
@@ -123,4 +125,10 @@ export const MixedColors: StoryObj = {
     await expect(marksIn(root)).toEqual(["Error", "note"])
     await expect(backgrounds).toEqual(["rgb(255, 201, 201)", "rgb(150, 242, 215)"])
   }
+}
+
+export const Configurator: StoryObj = {
+  render: configure(ConfiguratorDemo, { centered: true }),
+  args: initialArgs(ConfiguratorDemo.configurator.controls),
+  play: async (context) => Usage.play?.(context)
 }

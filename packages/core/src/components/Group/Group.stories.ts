@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, within } from "storybook/test"
-import { demo } from "../../stories/harness.ts"
+import { initialArgs } from "../../stories/controls.ts"
+import { configure, demo } from "../../stories/harness.ts"
+import * as ConfiguratorDemo from "./demos/configurator.ts"
 import { present } from "../../stories/dom.ts"
 import * as UsageDemo from "./demos/usage.ts"
 import * as PositionsDemo from "./demos/positions.ts"
@@ -61,4 +63,10 @@ export const Grow: StoryObj = {
     await expect(style(free).maxWidth).toBe("none")
     await expect(style(free).flexGrow).toBe("1")
   }
+}
+
+export const Configurator: StoryObj = {
+  render: configure(ConfiguratorDemo, { centered: true }),
+  args: initialArgs(ConfiguratorDemo.configurator.controls),
+  play: async (context) => Usage.play?.(context)
 }

@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, waitFor, within } from "storybook/test"
 import { present } from "../../stories/dom.ts"
-import { demo } from "../../stories/harness.ts"
+import { initialArgs } from "../../stories/controls.ts"
+import { configure, demo } from "../../stories/harness.ts"
+import * as ConfiguratorDemo from "./demos/configurator.ts"
 import * as FadeEdgesDemo from "./demos/fade-edges.ts"
 import * as MultipleRowsDemo from "./demos/multiple-rows.ts"
 import * as PauseOnHoverDemo from "./demos/pause-on-hover.ts"
@@ -94,5 +96,13 @@ export const FadeEdges: StoryObj = {
     await expect(none).not.toHaveAttribute("data-fade-edges")
     await expect(css(none, "::before").content).toBe("none")
     await expect(within(canvasElement).getByText("No fade")).toBeVisible()
+  }
+}
+
+export const Configurator: StoryObj = {
+  render: configure(ConfiguratorDemo, { centered: true }),
+  args: initialArgs(ConfiguratorDemo.configurator.controls),
+  play: async ({ canvasElement }) => {
+    await expect((await marquees(canvasElement)).length).toBeGreaterThan(0)
   }
 }

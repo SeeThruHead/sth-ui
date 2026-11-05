@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, userEvent, waitFor, within } from "storybook/test"
 import { present } from "../../stories/dom.ts"
-import { demo, demoApp } from "../../stories/harness.ts"
+import { initialArgs } from "../../stories/controls.ts"
+import { configure, demo, demoApp } from "../../stories/harness.ts"
+import * as ConfiguratorDemo from "./demos/configurator.ts"
 import * as ComponentDemo from "./demos/component.ts"
 import * as ShadowDemo from "./demos/shadow.ts"
 import * as StatesDemo from "./demos/states.ts"
@@ -95,4 +97,10 @@ export const Dark: StoryObj = {
     const swatch = await within(canvasElement).findByRole("img", { name: "With shadow" })
     await expect(css(layers(swatch)[0]).backgroundImage).toContain("rgb(66, 66, 66)")
   }
+}
+
+export const Configurator: StoryObj = {
+  render: configure(ConfiguratorDemo, { centered: true }),
+  args: initialArgs(ConfiguratorDemo.configurator.controls),
+  play: async (context) => Usage.play?.(context)
 }

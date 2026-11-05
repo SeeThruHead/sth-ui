@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, userEvent, waitFor, within } from "storybook/test"
 import { present } from "../../stories/dom.ts"
-import { demo, demoApp } from "../../stories/harness.ts"
+import { initialArgs } from "../../stories/controls.ts"
+import { configure, demo, demoApp } from "../../stories/harness.ts"
+import * as ConfiguratorDemo from "./demos/configurator.ts"
 import * as CompoundDemo from "./demos/compound.ts"
 import * as SegmentsDemo from "./demos/segments.ts"
 import * as StatesDemo from "./demos/states.ts"
@@ -116,4 +118,10 @@ export const States: StoryObj = {
     await expect(box(bar).height).toBe(20)
     await expect(box(bar).width).toBe(210)
   }
+}
+
+export const Configurator: StoryObj = {
+  render: configure(ConfiguratorDemo, { centered: true }),
+  args: initialArgs(ConfiguratorDemo.configurator.controls),
+  play: async (context) => Usage.play?.(context)
 }

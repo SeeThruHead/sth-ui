@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, within } from "storybook/test"
 import { present } from "../../stories/dom.ts"
-import { demo } from "../../stories/harness.ts"
+import { initialArgs } from "../../stories/controls.ts"
+import { configure, demo } from "../../stories/harness.ts"
+import * as ConfiguratorDemo from "./demos/configurator.ts"
 import * as IconDemo from "./demos/icon.ts"
 import * as NestedDemo from "./demos/nested.ts"
 import * as NumberingDemo from "./demos/numbering.ts"
@@ -72,4 +74,10 @@ export const Numbering: StoryObj = {
     await expect(reversed).toHaveAttribute("reversed")
     await expect(within(present(values)).getAllByRole("listitem")[1]).toHaveAttribute("value", "5")
   }
+}
+
+export const Configurator: StoryObj = {
+  render: configure(ConfiguratorDemo, { centered: true }),
+  args: initialArgs(ConfiguratorDemo.configurator.controls),
+  play: async (context) => Usage.play?.(context)
 }

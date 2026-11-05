@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, userEvent, waitFor, within } from "storybook/test"
 import { present } from "../../stories/dom.ts"
-import { demo, demoApp } from "../../stories/harness.ts"
+import { initialArgs } from "../../stories/controls.ts"
+import { configure, demo, demoApp } from "../../stories/harness.ts"
+import * as ConfiguratorDemo from "./demos/configurator.ts"
 import * as BordersDemo from "./demos/borders.ts"
 import * as CaptionsDemo from "./demos/captions.ts"
 import * as DataDemo from "./demos/data.ts"
@@ -187,4 +189,10 @@ export const States: StoryObj = {
     await expect(bodyRows(bodyOnly)[0]).not.toHaveAttribute("data-striped")
     await expect(canvas.getByRole("table", { name: "Empty" }).children).toHaveLength(0)
   }
+}
+
+export const Configurator: StoryObj = {
+  render: configure(ConfiguratorDemo, { centered: true }),
+  args: initialArgs(ConfiguratorDemo.configurator.controls),
+  play: async (context) => Usage.play?.(context)
 }

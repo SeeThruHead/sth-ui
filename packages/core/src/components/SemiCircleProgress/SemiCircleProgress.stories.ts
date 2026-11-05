@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, userEvent, waitFor, within } from "storybook/test"
 import { present } from "../../stories/dom.ts"
-import { demo, demoApp } from "../../stories/harness.ts"
+import { initialArgs } from "../../stories/controls.ts"
+import { configure, demo, demoApp } from "../../stories/harness.ts"
+import * as ConfiguratorDemo from "./demos/configurator.ts"
 import * as EmptySegmentDemo from "./demos/empty-segment.ts"
 import * as LabelPositionDemo from "./demos/label-position.ts"
 import * as OrientationsDemo from "./demos/orientations.ts"
@@ -98,5 +100,13 @@ export const Dark: StoryObj = {
   play: async ({ canvasElement }) => {
     const label = await within(canvasElement).findByText("Label")
     await expect(css(circlesIn(present(label.parentElement))[0]).stroke).toBe("rgb(66, 66, 66)")
+  }
+}
+
+export const Configurator: StoryObj = {
+  render: configure(ConfiguratorDemo, { centered: true }),
+  args: initialArgs(ConfiguratorDemo.configurator.controls),
+  play: async ({ canvasElement }) => {
+    await expect(await within(canvasElement).findByText("Label")).toBeVisible()
   }
 }

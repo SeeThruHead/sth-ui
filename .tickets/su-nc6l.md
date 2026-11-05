@@ -18,3 +18,9 @@ The Usage example of components Mantine gives a configurator (Button, Badge, Tab
 
 Button, ActionIcon, Loader and every later component with a configurator on mantine.dev has one; changing a control changes the example and its code.
 
+
+## Notes
+
+**2026-11-05T22:16:21Z**
+
+Configurator infrastructure: core stories/controls.ts (typed controls, valuesOf, initialArgs), harness configure(); docs Configurator.tsx drives the story through updateStoryArgs postMessage and prints the code with every non-default prop; examples tool lifts each demos/configurator.ts literal into src/configurators.json. First batch: 30 core components (Button, Badge, ActionIcon, Loader and the static usage demos). Still to do: model-driven components (inputs, combobox family, sliders, Tabs, Stepper...), Flex/Text/Title/Fieldset, charts, dates, carousel.

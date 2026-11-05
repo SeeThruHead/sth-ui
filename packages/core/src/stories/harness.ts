@@ -8,6 +8,8 @@ import type { ThemeScope } from "../components/ThemeProvider/ThemeProvider.ts"
 import { createUi } from "../Ui.ts"
 import type { UiConfig } from "../Ui.ts"
 import type { Ui } from "../Ui.ts"
+import { valuesOf } from "./controls.ts"
+import type { Configurator, Control, Values } from "./controls.ts"
 import { themes } from "./themes.ts"
 import type { StoryTheme } from "./themes.ts"
 
@@ -186,3 +188,13 @@ export const demoApp = <AppModel, AppMessage extends { readonly _tag: string }>(
     "document",
     options.centered
   )
+
+export type ConfiguratorDemo<Controls extends ReadonlyArray<Control>> = {
+  readonly configurator: Configurator<Controls>
+  readonly view: <M>(h: HtmlBuilder<M>, ui: Ui, props: Values<Controls>) => Html
+}
+
+export const configure =
+  <Controls extends ReadonlyArray<Control>>(module: ConfiguratorDemo<Controls>, options: StoryOptions = {}) =>
+  (args: unknown, context: Globals): HTMLElement =>
+    story(({ h, ui }) => module.view(h, ui, valuesOf(module.configurator.controls, args)), options)(args, context)

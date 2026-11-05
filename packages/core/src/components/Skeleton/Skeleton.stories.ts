@@ -2,7 +2,9 @@ import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, userEvent, waitFor, within } from "storybook/test"
 import { present } from "../../stories/dom.ts"
 import type { Kit } from "../../stories/harness.ts"
-import { demo, story } from "../../stories/harness.ts"
+import { initialArgs } from "../../stories/controls.ts"
+import { configure, demo, story } from "../../stories/harness.ts"
+import * as ConfiguratorDemo from "./demos/configurator.ts"
 import * as UsageDemo from "./demos/usage.ts"
 import * as WithContentDemo from "./demos/with-content.ts"
 import * as StillAndSizedDemo from "./demos/still-and-sized.ts"
@@ -103,5 +105,13 @@ export const Dark: StoryObj = {
     const line = await within(canvasElement).findByLabelText("Line")
     await expect(css(present(line.lastElementChild)).backgroundColor).toBe("rgb(66, 66, 66)")
     await expect(css(present(line.firstElementChild)).backgroundColor).toBe("rgb(36, 36, 36)")
+  }
+}
+
+export const Configurator: StoryObj = {
+  render: configure(ConfiguratorDemo, { centered: true }),
+  args: initialArgs(ConfiguratorDemo.configurator.controls),
+  play: async ({ canvasElement }) => {
+    await expect(await within(canvasElement).findByLabelText("Avatar loading")).toBeVisible()
   }
 }

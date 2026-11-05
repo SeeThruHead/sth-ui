@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, userEvent, waitFor, within } from "storybook/test"
 import { present } from "../../stories/dom.ts"
-import { demo, story } from "../../stories/harness.ts"
+import { initialArgs } from "../../stories/controls.ts"
+import { configure, demo, story } from "../../stories/harness.ts"
+import * as ConfiguratorDemo from "./demos/configurator.ts"
 import type { BurgerSize } from "./Burger.ts"
 import * as UsageDemo from "./demos/usage.ts"
 import * as OpenedDemo from "./demos/opened.ts"
@@ -109,4 +111,10 @@ export const Dark: StoryObj = {
     const burger = await within(canvasElement).findByRole("button", { name: "Toggle navigation" })
     await expect(css(lines(burger).middle).backgroundColor).toBe("rgb(255, 255, 255)")
   }
+}
+
+export const Configurator: StoryObj = {
+  render: configure(ConfiguratorDemo, { centered: true }),
+  args: initialArgs(ConfiguratorDemo.configurator.controls),
+  play: async (context) => Usage.play?.(context)
 }

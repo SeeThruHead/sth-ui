@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, within } from "storybook/test"
-import { demo } from "../../stories/harness.ts"
+import { initialArgs } from "../../stories/controls.ts"
+import { configure, demo } from "../../stories/harness.ts"
+import * as ConfiguratorDemo from "./demos/configurator.ts"
 import { present } from "../../stories/dom.ts"
 import * as UsageDemo from "./demos/usage.ts"
 import * as RadiusShadowBorderDemo from "./demos/radius-shadow-border.ts"
@@ -35,5 +37,13 @@ export const RadiusShadowBorder: StoryObj = {
     await expect(style(square).borderTopLeftRadius).toBe("0px")
     await expect(style(square).boxShadow).toBe("rgb(255, 0, 0) 0px 0px 0px 3px")
     await expect(canvas.getByText("A section").tagName).toBe("SECTION")
+  }
+}
+
+export const Configurator: StoryObj = {
+  render: configure(ConfiguratorDemo, { centered: true }),
+  args: initialArgs(ConfiguratorDemo.configurator.controls),
+  play: async ({ canvasElement }) => {
+    await expect(await within(canvasElement).findByText("Paper is the most basic ui component")).toBeVisible()
   }
 }

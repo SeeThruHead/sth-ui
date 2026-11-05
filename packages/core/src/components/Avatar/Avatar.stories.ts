@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, userEvent, waitFor, within } from "storybook/test"
 import { pictureState, pictureTimeout, present } from "../../stories/dom.ts"
-import { demo, story } from "../../stories/harness.ts"
+import { initialArgs } from "../../stories/controls.ts"
+import { configure, demo, story } from "../../stories/harness.ts"
+import * as ConfiguratorDemo from "./demos/configurator.ts"
 import type { AvatarSize } from "./Avatar.ts"
 import * as UsageDemo from "./demos/usage.ts"
 import * as InitialsDemo from "./demos/initials.ts"
@@ -215,5 +217,13 @@ export const Dark: StoryObj = {
   play: async ({ canvasElement }) => {
     const ben = present((await within(canvasElement).findByTitle("Ben")).parentElement)
     await expect(css(ben).borderTopColor).toBe("rgb(36, 36, 36)")
+  }
+}
+
+export const Configurator: StoryObj = {
+  render: configure(ConfiguratorDemo, { centered: true }),
+  args: initialArgs(ConfiguratorDemo.configurator.controls),
+  play: async ({ canvasElement }) => {
+    await expect(await within(canvasElement).findByRole("img", { name: "it's me" })).toBeVisible()
   }
 }

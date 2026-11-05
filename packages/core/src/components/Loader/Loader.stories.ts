@@ -3,7 +3,9 @@ import * as stylex from "@stylexjs/stylex"
 import { expect, within } from "storybook/test"
 import type { LoaderView } from "./Loader.ts"
 import { loaderVars } from "./Loader.stylex.ts"
-import { demo, story } from "../../stories/harness.ts"
+import { initialArgs } from "../../stories/controls.ts"
+import { configure, demo, story } from "../../stories/harness.ts"
+import * as ConfiguratorDemo from "./demos/configurator.ts"
 import { present } from "../../stories/dom.ts"
 import * as UsageDemo from "./demos/usage.ts"
 import * as TypesDemo from "./demos/types.ts"
@@ -95,4 +97,10 @@ export const CustomLoaders: StoryObj = {
     await expect(canvas.getByRole("status", { name: "Replaced oval" }).getBoundingClientRect().height).toBe(4)
     await expect(canvas.getByRole("status", { name: "Unknown type" }).getBoundingClientRect().height).toBe(36)
   }
+}
+
+export const Configurator: StoryObj = {
+  render: configure(ConfiguratorDemo, { centered: true }),
+  args: initialArgs(ConfiguratorDemo.configurator.controls),
+  play: async (context) => Usage.play?.(context)
 }

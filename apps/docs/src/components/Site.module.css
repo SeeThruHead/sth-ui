@@ -328,3 +328,58 @@
 .sourceTypes {
   margin-top: 24px;
 }
+
+.configurator {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 220px;
+}
+
+@media (max-width: 720px) {
+  .configurator {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.controls {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px;
+  border-inline-start: 1px solid var(--ifm-color-emphasis-200);
+}
+
+.control {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+}
+
+.controlLabel {
+  font-weight: 500;
+  text-transform: capitalize;
+}
+
+.controlValue {
+  margin-inline-start: 6px;
+  color: var(--ifm-color-emphasis-600);
+}
+
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.swatch {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  cursor: pointer;
+  padding: 0;
+}
+
+.swatch[aria-checked="true"] {
+  border-color: var(--ifm-font-color-base);
+}

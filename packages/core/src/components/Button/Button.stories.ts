@@ -1,10 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
 import * as stylex from "@stylexjs/stylex"
 import { expect, userEvent, within } from "storybook/test"
-import { demo, story } from "../../stories/harness.ts"
+import { initialArgs } from "../../stories/controls.ts"
+import { configure, demo, story } from "../../stories/harness.ts"
 import { mantineColorNames, mantineSlots, parseColor } from "../../stories/mantineColors.ts"
 import * as StatesDemo from "./demos/states.ts"
 import * as UsageDemo from "./demos/usage.ts"
+import * as ConfiguratorDemo from "./demos/configurator.ts"
 import * as VariantsDemo from "./demos/variants.ts"
 import * as ColorsDemo from "./demos/colors.ts"
 import * as SizesDemo from "./demos/sizes.ts"
@@ -270,4 +272,14 @@ export const LightColorsDark: StoryObj = {
   globals: { scheme: "dark" },
   render: paletteButtons,
   play: buttonsMatchMantine("dark")
+}
+
+export const Configurator: StoryObj = {
+  render: configure(ConfiguratorDemo, { centered: true }),
+  args: { ...initialArgs(ConfiguratorDemo.configurator.controls), variant: "light", size: "xl" },
+  play: async ({ canvasElement }) => {
+    const button = await within(canvasElement).findByRole("button", { name: "Button" })
+    await expect(button.getBoundingClientRect().height).toBe(60)
+    await expect(getComputedStyle(button).color).toBe("rgb(24, 100, 171)")
+  }
 }

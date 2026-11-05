@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, userEvent, waitFor, within } from "storybook/test"
 import { present } from "../../stories/dom.ts"
-import { demo, demoApp } from "../../stories/harness.ts"
+import { initialArgs } from "../../stories/controls.ts"
+import { configure, demo, demoApp } from "../../stories/harness.ts"
+import * as ConfiguratorDemo from "./demos/configurator.ts"
 import * as IconDemo from "./demos/icon.ts"
 import * as StatesDemo from "./demos/states.ts"
 import * as UsageDemo from "./demos/usage.ts"
@@ -77,5 +79,13 @@ export const Dark: StoryObj = {
     const alert = await within(canvasElement).findByRole("alert")
     await expect(css(alert).backgroundColor).toBe("rgb(46, 46, 46)")
     await expect(css(within(alert).getByText("We notify you that")).color).toBe("rgb(255, 255, 255)")
+  }
+}
+
+export const Configurator: StoryObj = {
+  render: configure(ConfiguratorDemo, { centered: true }),
+  args: initialArgs(ConfiguratorDemo.configurator.controls),
+  play: async ({ canvasElement }) => {
+    await expect(await within(canvasElement).findByText("We notify you that")).toBeVisible()
   }
 }

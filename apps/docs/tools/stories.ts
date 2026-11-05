@@ -27,7 +27,7 @@ const renderOf = (story: string): string | undefined => {
 }
 
 const demoOf = (render: string, source: string): string | undefined => {
-  const name = /^demo(?:App)?\((\w+)/.exec(render.trim())?.[1]
+  const name = /^(?:demo(?:App)?|configure)\((\w+)/.exec(render.trim())?.[1]
   if (name === undefined) return undefined
 
   return new RegExp(`import \\* as ${name} from "([^"]+)"`).exec(source)?.[1]
@@ -47,7 +47,7 @@ const startCase = (name: string): string =>
 
 export const storyId = (title: string, name: string): string => `${sanitize(title)}--${sanitize(startCase(name))}`
 
-export type DemoRef = { readonly id: string; readonly specifier: string }
+export type DemoRef = { readonly id: string; readonly specifier: string; readonly configurator: boolean }
 
 export const demosOf = (source: string): ReadonlyArray<DemoRef> => {
   const title = /title: "([^"]+)"/.exec(source)?.[1]
@@ -62,7 +62,11 @@ export const demosOf = (source: string): ReadonlyArray<DemoRef> => {
     .flatMap((story) => {
       const specifier = demoOf(shared(renderOf(story.text) ?? ""), source)
 
-      return specifier === undefined ? [] : [{ id: storyId(title, story.name), specifier }]
+      const render = shared(renderOf(story.text) ?? "")
+
+      return specifier === undefined
+        ? []
+        : [{ id: storyId(title, story.name), specifier, configurator: render.trim().startsWith("configure(") }]
     })
 }
 

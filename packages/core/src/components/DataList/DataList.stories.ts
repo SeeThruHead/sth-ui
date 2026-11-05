@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, within } from "storybook/test"
 import { present } from "../../stories/dom.ts"
-import { demo } from "../../stories/harness.ts"
+import { initialArgs } from "../../stories/controls.ts"
+import { configure, demo } from "../../stories/harness.ts"
+import * as ConfiguratorDemo from "./demos/configurator.ts"
 import * as DividerDemo from "./demos/divider.ts"
 import * as StatesDemo from "./demos/states.ts"
 import * as UsageDemo from "./demos/usage.ts"
@@ -85,5 +87,13 @@ export const Dark: StoryObj = {
     const email = await term(canvasElement, "Email")
     await expect(css(email).color).toBe("rgb(130, 130, 130)")
     await expect(css(present(email.parentElement)).borderTopColor).toBe("rgb(66, 66, 66)")
+  }
+}
+
+export const Configurator: StoryObj = {
+  render: configure(ConfiguratorDemo, { centered: true }),
+  args: initialArgs(ConfiguratorDemo.configurator.controls),
+  play: async ({ canvasElement }) => {
+    await expect(await within(canvasElement).findByText("John Doe")).toBeVisible()
   }
 }
