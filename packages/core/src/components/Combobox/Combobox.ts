@@ -56,6 +56,7 @@ export type ComboboxOptions = InputWrapperOptions & {
   readonly checkIconPosition?: "left" | "right"
   readonly searchable?: boolean
   readonly maxDropdownHeight?: number
+  readonly hiddenDropdown?: boolean
   readonly withinPortal?: boolean
 }
 
@@ -113,6 +114,7 @@ const styles = stylex.create({
     backgroundColor: { default: accent.filled, ":hover": accent.filled },
     color: palette.white
   },
+  hovered: { backgroundColor: `light-dark(${palette.gray0}, ${palette.dark7})` },
   disabled: { cursor: "not-allowed", opacity: 0.35 },
   check: { width: "0.8em", height: "0.8em", flexShrink: 0, opacity: 0.4 },
   checkActive: { opacity: 1 },
@@ -142,6 +144,7 @@ const styles = stylex.create({
   },
   chevronIcon: { width: "15px", height: "15px" },
   pointer: { cursor: "pointer" },
+  hiddenDropdown: { display: "none" },
   withRight: { paddingInlineEnd: inputVars.rightSize }
 })
 
@@ -174,6 +177,7 @@ export type ComboboxListProps = Pick<
   | "withCheckIcon"
   | "checkIconPosition"
   | "maxDropdownHeight"
+  | "hiddenDropdown"
   | "size"
 >
 
@@ -181,7 +185,12 @@ export const listInputs = <M>(
   h: HtmlBuilder<M>,
   props: ComboboxListProps,
   getStyles: ComboboxStyles<M>,
-  list: { readonly query: string; readonly showAll: boolean; readonly isChosen: (value: string) => boolean }
+  list: {
+    readonly query: string
+    readonly showAll: boolean
+    readonly isChosen: (value: string) => boolean
+    readonly pointer?: boolean
+  }
 ) => {
   const size = props.size ?? "sm"
   const items = props.data.map(toItem)
@@ -204,27 +213,32 @@ export const listInputs = <M>(
     )
   const checkOf = (item: ComboboxItem, active: boolean) =>
     props.withCheckIcon !== false && list.isChosen(item.value) ? [check(active)] : []
-  const optionOf = (item: ComboboxItem, context: { readonly isActive: boolean }) =>
-    h.div(
+  const optionOf = (item: ComboboxItem, context: { readonly isActive: boolean }) => {
+    const selected = context.isActive && list.pointer !== true
+    const hovered = context.isActive && list.pointer === true
+
+    return h.div(
       [
         ...getStyles(
           "option",
           styles.option,
           optionPadding[size],
-          context.isActive && styles.active,
+          selected && styles.active,
+          hovered && styles.hovered,
           item.disabled === true && styles.disabled,
           reverse && styles.reverse
         ),
-        ...(context.isActive ? [h.DataAttribute("combobox-selected", "")] : []),
+        ...(selected ? [h.DataAttribute("combobox-selected", "")] : []),
         ...(list.isChosen(item.value) ? [h.DataAttribute("checked", "")] : []),
         ...(list.isChosen(item.value) ? [h.DataAttribute("combobox-active", "")] : []),
         ...(item.disabled === true ? [h.DataAttribute("combobox-disabled", "")] : []),
         ...(reverse ? [h.DataAttribute("reverse", "")] : [])
       ],
       reverse
-        ? [h.span([], [item.label]), ...checkOf(item, context.isActive)]
-        : [...checkOf(item, context.isActive), h.span([], [item.label])]
+        ? [h.span([], [item.label]), ...checkOf(item, selected)]
+        : [...checkOf(item, selected), h.span([], [item.label])]
     )
+  }
   const optionView = (value: string, context: { readonly isActive: boolean }) =>
     value === empty
       ? h.div(getStyles("empty", styles.empty, optionPadding[size]), [Option.getOrThrow(nothingFound)])
@@ -239,7 +253,8 @@ export const listInputs = <M>(
     isItemDisabled: (value: string) => itemOf(value).disabled === true,
     itemsAttributes: childAttributes([
       ...getStyles("dropdown", dropdownStyles.dropdown, styles.dropdown, setVars([popoverVars.zIndex, "300"])),
-      ...(listed.length === 0 ? [h.DataAttribute("hidden", "")] : [])
+      ...(listed.length === 0 || props.hiddenDropdown === true ? [h.DataAttribute("hidden", "")] : []),
+      ...(props.hiddenDropdown === true ? sx(h, styles.hiddenDropdown) : [])
     ]),
     ...(props.maxDropdownHeight === undefined
       ? {}
@@ -344,7 +359,8 @@ export const comboboxWith = (
             ...listInputs(h, props, getStyles, {
               query,
               showAll: !freeText && query === resting,
-              isChosen: (value) => value === chosen
+              isChosen: (value) => value === chosen,
+              pointer: props.model.activationTrigger === "Pointer"
             }),
             maybeSelectedValue: Option.map(selected, (item) => item.value),
             restingInputValue: resting,

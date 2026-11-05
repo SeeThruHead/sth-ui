@@ -55,6 +55,10 @@ export const Choosing: StoryObj = {
     const list = await openList()
     await expect(Math.round(box(list).width)).toBe(340)
     await expect(box(list).top).toBeGreaterThan(box(shell).bottom)
+    await userEvent.hover(within(list).getByRole("option", { name: "React" }))
+    await expect(within(list).getByRole("option", { name: "React" }).firstElementChild).not.toHaveAttribute(
+      "data-combobox-selected"
+    )
     await userEvent.click(within(list).getByRole("option", { name: "React" }))
     await waitFor(() => expect(pills(canvasElement)).toEqual(["React"]))
     await expect(screen.getByRole("listbox")).toBeVisible()

@@ -98,6 +98,7 @@ export const view = (model: Model, h: HtmlBuilder<Message>, ui: Ui): Html =>
         withinPortal: false,
         inputWrapperOrder: ["input", "label"],
         disabled: true,
+        hiddenDropdown: true,
         data: ["One"]
       })
     ]

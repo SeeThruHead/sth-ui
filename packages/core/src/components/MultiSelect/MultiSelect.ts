@@ -243,7 +243,8 @@ export const pillsCombobox = (own: MultiSelectConfig | undefined, config: PillsC
             ...listInputs(h, { ...props, data }, getStyles, {
               query,
               showAll: query === "",
-              isChosen: (value) => picked.includes(value)
+              isChosen: (value) => picked.includes(value),
+              pointer: props.model.combobox.activationTrigger === "Pointer"
             }),
             selectedValues: picked
           }
