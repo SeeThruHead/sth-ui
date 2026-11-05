@@ -1,6 +1,6 @@
 ---
 id: su-oqmy
-status: open
+status: closed
 deps: [su-h3dq, su-m6hw]
 links: []
 created: 2026-11-03T03:50:38Z
@@ -18,3 +18,9 @@ Week view with resource rows for scheduling across resources. Mantine @mantine/s
 
 Same bar as core components: Mantine's props and Styles API, stories with play functions, docs page, light/dark/phone, checks green with 100% coverage.
 
+
+## Notes
+
+**2026-11-05T21:10:35Z**
+
+Built: ResourcesWeekView on the shared timeline (Timeline/Timeline.ts, also used by ResourcesDayView); docs schedule/resources-week-view.mdx.

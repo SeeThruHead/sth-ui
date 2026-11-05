@@ -45,13 +45,21 @@ const idOf = (element: Element, name: string, numeric: string): EventId => {
 const gridsOf = (root: HTMLElement): ReadonlyArray<HTMLElement> =>
   Array.from(root.querySelectorAll("[data-time-grid]")).filter(isHtmlElement)
 
+const contains = (element: Element, event: MouseEvent) => {
+  const box = element.getBoundingClientRect()
+
+  return (
+    event.clientX >= box.left && event.clientX < box.right && event.clientY >= box.top && event.clientY < box.bottom
+  )
+}
+
 const gridAt = (root: HTMLElement, event: MouseEvent): Option.Option<HTMLElement> => {
   const grids = gridsOf(root)
   const before = root.hasAttribute("data-horizontal")
     ? (grid: HTMLElement) => event.clientY < grid.getBoundingClientRect().bottom
     : (grid: HTMLElement) => event.clientX < grid.getBoundingClientRect().right
 
-  return Option.fromNullishOr(grids.find(before) ?? grids.at(-1))
+  return Option.fromNullishOr(grids.find((grid) => contains(grid, event)) ?? grids.find(before) ?? grids.at(-1))
 }
 
 const resourceOf = (grid: Element): Resource =>
@@ -72,14 +80,6 @@ const pointAt = (grid: Element, event: MouseEvent) => ({
   minutes: ratioAt(grid, event) * numberAt(grid, "data-grid-minutes"),
   resourceId: resourceOf(grid)
 })
-
-const contains = (element: Element, event: MouseEvent) => {
-  const box = element.getBoundingClientRect()
-
-  return (
-    event.clientX >= box.left && event.clientX < box.right && event.clientY >= box.top && event.clientY < box.bottom
-  )
-}
 
 const cellAt = (root: HTMLElement, event: MouseEvent) =>
   Option.fromNullishOr(Array.from(root.querySelectorAll("[data-day-cell]")).find((cell) => contains(cell, event))).pipe(
