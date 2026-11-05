@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, userEvent, waitFor, within } from "storybook/test"
 import { present } from "../../stories/dom.ts"
-import { demoApp } from "../../stories/harness.ts"
+import { demo, demoApp } from "../../stories/harness.ts"
 import * as AnchorDemo from "./demos/anchor.ts"
 import * as ErrorDemo from "./demos/error.ts"
 import * as GroupDemo from "./demos/group.ts"
@@ -15,6 +15,10 @@ import * as MaxDemo from "./demos/max-selected.ts"
 import * as OptionsDemo from "./demos/options.ts"
 import * as StatesDemo from "./demos/states.ts"
 import * as UsageDemo from "./demos/usage.ts"
+import * as CardDemo from "./demos/card.ts"
+import * as CardGroupDemo from "./demos/card-group.ts"
+import * as CardStatesDemo from "./demos/card-states.ts"
+import * as IndicatorDemo from "./demos/indicator.ts"
 
 const meta: Meta = { title: "Inputs/Checkbox" }
 
@@ -319,5 +323,86 @@ export const GroupOptions: StoryObj = {
     await waitFor(() => expect(canvas.getByRole("checkbox", { name: "SMS" })).toBeChecked())
     const locked = canvas.getByRole("checkbox", { name: "Email updates" })
     await expect(locked).toHaveAttribute("aria-readonly", "true")
+  }
+}
+
+export const Indicator: StoryObj = {
+  render: demo(IndicatorDemo.view),
+  play: async ({ canvasElement }) => {
+    await waitFor(() => expect(canvasElement.querySelectorAll("[data-variant]")).toHaveLength(9))
+    const indicators = Array.from(canvasElement.querySelectorAll<HTMLElement>("[data-variant]"))
+    const [empty, checked, , disabled, disabledChecked] = indicators
+    await expect(getComputedStyle(present(empty)).backgroundColor).toBe("rgb(255, 255, 255)")
+    await expect(getComputedStyle(present(empty)).width).toBe("20px")
+    await expect(getComputedStyle(present(checked)).backgroundColor).toBe("rgb(34, 139, 230)")
+    await expect(getComputedStyle(present(checked?.firstElementChild)).opacity).toBe("1")
+    await expect(disabled).toHaveAttribute("data-disabled")
+    await expect(getComputedStyle(present(disabled)).backgroundColor).toBe("rgb(233, 236, 239)")
+    await expect(getComputedStyle(present(disabledChecked?.firstElementChild)).color).toBe("rgb(173, 181, 189)")
+    const outline = present(indicators[6])
+    await expect(getComputedStyle(outline).width).toBe("30px")
+    await expect(getComputedStyle(outline).backgroundColor).toBe("rgba(0, 0, 0, 0)")
+    await expect(getComputedStyle(outline).borderTopLeftRadius).toBe("32px")
+    await expect(indicators[2]?.querySelector("rect")).not.toBeNull()
+  }
+}
+
+export const Card: StoryObj = {
+  render: demoApp(CardDemo),
+  play: async ({ canvasElement }) => {
+    const card = await within(canvasElement).findByRole("checkbox", { name: /mantine\/core/ })
+    await expect(card).toHaveAttribute("aria-checked", "false")
+    await expect(card).toHaveAttribute("data-with-border")
+    await expect(getComputedStyle(card).borderTopColor).toBe("rgb(222, 226, 230)")
+    await expect(getComputedStyle(card).paddingTop).toBe("16px")
+  }
+}
+
+export const CheckingCard: StoryObj = {
+  render: demoApp(CardDemo),
+  play: async ({ canvasElement }) => {
+    const card = await within(canvasElement).findByRole("checkbox", { name: /mantine\/core/ })
+    await userEvent.setup().click(card)
+    await waitFor(() => expect(card).toHaveAttribute("aria-checked", "true"))
+    await expect(card).toHaveAttribute("data-checked")
+    await expect(card.querySelector("[data-checked][data-variant]")).not.toBeNull()
+    await waitFor(() => expect(getComputedStyle(card).borderTopColor).toBe("rgb(34, 139, 230)"))
+  }
+}
+
+export const CardGroup: StoryObj = {
+  render: demoApp(CardGroupDemo),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(await canvas.findAllByRole("checkbox")).toHaveLength(3)
+    await expect(canvas.getByText("CurrentValue: –")).toBeVisible()
+  }
+}
+
+export const PickingCards: StoryObj = {
+  render: demoApp(CardGroupDemo),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const user = userEvent.setup()
+    await user.click(await canvas.findByRole("checkbox", { name: /mantine\/hooks/ }))
+    await user.click(canvas.getByRole("checkbox", { name: /mantine\/core/ }))
+    await waitFor(() => expect(canvas.getByText("CurrentValue: mantine/hooks, mantine/core")).toBeVisible())
+    await user.click(canvas.getByRole("checkbox", { name: /mantine\/hooks/ }))
+    await waitFor(() => expect(canvas.getByText("CurrentValue: mantine/core")).toBeVisible())
+  }
+}
+
+export const CardStates: StoryObj = {
+  render: demoApp(CardStatesDemo),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const some = await canvas.findByRole("checkbox", { name: /Some packages/ })
+    await expect(some).toHaveAttribute("aria-checked", "mixed")
+    await expect(some).toHaveAttribute("data-indeterminate")
+    await expect(some).not.toHaveAttribute("data-with-border")
+    await expect(getComputedStyle(some).borderTopLeftRadius).toBe("32px")
+    const locked = canvas.getByRole("checkbox", { name: /Locked/ })
+    await expect(locked).toBeDisabled()
+    await expect(getComputedStyle(locked).cursor).toBe("not-allowed")
   }
 }

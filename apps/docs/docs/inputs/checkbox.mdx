@@ -87,6 +87,30 @@ Once `maxSelectedValues` are checked, the unchecked ones are disabled until one 
 
 <Example story="inputs-checkbox--max-selected" caption="At most two" />
 
+## Checkbox.Indicator
+
+`ui.CheckboxIndicator` looks like a checkbox but is only a picture of one: no input, no label, no handlers. It takes
+`checked`, `indeterminate`, `disabled`, `size`, `radius`, `color`, `iconColor`, `variant` and `autoContrast`. Use it
+inside custom controls.
+
+<Example height={100} story="inputs-checkbox--indicator" caption="States, variants and sizes" />
+
+## Checkbox.Card
+
+`ui.CheckboxCard` is a button with `role="checkbox"` that toggles `checked` through `onChange`; `withBorder` (on) and
+`radius` style it. Its `children` can be a function of the card's state (`checked` and `indeterminate`), which is how
+an indicator inside follows the card:
+
+<Example height={140} story="inputs-checkbox--card" caption="A card with an indicator" />
+
+## Checkbox.Card group
+
+Cards hold their own `value`; keep the chosen values in your model:
+
+<Example height={330} story="inputs-checkbox--card-group" caption="Pick packages" />
+
+<Example height={180} story="inputs-checkbox--card-states" caption="Indeterminate without a border, and disabled" />
+
 ## Accessibility
 
 The label names the checkbox (`aria-labelledby`), the description and error describe it (`aria-describedby`), and an

@@ -132,6 +132,8 @@ import type { ColorSwatchConfig } from "./components/ColorSwatch/ColorSwatch.ts"
 import { EmptyState } from "./components/EmptyState/EmptyState.ts"
 import type { EmptyStateConfig } from "./components/EmptyState/EmptyState.ts"
 import { Combobox } from "./components/Combobox/Combobox.ts"
+import { CheckboxCard, CheckboxIndicator } from "./components/Checkbox/CheckboxIndicator.ts"
+import type { CheckboxCardConfig, CheckboxIndicatorConfig } from "./components/Checkbox/CheckboxIndicator.ts"
 import { NavigationProgress } from "./components/NavigationProgress/NavigationProgress.ts"
 import type { NavigationProgressConfig } from "./components/NavigationProgress/NavigationProgress.ts"
 import { Cascader } from "./components/Cascader/Cascader.ts"
@@ -350,6 +352,8 @@ export type Components = {
   readonly ColorPicker?: ColorPickerConfig
   readonly ColorSwatch?: ColorSwatchConfig
   readonly Combobox?: ComboboxConfig
+  readonly CheckboxIndicator?: CheckboxIndicatorConfig
+  readonly CheckboxCard?: CheckboxCardConfig
   readonly NavigationProgress?: NavigationProgressConfig
   readonly Cascader?: CascaderConfig
   readonly Menubar?: MenubarConfig
@@ -501,6 +505,8 @@ export const createUi = (config: UiConfig = {}) => {
     ColorPicker: ColorPicker(components),
     ColorSwatch: ColorSwatch(components),
     Combobox: Combobox(components),
+    CheckboxIndicator: CheckboxIndicator(components),
+    CheckboxCard: CheckboxCard(components),
     NavigationProgress: NavigationProgress(components),
     Cascader: Cascader(components),
     Menubar: Menubar(components),
