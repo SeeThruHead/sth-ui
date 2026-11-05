@@ -111,6 +111,8 @@ import { Menu } from "./components/Menu/Menu.ts"
 import { Chip } from "./components/Chip/Chip.ts"
 import { Code } from "./components/Code/Code.ts"
 import type { CodeConfig } from "./components/Code/Code.ts"
+import { Collapse } from "./components/Collapse/Collapse.ts"
+import type { CollapseConfig } from "./components/Collapse/Collapse.ts"
 import { ColorSwatch } from "./components/ColorSwatch/ColorSwatch.ts"
 import type { ColorSwatchConfig } from "./components/ColorSwatch/ColorSwatch.ts"
 import { Combobox } from "./components/Combobox/Combobox.ts"
@@ -273,6 +275,7 @@ export type Components = {
   readonly PinInput?: PinInputConfig
   readonly Chip?: ChipConfig
   readonly Code?: CodeConfig
+  readonly Collapse?: CollapseConfig
   readonly ColorSwatch?: ColorSwatchConfig
   readonly Combobox?: ComboboxConfig
   readonly RadioGroup?: RadioGroupConfig
@@ -389,6 +392,7 @@ export const createUi = (config: UiConfig = {}) => {
     PinInput: PinInput(components),
     Chip: Chip(components),
     Code: Code(components),
+    Collapse: Collapse(components),
     ColorSwatch: ColorSwatch(components),
     Combobox: Combobox(components),
     ChipGroup: ChipGroup(components),
