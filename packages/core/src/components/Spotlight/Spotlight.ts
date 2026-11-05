@@ -300,7 +300,8 @@ export const Spotlight = (config: {
 
     if (props.disabled === true) return h.empty
 
-    return h.div(
+    return h.keyed("div")(
+      `${model.id}-shortcuts-${shortcuts.join("|")}`,
       [
         ...sx(h, styles.shortcut),
         ...(shortcuts.length === 0
