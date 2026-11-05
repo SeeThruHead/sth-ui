@@ -18,3 +18,9 @@ Recurring events guide for @mantine/schedule. Mantine @mantine/schedule; source 
 
 Same bar as core components: Mantine's props and Styles API, stories with play functions, docs page, light/dark/phone, checks green with 100% coverage.
 
+
+## Notes
+
+**2026-11-05T19:33:15Z**
+
+recurrence.ts ports expandRecurringEvents on the rrule library (as Mantine does): RRULE prefixes and iCalendar text, dtstart, exdate, overrides by recurringEventId and recurrenceId, loose overrides, expansion limit; tests follow Mantine's. The guide page comes with the views.

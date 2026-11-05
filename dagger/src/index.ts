@@ -8,7 +8,8 @@ const browserTasks = [
   "hooks:test-components",
   "dates:test-components",
   "code-highlight:test-components",
-  "form:test-components"
+  "form:test-components",
+  "schedule:test-components"
 ]
 
 const logicTasks = [
@@ -18,6 +19,7 @@ const logicTasks = [
   "dates:test-logic",
   "code-highlight:test-logic",
   "form:test-logic",
+  "schedule:test-logic",
   "icons:test",
   "lint:test",
   "testing:test",

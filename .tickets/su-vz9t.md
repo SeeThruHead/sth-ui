@@ -18,3 +18,9 @@ Event data shapes and callback payloads for @mantine/schedule. Mantine @mantine/
 
 Same bar as core components: Mantine's props and Styles API, stories with play functions, docs page, light/dark/phone, checks green with 100% coverage.
 
+
+## Notes
+
+**2026-11-05T19:33:14Z**
+
+Started in packages/schedule: events.ts holds the event, recurrence, resource and group data as Schemas; datetime.ts the 'YYYY-MM-DD HH:mm:ss' helpers the views will share. Docs and the views' callback payloads come with DayView and the others.
