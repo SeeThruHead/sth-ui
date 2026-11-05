@@ -1,7 +1,7 @@
 import { Option, Schema } from "effect"
 import * as Command from "foldkit/command"
 import { defineMessageUnion } from "foldkit/message"
-import { CopyText, ExpireCopy } from "./commands.ts"
+import { CopyText, ExpireCopy } from "../clipboard.ts"
 import { expandablePaths } from "./jsonValue.ts"
 
 export const Model = Schema.Struct({

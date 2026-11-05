@@ -32,7 +32,9 @@ export default defineConfig({
         "**/*.test.ts",
         "**/*.stylex.ts",
         "src/JsonViewer/jsonValue.ts",
-        "src/JsonViewer/model.ts"
+        "src/JsonViewer/model.ts",
+        "src/highlighter.ts",
+        "src/CodeHighlight/model.ts"
       ],
       reporter: ["text-summary", "text", "json"],
       reportsDirectory: "coverage/components",

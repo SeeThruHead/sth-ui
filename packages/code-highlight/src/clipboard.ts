@@ -13,7 +13,7 @@ class ClipboardUnavailable extends Schema.TaggedError<ClipboardUnavailable, { re
   {}
 ) {}
 
-export const CopyText = Command.define("JsonViewerCopyText", {
+export const CopyText = Command.define("CodeHighlightCopyText", {
   args: { target: Schema.String, text: Schema.String, timeout: Schema.Finite },
   messages: [CopyMessage.CopyDone, CopyMessage.CopyFailed],
   execute: ({ target, text, timeout }) =>
@@ -26,7 +26,7 @@ export const CopyText = Command.define("JsonViewerCopyText", {
     )
 })
 
-export const ExpireCopy = Command.define("JsonViewerExpireCopy", {
+export const ExpireCopy = Command.define("CodeHighlightExpireCopy", {
   args: { target: Schema.String, timeout: Schema.Finite },
   messages: [CopyMessage.CopyExpired],
   execute: ({ target, timeout }) =>

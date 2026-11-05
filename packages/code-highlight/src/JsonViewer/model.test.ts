@@ -43,11 +43,11 @@ describe("json viewer state, as Mantine's JsonViewer", () => {
   it("copies, shows the copied state for a while, and ignores a failure", () => {
     const model = init({ id: "j", value })
     expect(names(update(model, Message.Copied({ target: allTarget, text: "{}", timeout: 2000 })).commands)).toEqual([
-      "JsonViewerCopyText"
+      "CodeHighlightCopyText"
     ])
     const done = update(model, Message.CopyDone({ target: "user", timeout: 1000 }))
     expect(done.model.copied).toEqual(Option.some("user"))
-    expect(names(done.commands)).toEqual(["JsonViewerExpireCopy"])
+    expect(names(done.commands)).toEqual(["CodeHighlightExpireCopy"])
     expect(update(done.model, Message.CopyExpired({ target: "list" })).model.copied).toEqual(Option.some("user"))
     expect(update(done.model, Message.CopyExpired({ target: "user" })).model.copied).toEqual(Option.none())
     expect(update(model, Message.CopyFailed())).toEqual({ model, commands: [], outMessages: [] })
