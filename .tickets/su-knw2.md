@@ -24,3 +24,7 @@ Same bar as core components: Mantine's props and Styles API, stories with play f
 **2026-11-05T19:36:02Z**
 
 Layout ported in packages/schedule/src/dayLayout.ts: slot intervals and labels (clamped as Mantine does), overlap, all-day, multiday and time-range checks, vertical positions, current-time position, column layout with width expansion into free columns, cascade mode with overlap clusters, and the split into all-day, timed and background events. Tests follow Mantine's expected numbers. The view comes next.
+
+**2026-11-05T19:44:22Z**
+
+Part one built: header (previous, next, today, view tabs), slot labels and grid, all-day row, column and cascade layout, background events, current time line, business hours, static mode, labels and formats, Styles API parts; docs page apps/docs/docs/schedule/day-view.mdx. Still to do: drag and drop with placement rules, resizing, drag slot select, eventOverlapRaiseDelay hover raise.

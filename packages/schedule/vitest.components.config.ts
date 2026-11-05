@@ -34,7 +34,10 @@ export default defineConfig({
         "src/datetime.ts",
         "src/recurrence.ts",
         "src/events.ts",
-        "src/dayLayout.ts"
+        "src/dayLayout.ts",
+        "src/labels.ts",
+        "src/format.ts",
+        "src/businessHours.ts"
       ],
       reporter: ["text-summary", "text", "json"],
       reportsDirectory: "coverage/components",

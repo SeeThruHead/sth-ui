@@ -1,0 +1,61 @@
+---
+title: DayView
+description: "One day of a schedule: all-day events, timed events laid out side by side, business hours and the current time."
+status: building
+ticket: su-knw2
+files:
+  - schedule/DayView/DayView.ts
+  - schedule/ScheduleEvent/ScheduleEvent.ts
+  - schedule/ScheduleHeader/ScheduleHeader.ts
+hide_title: true
+---
+
+import { Example } from "@site/src/components/Example"
+
+## Usage
+
+`schedule.DayView(h, { date, events })` shows one day. Events are plain data (`id`, `title`, `start`, `end`, `color`,
+`variant`, `display`, `recurrence`) with `YYYY-MM-DD HH:mm:ss` times. Recurring events are expanded for the day, all-day
+and multi-day events sit in the all-day row, and overlapping events share the width in columns.
+
+The view keeps no state of its own: `date` is yours, and `onDateChange` gets the day the previous, next and today
+controls ask for. `onViewChange`, `onTimeSlotClick`, `onAllDaySlotClick` and `onEventClick` turn clicks into your
+Messages. Arrow up and down move between time slots.
+
+<Example
+  height={560}
+  story="schedule-dayview--usage"
+  caption="A working day with a recurring standup, overlapping events and lunch as a background event"
+/>
+
+## Time range and slots
+
+`startTime` and `endTime` (`00:00:00` to `23:59:59`) bound the day; `intervalMinutes` (15) sizes each slot and
+`slotLabelInterval` (60) how often a label is shown, formatted with `slotLabelFormat` (`HH:mm`). `slotHeight` and
+`allDaySlotHeight` set the row sizes, `withSubHourGridLines` the dotted lines between hours and `withAllDaySlot` the
+all-day row. `maxHeight` makes the grid scroll.
+
+## Business hours, current time and overlap
+
+`highlightBusinessHours` shades the slots outside `businessHours` (`09:00:00` to `17:00:00`), splitting a slot that
+crosses the edge. Give `now` to draw the current time line, with its time in a bubble unless `withCurrentTimeBubble`
+is false. `eventOverlapMode="cascade"` stacks overlapping events instead of placing them in columns.
+
+<Example
+  height={520}
+  story="schedule-dayview--options"
+  caption="Static and cascaded, with two-hour labels and custom event bodies; then business hours from a mid-hour start; then the defaults"
+/>
+
+## Header and labels
+
+`withHeader` shows the header, titled with `headerFormat` (`MMMM D, YYYY`, or a function). `labels` overrides any of
+the texts, such as `today`, `allDay` or `timeSlot`. `mode="static"` turns off every click.
+
+## Differences from Mantine
+
+- `now` is a prop rather than read from the clock, so the current time line is deterministic; move it on a timer
+  of your own.
+- Formats use the dayjs tokens Mantine's examples use, implemented here without dayjs.
+- Dragging events, resizing them and selecting slots by dragging are not built yet.
+- A cascaded event is not raised on hover after `eventOverlapRaiseDelay` yet.
