@@ -58,6 +58,26 @@ there is no room.
 
 <Example height={280} story="overlays-tour--position" caption="Bottom, top, left and right" />
 
+## Custom content
+
+A step's `children` can be anything. To lay out the tooltip yourself, give `renderTooltip`: it receives the built
+parts (`closeButton` and `title`, `null` when there are none, `body`, `navigation`) with the `step` and its `index`,
+and returns the tooltip's content in your order, with anything of your own around them:
+
+<Example height={260} story="overlays-tour--custom-content" caption="An icon above each title" />
+
+## Transitions
+
+The tooltip pops in over 200ms; `transitionProps` (`transition` by name, `duration`, `timingFunction`) changes it.
+Between steps the same tooltip slides to the next target over `stepTransitionDuration` (300ms) instead of appearing
+again.
+
+## Scrolling and portal
+
+A target outside the viewport is scrolled into view, centred and instantly; `scrollIntoViewOptions` (`behavior`,
+`block`) changes how, and `withScrollIntoView: false` turns it off. The tour renders in a portal at the end of the
+body unless `withinPortal: false`.
+
 ## Custom labels
 
 `labels` replaces the `skip`, `back`, `next` and `close` button labels, the `stepCounter` text and the `beacon`
@@ -82,7 +102,8 @@ unless `closeOnEscape: false`.
 ## Accessibility
 
 The tooltip has `role="dialog"`, labelled by the step title (or the step counter) and described by the step body.
-Focus moves into the tooltip when it opens and is trapped there while the overlay is shown. The step counter is
+Focus moves into the tooltip when it opens and is trapped there while the overlay is shown, and returns to the
+element that had it when the tour closes. The step counter is
 announced with `aria-live="polite"`, and beacons are buttons named by `labels.beacon` and the step title, for example
 `Start tour: Settings`.
 
@@ -91,6 +112,8 @@ announced with `aria-live="polite"`, and beacons are buttons named by `labels.be
 - `target` is an element id rather than a CSS selector or a ref, and steps are plain values in `steps`.
 - State lives in your model: `active` is `Started`/`Ended`, and `onStepChange`, `onStepOpen`, `onStepClose` and
   `onClose` are out messages; per-step `onStepOpen` and `onStepClose` are the same messages with the step index.
-- The compound parts (`Tour.Root`, `Tour.Overlay`, `Tour.Tooltip` and the rest) for custom layouts,
-  `scrollToHandler`, `transitionProps`, `stepTransitionDuration` (the tooltip pops in again on each step instead of
-  sliding), `withinPortal` and returning focus when the tour closes are not ported yet.
+- Custom layouts use `renderTooltip` with the built parts instead of the compound components (`Tour.Root`,
+  `Tour.Overlay`, `Tour.Tooltip` and the rest), so the tour keeps its own state.
+- `scrollToHandler` is `scrollIntoViewOptions`: a function cannot be passed to the scroll handling, so you choose the
+  behaviour and alignment instead.
+- The tooltip animates in but not out: closing the tour removes it at once.

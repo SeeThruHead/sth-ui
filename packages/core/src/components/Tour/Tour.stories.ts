@@ -5,6 +5,8 @@ import { demoApp } from "../../stories/harness.ts"
 import * as BeaconStatesDemo from "./demos/beacon-states.ts"
 import * as BeaconDemo from "./demos/beacon.ts"
 import * as CenteredDemo from "./demos/centered.ts"
+import * as CenteredInlineDemo from "./demos/centered-inline.ts"
+import * as CustomContentDemo from "./demos/custom-content.ts"
 import * as ControlledDemo from "./demos/controlled.ts"
 import * as LabelsDemo from "./demos/labels.ts"
 import * as OverlayDemo from "./demos/overlay.ts"
@@ -125,22 +127,22 @@ export const OpeningBeacons: StoryObj = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await userEvent.click(await canvas.findByRole("button", { name: "Show beacons" }))
-    const beacon = await canvas.findByRole("button", { name: "Start tour: Beacon 2" })
+    const beacon = await screen.findByRole("button", { name: "Start tour: Beacon 2" })
     const target = canvas.getByRole("textbox", { name: "Second target" })
     await waitFor(() => expect(Math.round(box(beacon).right)).toBe(Math.round(box(target).right - 4)))
     await expect(Math.round(box(beacon).bottom)).toBe(Math.round(box(target).top + 4))
     await expect(box(beacon).width).toBe(12)
     await expect(css(beacon).backgroundColor).toBe("rgb(18, 184, 134)")
-    await expect(canvas.getAllByRole("button", { name: /^Start tour:/ })).toHaveLength(3)
+    await expect(screen.getAllByRole("button", { name: /^Start tour:/ })).toHaveLength(3)
     await userEvent.click(beacon)
     const tooltip = await dialog()
     await expect(tooltip).toHaveAccessibleName("Beacon 2")
-    await expect(canvas.queryByRole("button", { name: /^Start tour:/ })).toBeNull()
+    await expect(screen.queryByRole("button", { name: /^Start tour:/ })).toBeNull()
     await expect(document.querySelector("[data-tour-spotlight]")).not.toBeNull()
     await userEvent.click(within(tooltip).getAllByRole("button", { name: "Close" })[0] ?? tooltip)
-    await waitFor(() => expect(canvas.getAllByRole("button", { name: /^Start tour:/ })).toHaveLength(3))
+    await waitFor(() => expect(screen.getAllByRole("button", { name: /^Start tour:/ })).toHaveLength(3))
     await userEvent.click(canvas.getByRole("button", { name: "Hide beacons" }))
-    await waitFor(() => expect(canvas.queryByRole("button", { name: /^Start tour:/ })).toBeNull())
+    await waitFor(() => expect(screen.queryByRole("button", { name: /^Start tour:/ })).toBeNull())
   }
 }
 
@@ -204,7 +206,7 @@ export const CenteringWithoutTarget: StoryObj = {
     await waitFor(() =>
       expect(Math.round(box(tooltip).left + box(tooltip).width / 2)).toBe(Math.round(window.innerWidth / 2))
     )
-    await waitFor(() => expect(tooltip).toHaveFocus())
+    await waitFor(() => expect(tooltip.contains(document.activeElement)).toBe(true))
   }
 }
 
@@ -288,7 +290,7 @@ export const BeaconEdgeCases: StoryObj = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await userEvent.click(await canvas.findByRole("button", { name: "Toggle beacons" }))
-    const beacons = await canvas.findAllByRole("button", { name: "Start tour" })
+    const beacons = await screen.findAllByRole("button", { name: "Start tour" })
     await expect(beacons).toHaveLength(1)
     await userEvent.click(present(beacons[0]))
     const tooltip = await dialog()
@@ -306,5 +308,73 @@ export const ScrollingIntoView: StoryObj = {
     await dialog()
     await waitFor(() => expect(present(hidden.parentElement).scrollTop).toBeGreaterThan(0))
     await expect(css(screen.getByRole("dialog")).paddingTop).toBe("0px")
+  }
+}
+
+export const SlidingBetweenSteps: StoryObj = {
+  render: demoApp(UsageDemo),
+  play: async ({ canvasElement }) => {
+    await userEvent.click(await within(canvasElement).findByRole("button", { name: "Start tour" }))
+    const tooltip = await dialog()
+    await waitFor(() => expect(tooltip).toHaveAttribute("data-placed"))
+    await userEvent.click(within(tooltip).getByRole("button", { name: "Next" }))
+    await waitFor(() => expect(tooltip.style.transition).toContain("top 300ms cubic-bezier(0.16, 1, 0.3, 1)"))
+    await expect(await dialog()).toBe(tooltip)
+    await waitFor(() => expect(tooltip.style.transition).toBe(""), { timeout: 1500 })
+  }
+}
+
+export const CenteredInline: StoryObj = {
+  render: demoApp(CenteredInlineDemo),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const start = await canvas.findByRole("button", { name: "Start tour" })
+    await userEvent.click(start)
+    const tooltip = await canvas.findByRole("dialog")
+    await expect(tooltip).toHaveAttribute("data-centered")
+    await expect(document.querySelector("[data-tour-spotlight]")).toBeNull()
+    await waitFor(() => expect(tooltip).toHaveFocus())
+    await userEvent.click(within(tooltip).getByRole("button", { name: "Next" }))
+    await waitFor(() => expect(tooltip).not.toHaveAttribute("data-centered"))
+    await waitFor(() =>
+      expect(Math.round(tooltip.getBoundingClientRect().top)).toBe(
+        Math.round(start.getBoundingClientRect().bottom + 12)
+      )
+    )
+    await userEvent.click(present(within(tooltip).getAllByRole("button", { name: "Close" }).at(-1)))
+    await waitFor(() => expect(canvas.queryByRole("dialog")).toBeNull())
+    await expect(start).toHaveFocus()
+  }
+}
+
+export const CustomContent: StoryObj = {
+  render: demoApp(CustomContentDemo),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByRole("button", { name: "Start tour" })).toBeVisible()
+    await expect(canvas.getByRole("button", { name: "Settings" })).toBeVisible()
+  }
+}
+
+export const SteppingCustomContent: StoryObj = {
+  render: demoApp(CustomContentDemo),
+  play: async ({ canvasElement }) => {
+    await userEvent.click(await within(canvasElement).findByRole("button", { name: "Start tour" }))
+    const tooltip = await dialog()
+    await expect(tooltip).toHaveAccessibleName("Start here")
+    const icon = present(tooltip.querySelector("[data-step-icon]"))
+    await expect(icon).toHaveAttribute("data-step-icon", "1")
+    const title = within(tooltip).getByRole("heading", { name: "Start here" })
+    await expect(icon.getBoundingClientRect().top).toBeLessThan(
+      within(tooltip)
+        .getByText(/icon above/)
+        .getBoundingClientRect().top
+    )
+    await expect(Math.round(title.getBoundingClientRect().left)).toBeGreaterThan(
+      Math.round(icon.getBoundingClientRect().right)
+    )
+    await userEvent.click(within(tooltip).getByRole("button", { name: "Next" }))
+    await waitFor(() => expect(tooltip).toHaveAccessibleName("Settings"))
+    await expect(present(tooltip.querySelector("[data-step-icon]"))).toHaveAttribute("data-step-icon", "2")
   }
 }

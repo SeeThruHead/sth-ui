@@ -17,6 +17,10 @@ import { CloseButton } from "../CloseButton/CloseButton.ts"
 import type { CloseButtonConfig } from "../CloseButton/CloseButton.ts"
 import { FocusTrap, FocusTrapInitialFocus } from "../FocusTrap/FocusTrap.ts"
 import { Group } from "../Group/Group.ts"
+import { Portal } from "../Portal/Portal.ts"
+import type { PortalConfig } from "../Portal/Portal.ts"
+import { transitions } from "../Transition/presets.ts"
+import type { TransitionName, TransitionStyles } from "../Transition/presets.ts"
 import type { GroupConfig } from "../Group/Group.ts"
 import type { LoaderConfig } from "../Loader/Loader.ts"
 import { displayStep, isInView, Message, overlayHitPath, showsTooltip, spotlightRect } from "./model.ts"
@@ -93,6 +97,14 @@ export type TourOptions = {
   readonly overlayColor?: string
   readonly color?: string
   readonly tooltipShadow?: string
+  readonly stepTransitionDuration?: number
+  readonly transitionProps?: {
+    readonly transition?: TransitionName
+    readonly duration?: number
+    readonly timingFunction?: string
+  }
+  readonly scrollIntoViewOptions?: TourScrollOptions
+  readonly withinPortal?: boolean
 }
 
 export type TourProps<M> = TourOptions &
@@ -101,6 +113,7 @@ export type TourProps<M> = TourOptions &
     readonly toParentMessage: (message: Message) => M
     readonly steps: ReadonlyArray<TourStep>
     readonly labels?: Partial<TourLabels>
+    readonly renderTooltip?: (parts: TourTooltipParts) => ReadonlyArray<Child>
   }
 
 export type TourConfig = ComponentConfig<TourOptions, TourPart>
@@ -188,23 +201,49 @@ const scrollClips = (element: Element): ReadonlyArray<Rect> =>
     .filter((ancestor) => /(auto|scroll|hidden)/.test(getComputedStyle(ancestor).overflow))
     .map(rectOf)
 
-const scrollIntoView = (element: Element) => {
+const ScrollBehavior = Schema.Literals(["auto", "instant", "smooth"])
+
+type ScrollBehavior = typeof ScrollBehavior.Type
+
+const ScrollBlock = Schema.Literals(["start", "center", "end", "nearest"])
+
+type ScrollBlock = typeof ScrollBlock.Type
+
+export type TourScrollOptions = {
+  readonly behavior?: ScrollBehavior
+  readonly block?: ScrollBlock
+}
+
+const scrollIntoView = (element: Element, options: ScrollIntoViewOptions) => {
   const viewport = { top: 0, left: 0, width: window.innerWidth, height: window.innerHeight }
-  if (!isInView(rectOf(element), viewport, scrollClips(element))) {
-    element.scrollIntoView({ behavior: "instant", block: "center" })
-  }
+  if (!isInView(rectOf(element), viewport, scrollClips(element))) element.scrollIntoView(options)
 }
 
 const TrackSpotlight = Mount.define("TourSpotlight", {
-  args: { targetId: Schema.String, padding: Schema.Finite, radius: Schema.Finite, scroll: Schema.Boolean },
+  args: {
+    targetId: Schema.String,
+    padding: Schema.Finite,
+    radius: Schema.Finite,
+    scroll: Schema.Boolean,
+    behavior: ScrollBehavior,
+    block: ScrollBlock
+  },
   messages: [Message.CompletedMount],
-  execute: Effect.fn("TourSpotlight")(function* ({ element, targetId, padding, radius: corner, scroll }) {
+  execute: Effect.fn("TourSpotlight")(function* ({
+    element,
+    targetId,
+    padding,
+    radius: corner,
+    scroll,
+    behavior,
+    block
+  }) {
     yield* Effect.acquireRelease(
       Effect.sync(() => {
         const target = Option.fromNullishOr(document.getElementById(targetId))
         Option.map(
           Option.filter(target, () => scroll),
-          scrollIntoView
+          (found) => scrollIntoView(found, { behavior, block })
         )
         const place = () => {
           const rect = Option.getOrNull(Option.map(target, rectOf))
@@ -266,25 +305,91 @@ const AnchorToTarget = Mount.define("TourAnchor", {
   })
 })
 
-const FocusOnMount = Mount.define("TourFocus", {
-  messages: [Message.CompletedMount],
-  execute: ({ element }) =>
-    Effect.sync(() => {
-      requestAnimationFrame(() => focusElement(element))
+const stepEasing = "cubic-bezier(0.16, 1, 0.3, 1)"
 
-      return Message.CompletedMount()
-    })
+const stepTransition = (moving: boolean, duration: number): string =>
+  moving ? `top ${duration}ms ${stepEasing}, left ${duration}ms ${stepEasing}` : ""
+
+const moveBetweenSteps = (tooltip: HTMLElement, duration: number): (() => void) => {
+  tooltip.style.setProperty("transition", stepTransition(tooltip.hasAttribute("data-placed"), duration))
+  tooltip.setAttribute("data-placed", "")
+  const timer = window.setTimeout(() => tooltip.style.removeProperty("transition"), duration)
+
+  return () => window.clearTimeout(timer)
+}
+
+const centerTooltip = (tooltip: HTMLElement, focus: boolean): (() => void) => {
+  tooltip.style.removeProperty("left")
+  tooltip.style.removeProperty("top")
+  tooltip.style.removeProperty("position")
+  const frame = requestAnimationFrame(() => (focus ? tooltip.focus({ preventScroll: true }) : undefined))
+
+  return () => cancelAnimationFrame(frame)
+}
+
+const PlaceStep = Mount.define("TourPlaceStep", {
+  args: {
+    targetId: Schema.String,
+    placement: TourPosition,
+    focus: Schema.Boolean,
+    centered: Schema.Boolean,
+    duration: Schema.Finite
+  },
+  messages: [Message.CompletedMount],
+  execute: Effect.fn("TourPlaceStep")(function* ({ element, targetId, placement, focus, centered, duration }) {
+    yield* Effect.acquireRelease(
+      Effect.sync(() => {
+        const releases = Option.toArray(Option.fromNullishOr(element.parentElement)).map((tooltip) => {
+          const settle = moveBetweenSteps(tooltip, duration)
+          const release = centered
+            ? centerTooltip(tooltip, focus)
+            : anchorSetup(tooltip, {
+                buttonId: targetId,
+                anchor: { placement, gap: 12, offset: 0, padding: 8, portal: false },
+                interceptTab: false,
+                focusAfterPosition: focus
+              })
+
+          return () => {
+            settle()
+            release()
+          }
+        })
+
+        return () => releases.forEach((release) => release())
+      }),
+      (cleanup) => Effect.sync(cleanup)
+    )
+
+    return Message.CompletedMount()
+  })
+})
+
+const Keyframe = Schema.Record(Schema.String, Schema.String)
+
+const TooltipLifecycle = Mount.define("TourTooltipLifecycle", {
+  args: { from: Keyframe, to: Keyframe, duration: Schema.Finite, easing: Schema.String },
+  messages: [Message.CompletedMount],
+  execute: Effect.fn("TourTooltipLifecycle")(function* ({ element, from, to, duration, easing }) {
+    yield* Effect.acquireRelease(
+      Effect.sync(() => {
+        const previous = Option.fromNullishOr(document.activeElement)
+        element.animate([from, to], { duration, easing })
+
+        return () =>
+          Option.filter(previous, isHtmlElement).pipe(
+            Option.filter((found) => found.isConnected),
+            Option.map((found) => found.focus({ preventScroll: true }))
+          )
+      }),
+      (restore) => Effect.sync(restore)
+    )
+
+    return Message.CompletedMount()
+  })
 })
 
 const isHtmlElement = (element: Element): element is HTMLElement => element instanceof HTMLElement
-
-const focusElement = (element: Element) =>
-  Option.map(Option.liftPredicate(element, isHtmlElement), (found) => found.focus({ preventScroll: true }))
-
-const pop = stylex.keyframes({
-  from: { opacity: 0, transform: "scale(0.9) translateY(10px)" },
-  to: { opacity: 1, transform: "none" }
-})
 
 const pulse = stylex.keyframes({
   "0%": { transform: "scale(0.8)", opacity: 0.3 },
@@ -321,9 +426,6 @@ const styles = stylex.create({
     borderWidth: "1px",
     borderStyle: "solid",
     borderColor: `light-dark(${palette.gray3}, ${palette.dark4})`,
-    animationName: pop,
-    animationDuration: "200ms",
-    animationTimingFunction: "ease",
     outline: "none"
   },
   centered: {
@@ -408,7 +510,9 @@ const overlayView = <M>(view: View<M>, step: TourStep, index: number): Html => {
             targetId: step.target ?? "",
             padding,
             radius: corner,
-            scroll: props.withScrollIntoView !== false && step.target !== undefined
+            scroll: props.withScrollIntoView !== false && step.target !== undefined,
+            behavior: props.scrollIntoViewOptions?.behavior ?? "instant",
+            block: props.scrollIntoViewOptions?.block ?? "center"
           }),
           lift
         )
@@ -506,20 +610,58 @@ const navigationView = <M>(view: View<M>, index: number): Html => {
   ])
 }
 
+export type TourTooltipParts = {
+  readonly step: TourStep
+  readonly index: number
+  readonly closeButton: Html | null
+  readonly title: Html | null
+  readonly body: Html | null
+  readonly navigation: Html
+}
+
+const defaultTooltip = (parts: TourTooltipParts): ReadonlyArray<Html> =>
+  [parts.closeButton, parts.title, parts.body, parts.navigation].filter((part) => part !== null)
+
 const tooltipView = <M>(view: View<M>, step: TourStep, index: number, trapped: boolean): Html => {
   const { h, props, getStyles, labels, lift, closeButton } = view
   const centered = step.target === undefined
   const model = props.model
-  const anchor = AnchorToTarget({
+  const preset: TransitionStyles = transitions[props.transitionProps?.transition ?? "pop"]
+  const lifecycle = TooltipLifecycle({
+    from: { ...preset.common, ...preset.out },
+    to: { ...preset.common, ...preset.in },
+    duration: props.transitionProps?.duration ?? 200,
+    easing: props.transitionProps?.timingFunction ?? "ease"
+  })
+  const parts: TourTooltipParts = {
+    step,
+    index,
+    closeButton:
+      props.withCloseButton === false
+        ? null
+        : closeButton(h, {
+            label: labels.close,
+            onClick: lift(Message.Closed()),
+            styles: { root: [styles.closeButton, ...view.parts.closeButton] }
+          }),
+    title:
+      step.title === undefined ? null : h.h3([...getStyles("title", styles.title), h.Id(titleId(model))], [step.title]),
+    body:
+      step.children === undefined
+        ? null
+        : h.div([...getStyles("body", styles.body), h.Id(bodyId(model))], step.children),
+    navigation: navigationView(view, index)
+  }
+  const place = PlaceStep({
     targetId: step.target ?? "",
     placement: step.position ?? "bottom",
-    gap: 12,
-    offset: 0,
-    focus: !trapped
+    focus: !trapped,
+    centered,
+    duration: props.stepTransitionDuration ?? 300
   })
 
   return h.keyed("div")(
-    `${model.id}-tooltip-${index}`,
+    `${model.id}-tooltip`,
     [
       ...getStyles("tooltip", styles.tooltip, centered && styles.centered),
       h.Role("dialog"),
@@ -529,35 +671,19 @@ const tooltipView = <M>(view: View<M>, step: TourStep, index: number, trapped: b
         : [h.AriaLabelledBy(titleId(model))]),
       ...(step.children === undefined ? [] : [h.AriaDescribedBy(bodyId(model))]),
       ...(centered ? [h.DataAttribute("centered", "")] : []),
-      h.OnMount(Mount.mapMessage(centered ? FocusOnMount() : anchor, lift))
+      h.OnMount(Mount.mapMessage(lifecycle, lift))
     ],
     [
-      h.div(
+      h.keyed("span")(`${model.id}-place-${index}`, [h.Hidden(true), h.OnMount(Mount.mapMessage(place, lift))], []),
+      h.keyed("div")(
+        `${model.id}-step-${index}`,
         [...sx(h, styles.frame), h.OnMount(Mount.mapMessage(WatchKeys({ targetId: step.target ?? "" }), lift))],
         [
           FocusTrap(h, {
             active: trapped,
             returnFocus: false,
             styles: { root: styles.frame },
-            children: [
-              FocusTrapInitialFocus(h),
-              ...(props.withCloseButton === false
-                ? []
-                : [
-                    closeButton(h, {
-                      label: labels.close,
-                      onClick: lift(Message.Closed()),
-                      styles: { root: [styles.closeButton, ...view.parts.closeButton] }
-                    })
-                  ]),
-              ...(step.title === undefined
-                ? []
-                : [h.h3([...getStyles("title", styles.title), h.Id(titleId(model))], [step.title])]),
-              ...(step.children === undefined
-                ? []
-                : [h.div([...getStyles("body", styles.body), h.Id(bodyId(model))], step.children)]),
-              navigationView(view, index)
-            ]
+            children: [FocusTrapInitialFocus(h), ...(props.renderTooltip ?? defaultTooltip)(parts)]
           })
         ]
       )
@@ -602,7 +728,9 @@ export const Tour = (config: {
   readonly Loader?: LoaderConfig
   readonly CloseButton?: CloseButtonConfig
   readonly Group?: GroupConfig
+  readonly Portal?: PortalConfig
 }) => {
+  const portal = Portal(config)
   const button = Button(config)
   const closeButton = CloseButton(config)
   const group = Group(config)
@@ -627,7 +755,7 @@ export const Tour = (config: {
     const overlay = Option.exists(step, (found) => found.withOverlay ?? props.withOverlay ?? true)
     const trapped = mode === "guided" && overlay && props.withOverlayInteraction !== true
 
-    return h.div(
+    const root = h.div(
       [
         ...getStyles(
           "root",
@@ -654,5 +782,7 @@ export const Tour = (config: {
           ]
         : []
     )
+
+    return props.withinPortal === false ? root : portal(h, { children: [root] })
   }
 }
