@@ -5,7 +5,7 @@ import * as Command from "foldkit/command"
 import type { Html, HtmlBuilder } from "foldkit/html"
 import { defineMessageUnion } from "foldkit/message"
 import { expect, userEvent, waitFor, within } from "storybook/test"
-import { demo, app, story } from "../../stories/harness.ts"
+import { app, demoApp, story } from "../../stories/harness.ts"
 import type { Ui } from "../../Ui.ts"
 import * as Transition from "../Transition/Transition.ts"
 import { present } from "../../stories/dom.ts"
@@ -32,24 +32,52 @@ const form = <M>(h: HtmlBuilder<M>, ui: Ui, overlay: Html) =>
   })
 
 export const Usage: StoryObj = {
-  render: demo(UsageDemo.view),
+  render: demoApp(UsageDemo, { centered: true }),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
+    await expect(await canvas.findByRole("textbox", { name: "First name" })).toBeVisible()
+    await expect(canvas.getByLabelText(/^Confirm Password/)).toBeVisible()
+    await expect(
+      canvas.getByRole("checkbox", { name: "I agree to sell my soul and privacy to this corporation" })
+    ).toBeVisible()
+    await expect(canvas.getByRole("checkbox", { name: /^I agree/ })).toBeChecked()
+    await expect(canvas.getAllByRole("button", { name: "Toggle password visibility" })).toHaveLength(2)
+    await expect(canvas.queryByRole("status", { name: "Loading" })).toBeNull()
+  }
+}
+
+export const TogglingOverlay: StoryObj = {
+  render: demoApp(UsageDemo, { centered: true }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(present((await canvas.findAllByRole("button", { name: "Toggle password visibility" }))[0]))
+    await waitFor(() => expect(canvas.getByLabelText(/^Password/)).toHaveAttribute("type", "text"))
+    await userEvent.click(canvas.getByRole("checkbox", { name: /^I agree/ }))
+    await waitFor(() => expect(canvas.getByRole("checkbox", { name: /^I agree/ })).not.toBeChecked())
+    await userEvent.click(present(canvas.getAllByRole("button", { name: "Toggle password visibility" })[1]))
+    await waitFor(() => expect(canvas.getByLabelText(/^Confirm Password/)).toHaveAttribute("type", "text"))
+    await userEvent.click(await canvas.findByRole("button", { name: "Toggle overlay" }))
     const loader = await canvas.findByRole("status", { name: "Loading" })
     const root = present(loader.parentElement?.parentElement)
-    const card = present(canvas.getByText("Profile form").parentElement)
-    await expect(root.getBoundingClientRect().height).toBe(card.getBoundingClientRect().height)
-    await expect(getComputedStyle(root).zIndex).toBe("400")
+    const area = present(root.parentElement)
+    await expect(root.getBoundingClientRect().height).toBe(area.getBoundingClientRect().height)
+    await expect(getComputedStyle(root).zIndex).toBe("1000")
     const overlay = present(root.lastElementChild)
     await expect(getComputedStyle(overlay).backgroundColor).toBe("color(srgb 1 1 1 / 0.75)")
+    await expect(getComputedStyle(overlay).backdropFilter).toBe("blur(2px)")
+    await expect(getComputedStyle(overlay).borderTopLeftRadius).toBe("4px")
+    await userEvent.click(canvas.getByRole("button", { name: "Toggle overlay" }))
+    await waitFor(() => expect(canvas.queryByRole("status", { name: "Loading" })).toBeNull())
   }
 }
 
 export const Dark: StoryObj = {
   globals: { scheme: "dark" },
-  render: demo(UsageDemo.view),
+  render: demoApp(UsageDemo, { centered: true }),
   play: async ({ canvasElement }) => {
-    const loader = await within(canvasElement).findByRole("status", { name: "Loading" })
+    const canvas = within(canvasElement)
+    await userEvent.click(await canvas.findByRole("button", { name: "Toggle overlay" }))
+    const loader = await canvas.findByRole("status", { name: "Loading" })
     const overlay = present(loader.parentElement?.parentElement?.lastElementChild)
     await expect(getComputedStyle(overlay).backgroundColor).toContain("0.231373 0.231373 0.231373 / 0.75")
   }
