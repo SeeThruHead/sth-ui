@@ -8,7 +8,7 @@
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
-    "lint": "oxlint --type-aware --deny-warnings -c ../lint/oxlintrc.json src .storybook",
+    "lint": "oxlint --type-aware --deny-warnings -c ../lint/oxlintrc.json src .storybook .storybook-all",
     "format": "oxfmt",
     "format:check": "oxfmt --check",
     "test": "bun run test:logic && bun run test:components",
@@ -16,7 +16,8 @@
     "test:components": "bun --bun vitest run --config vitest.components.config.ts",
     "storybook": "storybook dev --port 6120 --no-open",
     "storybook:build": "storybook build --output-dir dist/storybook",
-    "browsers:install": "playwright install --with-deps chrome"
+    "browsers:install": "playwright install --with-deps chrome",
+    "storybook:build:all": "storybook build --config-dir .storybook-all --output-dir dist/storybook"
   },
   "dependencies": {
     "@foldkit/ui": "0.170.0",

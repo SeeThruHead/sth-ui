@@ -35,5 +35,5 @@
       }
     ]
   },
-  "include": ["src", "test", "tools", ".storybook", "*.ts"]
+  "include": ["src", "test", "tools", ".storybook", ".storybook-all", "*.ts"]
 }

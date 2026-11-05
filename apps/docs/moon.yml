@@ -8,6 +8,8 @@ fileGroups:
     - /packages/core/package.json
     - /packages/core/src/**/*
     - /packages/core/.storybook/**/*
+    - /packages/charts/package.json
+    - /packages/charts/src/**/*
 tasks:
   typecheck:
     command: bun run typecheck

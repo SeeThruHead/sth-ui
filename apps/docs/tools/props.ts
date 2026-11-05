@@ -47,19 +47,32 @@ const isSourceFile = (file: string): boolean => file.endsWith(".ts") && !/\.(sto
 const program = Effect.gen(function* () {
   const fs = yield* FileSystem.FileSystem
   const path = yield* Path.Path
-  const root = path.join(import.meta.dirname, "../../../packages/core/src")
-  const folders = yield* fs.readDirectory(path.join(root, "components"))
-  const allFiles = yield* Effect.forEach(folders, (folder) =>
+  const packages = path.join(import.meta.dirname, "../../../packages")
+  const homes = [
+    { prefix: "components", folder: path.join(packages, "core/src/components") },
+    { prefix: "charts", folder: path.join(packages, "charts/src") }
+  ]
+  const absolute = (file: string) => {
+    const home = homes.find((candidate) => file.startsWith(`${candidate.prefix}/`)) ?? homes[0]
+
+    return path.join(home?.folder ?? "", file.slice(`${home?.prefix ?? ""}/`.length))
+  }
+  const listed = yield* Effect.forEach(homes, (home) =>
+    Effect.map(fs.readDirectory(home.folder), (names) =>
+      names.filter((name) => !name.includes(".")).map((folder) => ({ home, folder }))
+    )
+  )
+  const allFiles = yield* Effect.forEach(listed.flat(), ({ home, folder }) =>
     fs
-      .readDirectory(path.join(root, "components", folder))
-      .pipe(Effect.map((names) => names.filter(isSourceFile).map((name) => `components/${folder}/${name}`)))
+      .readDirectory(path.join(home.folder, folder))
+      .pipe(Effect.map((names) => names.filter(isSourceFile).map((name) => `${home.prefix}/${folder}/${name}`)))
   )
   const sourcePairs = yield* Effect.forEach(allFiles.flat(), (file) =>
-    Effect.map(fs.readFileString(path.join(root, file)), (source) => [file, source] as const)
+    Effect.map(fs.readFileString(absolute(file)), (source) => [file, source] as const)
   )
   const sources = Object.fromEntries(sourcePairs)
   const stylexPairs = yield* Effect.forEach(Object.keys(sources), (file) =>
-    fs.readFileString(path.join(root, file.replace(/\.ts$/, ".stylex.ts"))).pipe(
+    fs.readFileString(absolute(file.replace(/\.ts$/, ".stylex.ts"))).pipe(
       Effect.map((source) => [[file, source] as const]),
       Effect.orElseSucceed(() => [])
     )

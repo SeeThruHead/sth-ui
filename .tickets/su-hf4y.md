@@ -18,3 +18,9 @@ Get started with @mantine/charts package. Mantine @mantine/charts; source ~/tmp/
 
 Same bar as core components: Mantine's props and Styles API, stories with play functions, docs page, light/dark/phone, checks green with 100% coverage.
 
+
+## Notes
+
+**2026-11-05T12:14:43Z**
+
+Package set up: packages/charts (@sth-ui/charts) with its own typecheck, lint, format, logic and component test tasks (100% coverage), Storybook config reusing core's preview, createCharts({ components }) builder, CI steps in dagger. The docs Storybook build uses core's .storybook-all config, which adds charts stories; docs tools (props, examples) read both packages, chart files keyed charts/<Folder>/<file>. Sparkline moved here from core.

@@ -1,0 +1,10 @@
+import type { StorybookConfig } from "@storybook/html-vite"
+import base from "../.storybook/main.ts"
+
+const config: StorybookConfig = {
+  ...base,
+  stories: ["../src/**/*.stories.ts", "../../charts/src/**/*.stories.ts"],
+  staticDirs: ["../.storybook/public"]
+}
+
+export default config

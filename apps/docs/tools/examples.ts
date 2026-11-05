@@ -26,17 +26,19 @@ const program = Effect.gen(function* () {
   const fs = yield* FileSystem.FileSystem
   const path = yield* Path.Path
   const here = import.meta.dirname
-  const core = path.join(here, "../../../packages/core/src")
-  const stories = yield* filesUnder(core, ".stories.ts")
-  const demos = yield* Effect.forEach(stories, (file) =>
+  const homes = ["core", "charts"].map((name) => ({ name, src: path.join(here, "../../../packages", name, "src") }))
+  const stories = yield* Effect.forEach(homes, (home) =>
+    Effect.map(filesUnder(home.src, ".stories.ts"), (files) => files.map((file) => ({ home, file })))
+  )
+  const demos = yield* Effect.forEach(stories.flat(), ({ home, file }) =>
     Effect.map(fs.readFileString(file), (source) =>
-      demosOf(source).map((demo) => ({ id: demo.id, file: path.resolve(path.dirname(file), demo.specifier) }))
+      demosOf(source).map((demo) => ({ id: demo.id, home, file: path.resolve(path.dirname(file), demo.specifier) }))
     )
   )
   const entries = yield* Effect.forEach(demos.flat(), (demo) =>
     Effect.map(fs.readFileString(demo.file), (code) => {
       const packagePath = (specifier: string) =>
-        `@sth-ui/core/${path.relative(core, path.resolve(path.dirname(demo.file), specifier))}`
+        `@sth-ui/${demo.home.name}/${path.relative(demo.home.src, path.resolve(path.dirname(demo.file), specifier))}`
 
       return [demo.id, withPackagePaths(code, packagePath).trimEnd()] as const
     })
