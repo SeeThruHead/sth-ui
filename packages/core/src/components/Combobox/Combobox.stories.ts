@@ -6,6 +6,7 @@ import * as GroupsDemo from "./demos/groups.ts"
 import * as OptionsDemo from "./demos/options.ts"
 import * as ScrollDemo from "./demos/scroll.ts"
 import * as SearchableDemo from "./demos/searchable.ts"
+import * as ViewportDemo from "./demos/viewport.ts"
 import * as UsageDemo from "./demos/usage.ts"
 
 const meta: Meta = { title: "Inputs/Combobox" }
@@ -164,5 +165,17 @@ export const Dark: StoryObj = {
   play: async ({ canvasElement }) => {
     const input = await within(canvasElement).findByRole("combobox", { name: "Your favorite grocery" })
     await expect(css(input).backgroundColor).toBe("rgb(46, 46, 46)")
+  }
+}
+
+export const FitsViewport: StoryObj = {
+  render: demoApp(ViewportDemo, { centered: true }),
+  play: async ({ canvasElement }) => {
+    const input = await within(canvasElement).findByRole("combobox", { name: "A long list" })
+    await userEvent.click(input)
+    await userEvent.keyboard("{ArrowDown}")
+    const list = await screen.findByRole("listbox")
+    await waitFor(() => expect(list.getBoundingClientRect().bottom).toBeLessThanOrEqual(window.innerHeight))
+    await expect(list.scrollHeight).toBeGreaterThan(list.clientHeight)
   }
 }

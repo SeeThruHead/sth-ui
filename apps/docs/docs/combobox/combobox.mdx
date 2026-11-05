@@ -62,5 +62,6 @@ The input is a `role="combobox"` named by its `label` (or `ariaLabel`), controll
   reach is blue (`data-combobox-selected`), and an option under the pointer is only tinted gray, though Enter still
   picks the option under the pointer. Opening with the chevron button starts with no active option.
 - `hiddenDropdown` hides the list while keeping the field's keyboard handling.
-- `Combobox.Search`, header and footer, the ScrollArea list, viewport-fitted height and virtualization are not
-  ported yet.
+- The list fits the space left in the viewport and scrolls natively, rather than in a ScrollArea.
+- `Combobox.Search`, a header and a footer inside the dropdown are not ported: foldkit's combobox has no slot for
+  content around its options. Mantine has no built-in virtualization either.

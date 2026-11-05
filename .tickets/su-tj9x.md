@@ -27,3 +27,7 @@ Done: pointer-activated options are tinted gray and only keyboard-active ones bl
 **2026-11-05T21:44:12Z**
 
 Done: the chosen option is active when the list opens by focus, click or arrow key (the chevron button still opens with none, since foldkit's toggle also focuses the input). Still open: header/footer and Combobox.Search inside the dropdown (no slot in @foldkit/ui combobox), ScrollArea list, viewport-fitted height, virtualization.
+
+**2026-11-05T23:49:23Z**
+
+Viewport-fitted height already works: foldkit's anchor applies floating-ui size(), so the dropdown's max-height follows the available space and it scrolls (FitsViewport story). Virtualization is not a Mantine feature (its docs use an outside library), so nothing to port. ScrollArea list: kept as native scrolling, documented as a difference (Mantine's withScrollArea would need a ScrollArea model inside foldkit's fixed combobox model). Remaining and blocked upstream: Combobox.Search, header and footer inside the dropdown (no slot in @foldkit/ui combobox).
