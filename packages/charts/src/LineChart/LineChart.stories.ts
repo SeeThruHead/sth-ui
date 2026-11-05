@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, userEvent, waitFor, within } from "storybook/test"
 import { present } from "@sth-ui/core/stories/dom.ts"
-import { demo } from "@sth-ui/core/stories/harness.ts"
+import { initialArgs } from "@sth-ui/core/stories/controls.ts"
+import { configure, demo } from "@sth-ui/core/stories/harness.ts"
+import * as ConfiguratorDemo from "./demos/configurator.ts"
 import * as OptionsDemo from "./demos/options.ts"
 import * as UsageDemo from "./demos/usage.ts"
 
@@ -117,4 +119,10 @@ export const Keyboard: StoryObj = {
       `${(1 / (Number(plot.dataset["count"]) - 1)) * 100}%`
     )
   }
+}
+
+export const Configurator: StoryObj = {
+  render: configure(ConfiguratorDemo, { centered: true }),
+  args: initialArgs(ConfiguratorDemo.configurator.controls),
+  play: async (context) => Usage.play?.(context)
 }

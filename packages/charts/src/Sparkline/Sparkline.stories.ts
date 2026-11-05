@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, waitFor } from "storybook/test"
 import { present } from "@sth-ui/core/stories/dom.ts"
-import { demo } from "@sth-ui/core/stories/harness.ts"
+import { initialArgs } from "@sth-ui/core/stories/controls.ts"
+import { configure, demo } from "@sth-ui/core/stories/harness.ts"
+import * as ConfiguratorDemo from "./demos/configurator.ts"
 import * as CurvesDemo from "./demos/curves.ts"
 import * as TrendDemo from "./demos/trend.ts"
 import * as UsageDemo from "./demos/usage.ts"
@@ -57,4 +59,10 @@ export const Curves: StoryObj = {
     await expect(stroke(gaps[3])).toBe("rgb(190, 75, 219)")
     await expect(present(svgs[7]).querySelectorAll("stop")).toHaveLength(1)
   }
+}
+
+export const Configurator: StoryObj = {
+  render: configure(ConfiguratorDemo, { centered: true }),
+  args: initialArgs(ConfiguratorDemo.configurator.controls),
+  play: async (context) => Usage.play?.(context)
 }

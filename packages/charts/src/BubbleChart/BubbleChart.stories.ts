@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, userEvent, waitFor, within } from "storybook/test"
 import { present } from "@sth-ui/core/stories/dom.ts"
-import { demo } from "@sth-ui/core/stories/harness.ts"
+import { initialArgs } from "@sth-ui/core/stories/controls.ts"
+import { configure, demo } from "@sth-ui/core/stories/harness.ts"
+import * as ConfiguratorDemo from "./demos/configurator.ts"
 import * as OptionsDemo from "./demos/options.ts"
 import * as UsageDemo from "./demos/usage.ts"
 
@@ -44,5 +46,13 @@ export const Options: StoryObj = {
     await expect(found).toHaveLength(3)
     await expect(canvasElement.querySelectorAll("[data-chart-tooltip]")).toHaveLength(0)
     await expect(getComputedStyle(within(canvasElement).getByText("Mon")).color).toBe("rgb(28, 126, 214)")
+  }
+}
+
+export const Configurator: StoryObj = {
+  render: configure(ConfiguratorDemo, { centered: true }),
+  args: initialArgs(ConfiguratorDemo.configurator.controls),
+  play: async ({ canvasElement }) => {
+    await expect(await bubbles(canvasElement)).toHaveLength(8)
   }
 }

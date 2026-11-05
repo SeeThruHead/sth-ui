@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, userEvent, waitFor, within } from "storybook/test"
 import { present } from "@sth-ui/core/stories/dom.ts"
-import { demo } from "@sth-ui/core/stories/harness.ts"
+import { initialArgs } from "@sth-ui/core/stories/controls.ts"
+import { configure, demo } from "@sth-ui/core/stories/harness.ts"
+import * as ConfiguratorDemo from "./demos/configurator.ts"
 import * as GapsDemo from "./demos/gaps.ts"
 import * as LinesDemo from "./demos/lines.ts"
 import * as UsageDemo from "./demos/usage.ts"
@@ -56,4 +58,10 @@ export const Gaps: StoryObj = {
     await expect(bars.map((bar) => Math.round(bar.getBoundingClientRect().height))).toContain(0)
     await expect(area.querySelectorAll("path")).toHaveLength(2)
   }
+}
+
+export const Configurator: StoryObj = {
+  render: configure(ConfiguratorDemo, { centered: true }),
+  args: initialArgs(ConfiguratorDemo.configurator.controls),
+  play: async (context) => Usage.play?.(context)
 }

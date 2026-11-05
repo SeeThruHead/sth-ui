@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, userEvent, waitFor, within } from "storybook/test"
 import { present } from "@sth-ui/core/stories/dom.ts"
-import { demo } from "@sth-ui/core/stories/harness.ts"
+import { initialArgs } from "@sth-ui/core/stories/controls.ts"
+import { configure, demo } from "@sth-ui/core/stories/harness.ts"
+import * as ConfiguratorDemo from "./demos/configurator.ts"
 import * as OptionsDemo from "./demos/options.ts"
 import * as UsageDemo from "./demos/usage.ts"
 
@@ -56,5 +58,13 @@ export const Options: StoryObj = {
     await userEvent.hover(present(present(legendChart).querySelector("[data-segment='2']")))
     await waitFor(() => expect(shown(canvasElement)).toHaveLength(1))
     await expect(within(present(shown(canvasElement)[0])).queryByText("USA")).toBeNull()
+  }
+}
+
+export const Configurator: StoryObj = {
+  render: configure(ConfiguratorDemo, { centered: true }),
+  args: initialArgs(ConfiguratorDemo.configurator.controls),
+  play: async ({ canvasElement }) => {
+    await expect((await charts(canvasElement, 1)).length).toBe(1)
   }
 }

@@ -11,6 +11,7 @@ hide_title: true
 ---
 
 import { Example } from "@site/src/components/Example"
+import { Configurator } from "@site/src/components/Configurator"
 
 ## Usage
 
@@ -18,11 +19,7 @@ CompositeChart draws each series by its `type`: `line`, `area` (filled at 0.2 op
 data, axes, grid, legend and tooltip props as [LineChart](/charts/line-chart). With bar series the x axis has bands
 and the lines and areas pass through the middle of each band; `maxBarWidth` caps the bars' width.
 
-<Example
-  height={330}
-  story="charts-compositechart--usage"
-  caption="Tomatoes as bars, apples as a line, oranges as an area"
-/>
+<Configurator story="charts-compositechart--configurator" />
 
 ## Lines and areas only
 
