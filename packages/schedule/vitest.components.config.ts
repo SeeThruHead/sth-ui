@@ -45,7 +45,8 @@ export default defineConfig({
         "src/AgendaView/agenda.ts",
         "src/weekLayout.ts",
         "src/TimeGrid/keys.ts",
-        "src/monthLayout.ts"
+        "src/monthLayout.ts",
+        "src/Schedule/model.ts"
       ],
       reporter: ["text-summary", "text", "json"],
       reportsDirectory: "coverage/components",

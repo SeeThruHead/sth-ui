@@ -18,7 +18,8 @@ const suite = await packageSuite({
     "src/AgendaView/agenda.ts",
     "src/weekLayout.ts",
     "src/TimeGrid/keys.ts",
-    "src/monthLayout.ts"
+    "src/monthLayout.ts",
+    "src/Schedule/model.ts"
   ]
 })
 
