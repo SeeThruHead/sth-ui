@@ -1,10 +1,35 @@
 ---
 title: DataList
 description: "Display label-value pairs as a description list."
-status: planned
+status: built
 ticket: su-csw0
+files:
+  - components/DataList/DataList.ts
 hide_title: true
-generated: true
 ---
 
-Not implemented yet. This page fills in with live examples, props and theming once the component is built.
+import { Example } from "@site/src/components/Example"
+
+## Usage
+
+DataList shows label and value pairs as a description list (`dl`, `dt`, `dd`). Pass the pairs as `items`.
+`size` sets the text size (`sm` by default), `gap` the space between rows, and `labelWidth` the labels' width
+(120px by default).
+
+<Example height={190} story="datadisplay-datalist--usage" caption="A person's details" />
+
+## With divider
+
+`withDivider` draws a line between rows.
+
+<Example height={170} story="datadisplay-datalist--divider" caption="Rows with dividers" />
+
+## Vertical orientation
+
+`orientation="vertical"` puts each value under its label.
+
+<Example height={230} story="datadisplay-datalist--vertical" caption="Labels above values" />
+
+## Differences from Mantine
+
+- The rows are given as `items` data instead of `DataList.Item`, `ItemLabel` and `ItemValue` children.
