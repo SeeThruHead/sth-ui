@@ -49,6 +49,7 @@ export type GridDrawing = {
   readonly svg: (ticks: ReadonlyArray<number>) => ReadonlyArray<Html>
   readonly largeDots?: boolean
   readonly band?: boolean
+  readonly xTicks?: { readonly values: ReadonlyArray<number>; readonly format: (value: number) => string }
   readonly overlay?: (ticks: ReadonlyArray<number>) => ReadonlyArray<Html>
   readonly dots?: (ticks: ReadonlyArray<number>) => ReadonlyArray<{
     readonly series: number
@@ -194,14 +195,22 @@ export const gridView = <M>(
         ]
       })
     : []
+  const numeric = drawing.xTicks
+  const columns =
+    numeric === undefined
+      ? props.data.map((row, index) => ({ fraction: xOf(index), label: String(row[props.dataKey]) }))
+      : numeric.values.map((value) => ({
+          fraction: 1 - yFraction(value, numeric.values),
+          label: numeric.format(value)
+        }))
   const xTicks = withXAxis
-    ? props.data.flatMap((row, index) => {
-        const left = `${xOf(index) * 100}%`
+    ? columns.flatMap((column) => {
+        const left = `${column.fraction * 100}%`
 
         return [
           h.span(
             [...getStyles("axis", styles.xTick), h.Style({ left }), h.DataAttribute("x-tick", "")],
-            [String(row[props.dataKey])]
+            [column.label]
           ),
           ...(shows(tickLine, "x") ? [h.span([...sx(h, styles.xTickLine), h.Style({ left })], [])] : [])
         ]
@@ -227,8 +236,8 @@ export const gridView = <M>(
         })
       : []),
     ...(shows(gridAxis, "y")
-      ? props.data.map((_row, index) => {
-          const x = String(xOf(index) * 100)
+      ? columns.map((column) => {
+          const x = String(column.fraction * 100)
 
           return h.line(
             [

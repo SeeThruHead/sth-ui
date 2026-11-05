@@ -19,7 +19,12 @@ export type ChartTooltipPart =
 
 export type ChartLegendPart = "legend" | "legendItem" | "legendItemColor" | "legendItemName"
 
-export type ChartItem = { readonly name: string; readonly value: number; readonly color: string }
+export type ChartItem = {
+  readonly name: string
+  readonly value: number
+  readonly color: string
+  readonly text?: string
+}
 
 const styles = stylex.create({
   tooltip: {
@@ -88,6 +93,7 @@ export const chartTooltip = <M>(
   input: {
     readonly items: ReadonlyArray<ChartItem>
     readonly label?: string
+    readonly showColor?: boolean
     readonly key: string
     readonly format: (value: number) => string
   }
@@ -101,10 +107,12 @@ export const chartTooltip = <M>(
         input.items.map((item) =>
           h.div(getStyles("tooltipItem", styles.tooltipItem), [
             h.div(getStyles("tooltipItemBody", styles.tooltipItemBody), [
-              swatch(h, item.color, getStyles("tooltipItemColor", styles.tooltipItemColor)),
+              ...(input.showColor === false
+                ? []
+                : [swatch(h, item.color, getStyles("tooltipItemColor", styles.tooltipItemColor))]),
               h.div(getStyles("tooltipItemName", styles.tooltipItemName), [item.name])
             ]),
-            h.div(getStyles("tooltipItemData", styles.tooltipItemData), [input.format(item.value)])
+            h.div(getStyles("tooltipItemData", styles.tooltipItemData), [item.text ?? input.format(item.value)])
           ])
         )
       )
