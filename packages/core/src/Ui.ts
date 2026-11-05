@@ -100,6 +100,7 @@ import type { LoaderConfig } from "./components/Loader/Loader.ts"
 import { LoadingOverlay } from "./components/LoadingOverlay/LoadingOverlay.ts"
 import type { LoadingOverlayConfig } from "./components/LoadingOverlay/LoadingOverlay.ts"
 import { Modal, ModalRoot } from "./components/Modal/Modal.ts"
+import { ModalsManager } from "./components/ModalsManager/ModalsManager.ts"
 import type { ModalConfig } from "./components/Modal/Modal.ts"
 import { NavLink } from "./components/NavLink/NavLink.ts"
 import type { NavLinkConfig } from "./components/NavLink/NavLink.ts"
@@ -474,6 +475,7 @@ export const createUi = (config: UiConfig = {}) => {
     Loader: Loader(components),
     LoadingOverlay: LoadingOverlay(components),
     Modal: Modal(components),
+    ModalsManager: ModalsManager(components),
     ModalRoot: ModalRoot(components),
     NavLink: NavLink(components),
     Overlay: Overlay(components),
