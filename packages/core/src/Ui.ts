@@ -132,6 +132,8 @@ import type { ColorSwatchConfig } from "./components/ColorSwatch/ColorSwatch.ts"
 import { EmptyState } from "./components/EmptyState/EmptyState.ts"
 import type { EmptyStateConfig } from "./components/EmptyState/EmptyState.ts"
 import { Combobox } from "./components/Combobox/Combobox.ts"
+import { SemiCircleProgress } from "./components/SemiCircleProgress/SemiCircleProgress.ts"
+import type { SemiCircleProgressConfig } from "./components/SemiCircleProgress/SemiCircleProgress.ts"
 import { List } from "./components/List/List.ts"
 import type { ListConfig } from "./components/List/List.ts"
 import { Notification } from "./components/Notification/Notification.ts"
@@ -328,6 +330,7 @@ export type Components = {
   readonly ColorPicker?: ColorPickerConfig
   readonly ColorSwatch?: ColorSwatchConfig
   readonly Combobox?: ComboboxConfig
+  readonly SemiCircleProgress?: SemiCircleProgressConfig
   readonly List?: ListConfig
   readonly Notification?: NotificationConfig
   readonly Fieldset?: FieldsetConfig
@@ -467,6 +470,7 @@ export const createUi = (config: UiConfig = {}) => {
     ColorPicker: ColorPicker(components),
     ColorSwatch: ColorSwatch(components),
     Combobox: Combobox(components),
+    SemiCircleProgress: SemiCircleProgress(components),
     List: List(components),
     Notification: Notification(components),
     FileButton: FileButton(),
