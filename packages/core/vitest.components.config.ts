@@ -36,6 +36,7 @@ export default defineConfig({
         "**/Tabs/keyboard.ts",
         "**/Toolbar/navigation.ts",
         "**/ColorPicker/color.ts",
+        "**/Highlight/highlighter.ts",
         "src/styles/stylexClass.ts"
       ],
       reporter: ["text-summary", "text", "json"],

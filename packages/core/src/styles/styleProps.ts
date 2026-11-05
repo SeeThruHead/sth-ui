@@ -90,6 +90,7 @@ const families: { readonly [key: string]: string } = {
 const namedColors: { readonly [key: string]: string } = {
   dimmed: colors.dimmed,
   bright: colors.bright,
+  anchor: colors.anchor,
   white: colors.white,
   black: colors.black
 }
