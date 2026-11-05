@@ -13,6 +13,7 @@ import type { ComponentConfig, StylesApiProps, Sx } from "../../styles/StylesApi
 import { palette } from "../../theme/palette.stylex.ts"
 import { accent, colors, space } from "../../theme/tokens.stylex.ts"
 import {
+  dropPosition,
   handledKeys,
   Message,
   nodeChecked,
@@ -20,7 +21,7 @@ import {
   nodeIndeterminate,
   update as updateModel
 } from "./model.ts"
-import type { Model, OutMessage, TreeContext } from "./model.ts"
+import type { Model, OutMessage, TreeAllowDrop, TreeContext } from "./model.ts"
 import { treeVars } from "./Tree.stylex.ts"
 
 export {
@@ -35,12 +36,22 @@ export {
   isNodeIndeterminate,
   Message,
   Model,
+  moveTreeNode,
   nodeChecked,
   nodeHasChildren,
   nodeIndeterminate,
   OutMessage
 } from "./model.ts"
-export type { CheckedNodeStatus, InitConfig, TreeContext, TreeExpandedState, TreeNodeShape } from "./model.ts"
+export type {
+  CheckedNodeStatus,
+  InitConfig,
+  TreeAllowDrop,
+  TreeContext,
+  TreeDragDropPayload,
+  TreeDragDropPosition,
+  TreeExpandedState,
+  TreeNodeShape
+} from "./model.ts"
 
 export type TreeNodeData = {
   readonly value: string
@@ -67,6 +78,7 @@ export type RenderTreeNodePayload<M> = {
   readonly indeterminate: boolean
   readonly elementProps: ReadonlyArray<ChildAttribute>
   readonly elementStyles: ReadonlyArray<Sx>
+  readonly dragHandleProps: ReadonlyArray<ChildAttribute>
   readonly actions: TreeNodeActions<M>
 }
 
@@ -82,6 +94,8 @@ export type TreeOptions = {
   readonly allowRangeSelection?: boolean
   readonly keepMounted?: boolean
   readonly withLines?: boolean
+  readonly withDragAndDrop?: boolean
+  readonly withDragHandle?: boolean
 }
 
 export type TreeProps<M> = TreeOptions &
@@ -91,12 +105,14 @@ export type TreeProps<M> = TreeOptions &
     readonly data: ReadonlyArray<TreeNodeData>
     readonly ariaLabel?: string
     readonly renderNode?: (payload: RenderTreeNodePayload<M>) => Html
+    readonly allowDrop?: TreeAllowDrop
   }
 
 export type TreeConfig = ComponentConfig<TreeOptions, TreePart>
 
-export const treeContext = <M>(props: Pick<TreeProps<M>, "data"> & TreeOptions): TreeContext => ({
+export const treeContext = <M>(props: Pick<TreeProps<M>, "data" | "allowDrop"> & TreeOptions): TreeContext => ({
   data: props.data,
+  ...(props.allowDrop === undefined ? {} : { allowDrop: props.allowDrop }),
   ...(props.expandOnClick === undefined ? {} : { expandOnClick: props.expandOnClick }),
   ...(props.selectOnClick === undefined ? {} : { selectOnClick: props.selectOnClick }),
   ...(props.allowRangeSelection === undefined ? {} : { allowRangeSelection: props.allowRangeSelection }),
@@ -143,7 +159,17 @@ export const update = (
   }
 }
 
-const TreeEvent = Schema.Union([Message.Clicked, Message.FocusedNode, Message.BlurredNode, Message.ClickedOutside])
+const TreeEvent = Schema.Union([
+  Message.Clicked,
+  Message.FocusedNode,
+  Message.BlurredNode,
+  Message.ClickedOutside,
+  Message.DragStarted,
+  Message.DraggedOver,
+  Message.DragLeft,
+  Message.Dropped,
+  Message.DragEnded
+])
 
 type TreeEvent = typeof TreeEvent.Type
 
@@ -179,27 +205,144 @@ const blurOf = (root: Element) => (event: Event) =>
 const outsideOf = (root: Element) => (event: Event) =>
   Option.liftPredicate(Message.ClickedOutside(), () => !(isElement(event.target) && root.contains(event.target)))
 
+const draggingAttribute = "data-tree-dragging"
+
+const handleAttribute = "data-tree-handle-active"
+
+type Labelled = { readonly label: HTMLElement; readonly value: string }
+
+const isDragEvent = (event: Event): event is DragEvent => event instanceof DragEvent
+
+const labelOf = (root: Element, target: EventTarget | null): Option.Option<Labelled> =>
+  Option.fromNullishOr(target).pipe(
+    Option.filter(isElement),
+    Option.flatMap((element) => Option.fromNullishOr(element.closest<HTMLElement>("[data-tree-label]"))),
+    Option.filter((label) => root.contains(label)),
+    Option.flatMap((label) =>
+      Option.map(Option.fromNullishOr(label.getAttribute("data-value")), (value) => ({ label, value }))
+    )
+  )
+
+const dragOf = (root: Element, event: Event) =>
+  Option.liftPredicate(event, isDragEvent).pipe(
+    Option.flatMap((drag) => Option.map(labelOf(root, drag.target), (labelled) => ({ ...labelled, drag })))
+  )
+
+const startOf = (root: Element, handle: boolean) => (event: Event) =>
+  Option.flatMap(dragOf(root, event), ({ value, drag }) => {
+    if (handle && !root.hasAttribute(handleAttribute)) {
+      drag.preventDefault()
+      return Option.none()
+    }
+    root.setAttribute(draggingAttribute, value)
+    Option.map(Option.fromNullishOr(drag.dataTransfer), (transfer) => transfer.setData("text/plain", value))
+
+    return Option.some(Message.DragStarted({ value }))
+  })
+
+const insideDragged = (root: Element, label: HTMLElement): boolean =>
+  Option.fromNullishOr(root.getAttribute(draggingAttribute)).pipe(
+    Option.flatMap((dragged) =>
+      Option.fromNullishOr(root.querySelector(`[role="treeitem"][data-value="${CSS.escape(dragged)}"]`))
+    ),
+    Option.exists((source) => source.contains(label))
+  )
+
+const overOf = (root: Element) => (event: Event) =>
+  dragOf(root, event).pipe(
+    Option.filter(() => root.hasAttribute(draggingAttribute)),
+    Option.filter(({ label }) => !insideDragged(root, label)),
+    Option.map(({ label, value, drag }) => {
+      drag.preventDefault()
+      const item = label.closest('[role="treeitem"]')
+      const box = label.getBoundingClientRect()
+      const position = dropPosition(
+        drag.clientY - box.top,
+        box.height,
+        item?.hasAttribute("aria-expanded") === true,
+        item?.getAttribute("aria-expanded") === "true"
+      )
+
+      return Message.DraggedOver({ target: value, position })
+    })
+  )
+
+const staysInside = (label: HTMLElement, drag: DragEvent) =>
+  isElement(drag.relatedTarget) && label.contains(drag.relatedTarget)
+
+const leaveOf = (root: Element) => (event: Event) =>
+  dragOf(root, event).pipe(
+    Option.filter(({ label, drag }) => !staysInside(label, drag)),
+    Option.map(({ value }) => Message.DragLeft({ target: value }))
+  )
+
+const dropOf = (root: Element) => (event: Event) =>
+  Option.liftPredicate(Message.Dropped(), () => root.hasAttribute(draggingAttribute)).pipe(
+    Option.map((message) => {
+      event.preventDefault()
+      root.removeAttribute(draggingAttribute)
+
+      return message
+    })
+  )
+
+const endOf = (root: Element) => () => {
+  root.removeAttribute(draggingAttribute)
+  root.removeAttribute(handleAttribute)
+
+  return Option.some(Message.DragEnded())
+}
+
+const pressOf = (root: Element) => (event: Event) => {
+  Option.fromNullishOr(event.target).pipe(
+    Option.filter(isElement),
+    Option.filter((element) => element.closest("[data-tree-drag-handle]") !== null),
+    Option.map(() => root.setAttribute(handleAttribute, ""))
+  )
+
+  return Option.none<TreeEvent>()
+}
+
 const WatchTree = Mount.defineStream("TreeEvents", {
-  args: { outside: Schema.Boolean },
-  messages: [Message.Clicked, Message.FocusedNode, Message.BlurredNode, Message.ClickedOutside],
-  execute: ({ element, outside }) =>
+  args: { outside: Schema.Boolean, dragAndDrop: Schema.Boolean, handle: Schema.Boolean },
+  messages: [
+    Message.Clicked,
+    Message.FocusedNode,
+    Message.BlurredNode,
+    Message.ClickedOutside,
+    Message.DragStarted,
+    Message.DraggedOver,
+    Message.DragLeft,
+    Message.Dropped,
+    Message.DragEnded
+  ],
+  execute: ({ element, outside, dragAndDrop, handle }) =>
     Stream.callback<TreeEvent>((queue) =>
       Effect.acquireRelease(
         Effect.sync(() => {
           const send = offer(queue)
-          const click = (event: Event) => send(clickOf(element)(event))
-          const focus = (event: Event) => send(focusOf(element)(event))
-          const blur = (event: Event) => send(blurOf(element)(event))
+          const listeners: ReadonlyArray<readonly [string, (event: Event) => Option.Option<TreeEvent>]> = [
+            ["click", clickOf(element)],
+            ["focusin", focusOf(element)],
+            ["focusout", blurOf(element)],
+            ...(dragAndDrop
+              ? ([
+                  ["mousedown", pressOf(element)],
+                  ["dragstart", startOf(element, handle)],
+                  ["dragover", overOf(element)],
+                  ["dragleave", leaveOf(element)],
+                  ["drop", dropOf(element)],
+                  ["dragend", endOf(element)]
+                ] as const)
+              : [])
+          ]
+          const bound = listeners.map(([type, handler]) => [type, (event: Event) => send(handler(event))] as const)
           const away = (event: Event) => send(outsideOf(element)(event))
-          element.addEventListener("click", click)
-          element.addEventListener("focusin", focus)
-          element.addEventListener("focusout", blur)
+          bound.forEach(([type, listener]) => element.addEventListener(type, listener))
           Option.liftPredicate(document, () => outside).pipe(Option.map((page) => page.addEventListener("click", away)))
 
           return () => {
-            element.removeEventListener("click", click)
-            element.removeEventListener("focusin", focus)
-            element.removeEventListener("focusout", blur)
+            bound.forEach(([type, listener]) => element.removeEventListener(type, listener))
             document.removeEventListener("click", away)
           }
         }),
@@ -254,7 +397,35 @@ const styles = stylex.create({
   verticalLast: { "::after": { bottom: "auto", height: "12px" } },
   label: { position: "relative", paddingInlineStart: treeVars.labelOffset },
   selected: { backgroundColor: `light-dark(${palette.gray1}, ${palette.dark5})` },
-  focusRing: { outline: `2px solid ${accent.filled}`, outlineOffset: "2px" }
+  focusRing: { outline: `2px solid ${accent.filled}`, outlineOffset: "2px" },
+  dragging: { opacity: 0.4 },
+  dropBefore: {
+    "::before": {
+      content: "''",
+      position: "absolute",
+      top: "-1px",
+      insetInlineStart: treeVars.labelOffset,
+      insetInlineEnd: 0,
+      height: "2px",
+      backgroundColor: accent.filled,
+      pointerEvents: "none",
+      zIndex: 1
+    }
+  },
+  dropAfter: {
+    "::after": {
+      content: "''",
+      position: "absolute",
+      bottom: "-1px",
+      insetInlineStart: treeVars.labelOffset,
+      insetInlineEnd: 0,
+      height: "2px",
+      backgroundColor: accent.filled,
+      pointerEvents: "none",
+      zIndex: 1
+    }
+  },
+  dropInside: { backgroundColor: accent.light }
 })
 
 export const Tree =
@@ -264,17 +435,31 @@ export const Tree =
     const getStyles = stylesApi<M, TreePart>(h, props, config.Tree, "root")
     const { model, toParentMessage: lift } = props
     const lines = props.withLines === true
+    const dragAndDrop = props.withDragAndDrop === true
     const nodeView = (node: TreeNodeData, level: number, first: boolean, last: boolean): Html => {
       const expanded = model.expanded[node.value] === true
       const selected = model.selected.includes(node.value)
       const hasChildren = nodeHasChildren(node)
       const children = node.children ?? []
       const focused = model.focus !== null && model.focus.value === node.value && model.focus.visible
-      const labelStyles = [styles.label, selected && styles.selected, focused && styles.focusRing]
+      const dragging = model.drag?.dragged === node.value
+      const over = model.drag?.over?.target === node.value ? model.drag.over.position : null
+      const labelStyles = [
+        styles.label,
+        selected && styles.selected,
+        focused && styles.focusRing,
+        dragging && styles.dragging,
+        over === "before" && styles.dropBefore,
+        over === "after" && styles.dropAfter,
+        over === "inside" && styles.dropInside
+      ]
       const labelAttributes = [
         h.DataAttribute("tree-label", ""),
         h.DataAttribute("value", node.value),
-        ...(selected ? [h.DataAttribute("selected", "")] : [])
+        ...(selected ? [h.DataAttribute("selected", "")] : []),
+        ...(dragAndDrop ? [h.Draggable(true)] : []),
+        ...(dragging ? [h.DataAttribute("dragging", "")] : []),
+        ...(over === null ? [] : [h.DataAttribute("drag-over", over)])
       ]
       const payload: RenderTreeNodePayload<M> = {
         node,
@@ -287,6 +472,9 @@ export const Tree =
         indeterminate: nodeIndeterminate(model, node.value, props.data),
         elementProps: childAttributes(labelAttributes),
         elementStyles: [...labelStyles, ...listOf(config.Tree?.styles?.label), ...listOf(props.styles?.label)],
+        dragHandleProps: childAttributes(
+          props.withDragHandle === true ? [h.DataAttribute("tree-drag-handle", "")] : []
+        ),
         actions: {
           toggleExpanded: lift(Message.ToggledExpanded({ value: node.value })),
           toggleChecked: lift(Message.ToggledChecked({ value: node.value })),
@@ -302,8 +490,8 @@ export const Tree =
             "node",
             styles.node,
             lines && styles.lined,
-            lines && level > 1 && styles.horizontal,
-            lines && level > 1 && styles.vertical,
+            lines && level > 1 && !dragging && styles.horizontal,
+            lines && level > 1 && !dragging && styles.vertical,
             lines && level > 1 && last && styles.verticalLast,
             setVars([treeVars.labelOffset, `calc(${treeVars.levelOffset} * ${level - 1})`])
           ),
@@ -313,6 +501,7 @@ export const Tree =
           h.DataAttribute("value", node.value),
           h.DataAttribute("level", String(level)),
           ...(selected ? [h.DataAttribute("selected", "")] : []),
+          ...(dragging ? [h.DataAttribute("dragging", "")] : []),
           h.Tabindex(first ? 0 : -1),
           h.OnKeyDownSelfPreventDefault((key, modifiers) =>
             Option.liftPredicate(key, (pressed) => handledKeys.has(pressed)).pipe(
@@ -355,7 +544,16 @@ export const Tree =
         h.DataAttribute("tree-root", ""),
         h.DataAttribute("tree-id", model.id),
         ...(lines ? [h.DataAttribute("with-lines", "")] : []),
-        h.OnMount(Mount.mapMessage(WatchTree({ outside: props.clearSelectionOnOutsideClick === true }), lift))
+        h.OnMount(
+          Mount.mapMessage(
+            WatchTree({
+              outside: props.clearSelectionOnOutsideClick === true,
+              dragAndDrop,
+              handle: props.withDragHandle === true
+            }),
+            lift
+          )
+        )
       ],
       props.data.map((node, index) => nodeView(node, 1, index === 0, index === props.data.length - 1))
     )

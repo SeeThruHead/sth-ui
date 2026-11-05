@@ -1,7 +1,10 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Option } from "effect"
 import {
+  dropPosition,
   findTreeNode,
+  isDescendant,
+  moveTreeNode,
   flatValues,
   getAllCheckedNodes,
   getAllChildrenNodes,
@@ -220,5 +223,77 @@ describe("Tree model", () => {
     expect(update(focused, Message.BlurredNode({ value: "lazy" }), context).model).toBe(focused)
     expect(update(focused, Message.BlurredNode({ value: "src" }), context).model.focus).toBeNull()
     expect(update(model, Message.CompletedFocus(), context).model).toBe(model)
+  })
+})
+
+const values = (moved: ReadonlyArray<{ readonly value: string }>) => moved.map((node) => node.value)
+
+const allowDrop = ({ targetNode }: { readonly targetNode: string }) => targetNode !== "lazy"
+
+describe("Tree drag and drop", () => {
+  it("picks before, after or inside like Mantine", () => {
+    expect(dropPosition(5, 30, false, false)).toBe("before")
+    expect(dropPosition(20, 30, false, false)).toBe("after")
+    expect(dropPosition(5, 30, true, false)).toBe("before")
+    expect(dropPosition(15, 30, true, false)).toBe("inside")
+    expect(dropPosition(25, 30, true, false)).toBe("after")
+    expect(dropPosition(10, 30, true, true)).toBe("before")
+    expect(dropPosition(20, 30, true, true)).toBe("inside")
+    expect(isDescendant(data, "src", "src/a.tsx")).toBe(true)
+    expect(isDescendant(data, "package.json", "src")).toBe(false)
+    expect(isDescendant(data, "missing", "src")).toBe(false)
+  })
+
+  it("moves nodes before, after and inside others", () => {
+    expect(values(moveTreeNode(data, { draggedNode: "lazy", targetNode: "src", position: "before" }))).toEqual([
+      "lazy",
+      "src",
+      "package.json"
+    ])
+    expect(values(moveTreeNode(data, { draggedNode: "src", targetNode: "lazy", position: "after" }))).toEqual([
+      "package.json",
+      "lazy",
+      "src"
+    ])
+    const inside = moveTreeNode(data, { draggedNode: "package.json", targetNode: "src/components", position: "inside" })
+    expect(flatValues(inside)).toContain("package.json")
+    expect(values(inside)).toEqual(["src", "lazy"])
+    expect(values(inside[0]?.children?.[0]?.children ?? [])).toEqual(["src/a.tsx", "src/b.tsx", "package.json"])
+    const intoLeaf = moveTreeNode(data, { draggedNode: "src/a.tsx", targetNode: "package.json", position: "inside" })
+    expect(values(intoLeaf[1]?.children ?? [])).toEqual(["src/a.tsx"])
+    const deep = moveTreeNode(data, { draggedNode: "package.json", targetNode: "src/b.tsx", position: "before" })
+    expect(values(deep[0]?.children?.[0]?.children ?? [])).toEqual(["src/a.tsx", "package.json", "src/b.tsx"])
+    expect(moveTreeNode(data, { draggedNode: "src", targetNode: "src", position: "inside" })).toBe(data)
+    expect(moveTreeNode(data, { draggedNode: "src", targetNode: "missing", position: "inside" })).toBe(data)
+    expect(moveTreeNode(data, { draggedNode: "src", targetNode: "src/a.tsx", position: "inside" })).toBe(data)
+    expect(moveTreeNode(data, { draggedNode: "missing", targetNode: "src", position: "inside" })).toBe(data)
+  })
+
+  it("tracks a drag and reports allowed drops", () => {
+    const model = init({ id: "tree", data })
+    const rules = { ...context, allowDrop }
+    expect(update(model, Message.DraggedOver({ target: "src", position: "inside" }), rules).model).toBe(model)
+    const started = update(model, Message.DragStarted({ value: "package.json" }), rules).model
+    expect(started.drag).toEqual({ dragged: "package.json", over: null })
+    const over = update(started, Message.DraggedOver({ target: "src", position: "inside" }), rules).model
+    expect(over.drag?.over).toEqual({ target: "src", position: "inside" })
+    expect(update(over, Message.DraggedOver({ target: "lazy", position: "before" }), rules).model.drag?.over).toBeNull()
+    expect(update(over, Message.DragLeft({ target: "lazy" }), rules).model).toBe(over)
+    expect(update(over, Message.DragLeft({ target: "src" }), rules).model.drag?.over).toBeNull()
+    const result = update(over, Message.Dropped(), rules)
+    expect(result.outMessages).toEqual([
+      OutMessage.DragDropped({ draggedNode: "package.json", targetNode: "src", position: "inside" })
+    ])
+    expect(result.model.drag).toBeNull()
+    expect(update(over, Message.Dropped(), { ...context, allowDrop: () => false }).outMessages).toEqual([])
+    expect(update(started, Message.Dropped(), rules).outMessages).toEqual([])
+    expect(update(model, Message.Dropped(), rules).outMessages).toEqual([])
+    expect(update(over, Message.DragEnded(), rules).model.drag).toBeNull()
+    expect(
+      update(started, Message.DraggedOver({ target: "src", position: "after" }), context).model.drag?.over
+    ).toEqual({
+      target: "src",
+      position: "after"
+    })
   })
 })

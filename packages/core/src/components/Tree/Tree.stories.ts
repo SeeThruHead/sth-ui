@@ -6,6 +6,9 @@ import * as CheckStrictlyDemo from "./demos/check-strictly.ts"
 import * as CheckedDemo from "./demos/checked.ts"
 import * as ControllerDemo from "./demos/controller.ts"
 import * as ExpandedStateDemo from "./demos/expanded-state.ts"
+import * as DragDropAllowDemo from "./demos/drag-drop-allow.ts"
+import * as DragDropHandleDemo from "./demos/drag-drop-handle.ts"
+import * as DragDropDemo from "./demos/drag-drop.ts"
 import * as LinesDemo from "./demos/lines.ts"
 import * as PlainDemo from "./demos/plain.ts"
 import * as StatesDemo from "./demos/states.ts"
@@ -20,7 +23,8 @@ const css = (element: Element | null | undefined, pseudo?: string) => getCompute
 const item = (tree: HTMLElement, value: string) =>
   present(tree.querySelector<HTMLElement>(`[role="treeitem"][data-value="${CSS.escape(value)}"]`))
 
-const label = (tree: HTMLElement, value: string) => present(item(tree, value).firstElementChild)
+const label = (root: HTMLElement, value: string) =>
+  present(item(root, value).querySelector<HTMLElement>("[data-tree-label]"))
 
 const tree = (canvasElement: HTMLElement, name: string) => within(canvasElement).findByRole("tree", { name })
 
@@ -237,5 +241,179 @@ export const Dark: StoryObj = {
   play: async ({ canvasElement }) => {
     const root = await tree(canvasElement, "Many files")
     await expect(css(label(root, "package.json")).backgroundColor).toBe("rgb(59, 59, 59)")
+  }
+}
+
+const dragEvent = (type: string, transfer: DataTransfer, clientY = 0) =>
+  new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: transfer, clientY })
+
+const settle = async () => {
+  const start = performance.now()
+  await waitFor(() => expect(performance.now() - start).toBeGreaterThan(120))
+}
+
+const startDrag = async (source: HTMLElement) => {
+  const transfer = new DataTransfer()
+  source.dispatchEvent(dragEvent("dragstart", transfer))
+  await settle()
+
+  return transfer
+}
+
+const hover = async (target: HTMLElement, transfer: DataTransfer, fraction: number) => {
+  const box = target.getBoundingClientRect()
+  const event = dragEvent("dragover", transfer, box.top + box.height * fraction)
+  target.dispatchEvent(event)
+  await settle()
+
+  return event
+}
+
+const finish = async (source: HTMLElement, target: HTMLElement, transfer: DataTransfer) => {
+  target.dispatchEvent(dragEvent("drop", transfer))
+  source.dispatchEvent(dragEvent("dragend", transfer))
+  await settle()
+}
+
+const parentValue = (root: HTMLElement, value: string) =>
+  item(root, value).parentElement?.closest("[role='treeitem']")?.getAttribute("data-value") ?? null
+
+export const DragDrop: StoryObj = {
+  render: demoApp(DragDropDemo),
+  play: async ({ canvasElement }) => {
+    const root = await tree(canvasElement, "Files")
+    await expect(label(root, "package.json")).toHaveAttribute("draggable", "true")
+    await expect(within(canvasElement).getByText("Dropped 0 times")).toBeVisible()
+  }
+}
+
+export const Dropping: StoryObj = {
+  render: demoApp(DragDropDemo),
+  play: async ({ canvasElement }) => {
+    const root = await tree(canvasElement, "Files")
+    const source = label(root, "package.json")
+    const transfer = await startDrag(source)
+    await expect(transfer.getData("text/plain")).toBe("package.json")
+    await expect(source).toHaveAttribute("data-dragging")
+    await expect(css(source).opacity).toBe("0.4")
+    const target = label(root, "src/components")
+    const over = await hover(target, transfer, 0.75)
+    await expect(over.defaultPrevented).toBe(true)
+    await expect(target).toHaveAttribute("data-drag-over", "inside")
+    await expect(css(target).backgroundColor).toBe("rgb(208, 235, 255)")
+    await hover(target, transfer, 0.1)
+    await expect(target).toHaveAttribute("data-drag-over", "before")
+    await expect(css(target, "::before").height).toBe("2px")
+    await hover(target, transfer, 0.75)
+    await finish(source, target, transfer)
+    await waitFor(() => expect(parentValue(root, "package.json")).toBe("src/components"))
+    await expect(within(canvasElement).getByText("Dropped 1 times")).toBeVisible()
+    await expect(label(root, "package.json")).not.toHaveAttribute("data-dragging")
+  }
+}
+
+export const DroppingBeside: StoryObj = {
+  render: demoApp(DragDropDemo),
+  play: async ({ canvasElement }) => {
+    const root = await tree(canvasElement, "Files")
+    const source = label(root, "tsconfig.json")
+    const transfer = await startDrag(source)
+    const target = label(root, "package.json")
+    await hover(target, transfer, 0.2)
+    await expect(target).toHaveAttribute("data-drag-over", "before")
+    await hover(target, transfer, 0.8)
+    await expect(target).toHaveAttribute("data-drag-over", "after")
+    await expect(css(target, "::after").height).toBe("2px")
+    await hover(target, transfer, 0.2)
+    await finish(source, target, transfer)
+    await waitFor(() =>
+      expect([...root.children].map((node) => node.getAttribute("data-value"))).toEqual([
+        "src",
+        "tsconfig.json",
+        "package.json"
+      ])
+    )
+    const folder = label(root, "src")
+    const again = await startDrag(folder)
+    const child = await hover(label(root, "src/components/Tree.tsx"), again, 0.5)
+    await expect(child.defaultPrevented).toBe(false)
+    await expect(label(root, "src/components/Tree.tsx")).not.toHaveAttribute("data-drag-over")
+    const beside = label(root, "package.json")
+    await hover(beside, again, 0.2)
+    await expect(beside).toHaveAttribute("data-drag-over", "before")
+    beside.dispatchEvent(
+      new DragEvent("dragleave", { bubbles: true, dataTransfer: again, relatedTarget: beside.lastElementChild })
+    )
+    await settle()
+    await expect(beside).toHaveAttribute("data-drag-over", "before")
+    beside.dispatchEvent(new DragEvent("dragleave", { bubbles: true, dataTransfer: again, relatedTarget: root }))
+    await settle()
+    await expect(beside).not.toHaveAttribute("data-drag-over")
+    folder.dispatchEvent(dragEvent("dragend", again))
+    await settle()
+    await expect(folder).not.toHaveAttribute("data-dragging")
+  }
+}
+
+export const DragDropAllow: StoryObj = {
+  render: demoApp(DragDropAllowDemo),
+  play: async ({ canvasElement }) => {
+    const root = await tree(canvasElement, "Project")
+    await expect(label(root, "components")).toHaveAttribute("draggable", "false")
+    await expect(label(root, "pages")).toHaveAttribute("draggable", "true")
+  }
+}
+
+export const Refusing: StoryObj = {
+  render: demoApp(DragDropAllowDemo),
+  play: async ({ canvasElement }) => {
+    const root = await tree(canvasElement, "Project")
+    const source = label(root, "package.json")
+    const transfer = await startDrag(source)
+    const locked = label(root, "components")
+    await hover(locked, transfer, 0.7)
+    await expect(locked).not.toHaveAttribute("data-drag-over")
+    await hover(locked, transfer, 0.1)
+    await expect(locked).toHaveAttribute("data-drag-over", "before")
+    await hover(label(root, "components/Header.tsx"), transfer, 0.2)
+    await expect(label(root, "components/Header.tsx")).not.toHaveAttribute("data-drag-over")
+    await finish(source, label(root, "components/Header.tsx"), transfer)
+    await expect(parentValue(root, "package.json")).toBeNull()
+    const pages = await startDrag(label(root, "pages/about.tsx"))
+    await hover(label(root, "pages"), pages, 0.1)
+    await finish(label(root, "pages/about.tsx"), label(root, "pages"), pages)
+    await waitFor(() => expect(parentValue(root, "pages/about.tsx")).toBeNull())
+  }
+}
+
+export const DragDropHandle: StoryObj = {
+  render: demoApp(DragDropHandleDemo),
+  play: async ({ canvasElement }) => {
+    const root = await tree(canvasElement, "Notes")
+    await expect(within(root).getByRole("button", { name: "Drag todo.md" })).toHaveAttribute("data-tree-drag-handle")
+  }
+}
+
+export const DraggingByHandle: StoryObj = {
+  render: demoApp(DragDropHandleDemo),
+  play: async ({ canvasElement }) => {
+    const root = await tree(canvasElement, "Notes")
+    const source = label(root, "todo.md")
+    const refused = new DataTransfer()
+    const blocked = dragEvent("dragstart", refused)
+    source.dispatchEvent(blocked)
+    await settle()
+    await expect(blocked.defaultPrevented).toBe(true)
+    await expect(source).not.toHaveAttribute("data-dragging")
+    within(root)
+      .getByRole("button", { name: "Drag todo.md" })
+      .dispatchEvent(new MouseEvent("mousedown", { bubbles: true }))
+    root.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }))
+    const transfer = await startDrag(source)
+    await expect(source).toHaveAttribute("data-dragging")
+    const target = label(root, "archive")
+    await hover(target, transfer, 0.75)
+    await finish(source, target, transfer)
+    await waitFor(() => expect(parentValue(root, "todo.md")).toBe("archive"))
   }
 }

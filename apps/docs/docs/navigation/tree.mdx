@@ -62,6 +62,31 @@ With `checkStrictly` in `init`, checking a node checks only that node.
 
 <Example height={520} story="datadisplay-tree--lines" caption="Every node expanded, with lines" />
 
+## Drag and drop
+
+`withDragAndDrop` lets nodes be dragged before, after or inside other nodes. A drop sends a `DragDropped` out message
+with `draggedNode`, `targetNode` and `position`; `moveTreeNode(data, payload)` returns the data rearranged. A node
+can't be dropped on itself or inside its own children.
+
+<Example height={260} story="datadisplay-tree--drag-drop" caption="Drag files and folders" />
+
+### Restricting drop targets
+
+`allowDrop` (in `Tree.treeContext`) decides whether a drop is allowed; refused targets show no indicator and the
+drop is ignored. A node rendered with `draggable` set to false can't be picked up.
+
+<Example
+  height={260}
+  story="datadisplay-tree--drag-drop-allow"
+  caption="The locked folder can't be moved or dropped into"
+/>
+
+### Drag handle
+
+With `withDragHandle`, a drag starts only from the element given `dragHandleProps`.
+
+<Example height={230} story="datadisplay-tree--drag-drop-handle" caption="Drag by the handle" />
+
 ## Keyboard interactions
 
 | Key                 | Description                                                                       |
@@ -73,5 +98,7 @@ With `checkStrictly` in `init`, checking a node checks only that node.
 
 ## Differences from Mantine
 
-- Drag and drop, async loading, the flat layout for virtualization, and search are separate tickets.
+- Async loading, the flat layout for virtualization, and search are separate tickets.
+- While dragging, a refused target still lets the drop event through (the browser shows a move cursor); the drop is
+  ignored.
 - The checkbox demos use `Checkbox` until `Checkbox.Indicator` is ported.

@@ -130,6 +130,94 @@ const parentOf = (
     Option.none()
   )
 
+export const TreeDragDropPosition = Schema.Literals(["before", "after", "inside"])
+
+export type TreeDragDropPosition = typeof TreeDragDropPosition.Type
+
+export type TreeDragDropPayload = {
+  readonly draggedNode: string
+  readonly targetNode: string
+  readonly position: TreeDragDropPosition
+}
+
+export type TreeAllowDrop = (payload: TreeDragDropPayload) => boolean
+
+export const dropPosition = (
+  offset: number,
+  height: number,
+  hasChildren: boolean,
+  expanded: boolean
+): TreeDragDropPosition => {
+  if (hasChildren && expanded) return offset < height * 0.5 ? "before" : "inside"
+  if (!hasChildren) return offset < height * 0.5 ? "before" : "after"
+  if (offset < height * 0.25) return "before"
+
+  return offset > height * 0.75 ? "after" : "inside"
+}
+
+export const isDescendant = (data: ReadonlyArray<TreeNodeShape>, ancestor: string, value: string): boolean =>
+  Option.match(findTreeNode(ancestor, data), {
+    onNone: () => false,
+    onSome: (node) => flatValues(childrenOf(node)).includes(value)
+  })
+
+type Branch<Node> = { readonly value: string; readonly children?: ReadonlyArray<Node> | undefined }
+
+const withoutNode = <Node extends Branch<Node>>(data: ReadonlyArray<Node>, value: string): ReadonlyArray<Node> =>
+  data
+    .filter((node) => node.value !== value)
+    .map((node) => (node.children === undefined ? node : { ...node, children: withoutNode(node.children, value) }))
+
+const findNode = <Node extends Branch<Node>>(data: ReadonlyArray<Node>, value: string): Option.Option<Node> =>
+  Option.fromNullishOr(
+    data.reduce<Node | undefined>(
+      (found, node) =>
+        found ?? (node.value === value ? node : Option.getOrUndefined(findNode(node.children ?? [], value))),
+      undefined
+    )
+  )
+
+const insertNode = <Node extends Branch<Node>>(
+  data: ReadonlyArray<Node>,
+  moved: Node,
+  target: string,
+  position: TreeDragDropPosition
+): ReadonlyArray<Node> => {
+  const index = data.findIndex((node) => node.value === target)
+  if (position !== "inside" && index !== -1) {
+    const at = position === "before" ? index : index + 1
+
+    return [...data.slice(0, at), moved, ...data.slice(at)]
+  }
+
+  return data.map((node) => {
+    if (position === "inside" && node.value === target) return { ...node, children: [...(node.children ?? []), moved] }
+
+    return node.children === undefined
+      ? node
+      : { ...node, children: insertNode(node.children, moved, target, position) }
+  })
+}
+
+export const moveTreeNode = <Node extends Branch<Node>>(
+  data: ReadonlyArray<Node>,
+  payload: TreeDragDropPayload
+): ReadonlyArray<Node> => {
+  const { draggedNode, targetNode, position } = payload
+  if (draggedNode === targetNode) return data
+  if (Option.isNone(findNode(data, targetNode))) return data
+  if (isDescendant(data, draggedNode, targetNode)) return data
+
+  return Option.match(findNode(data, draggedNode), {
+    onNone: () => data,
+    onSome: (moved) => insertNode(withoutNode(data, draggedNode), moved, targetNode, position)
+  })
+}
+
+const Over = Schema.Struct({ target: Schema.String, position: TreeDragDropPosition })
+
+const Drag = Schema.Struct({ dragged: Schema.String, over: Schema.NullOr(Over) })
+
 const Focus = Schema.Struct({ value: Schema.String, visible: Schema.Boolean })
 
 export const Model = Schema.Struct({
@@ -139,6 +227,7 @@ export const Model = Schema.Struct({
   checked: Schema.Array(Schema.String),
   anchor: Schema.NullOr(Schema.String),
   focus: Schema.NullOr(Focus),
+  drag: Schema.NullOr(Drag),
   multiple: Schema.Boolean,
   checkStrictly: Schema.Boolean
 })
@@ -167,6 +256,7 @@ export const init = (config: InitConfig): Model => {
     checked: strict ? checked : [...new Set(checked.flatMap((value) => getChildrenNodesValues(value, data)))],
     anchor: null,
     focus: null,
+    drag: null,
     multiple: config.multiple === true,
     checkStrictly: strict
   }
@@ -195,14 +285,20 @@ export const Message = defineMessageUnion({
   CheckedAll: {},
   UncheckedAll: {},
   SetChecked: { values: Schema.Array(Schema.String) },
-  CompletedFocus: {}
+  CompletedFocus: {},
+  DragStarted: { value: Schema.String },
+  DraggedOver: { target: Schema.String, position: TreeDragDropPosition },
+  DragLeft: { target: Schema.String },
+  Dropped: {},
+  DragEnded: {}
 })
 
 export type Message = typeof Message.Type
 
 export const OutMessage = defineMessageUnion({
   NodeExpanded: { value: Schema.String },
-  NodeCollapsed: { value: Schema.String }
+  NodeCollapsed: { value: Schema.String },
+  DragDropped: { draggedNode: Schema.String, targetNode: Schema.String, position: TreeDragDropPosition }
 })
 
 export type OutMessage = typeof OutMessage.Type
@@ -215,6 +311,7 @@ export type TreeContext = {
   readonly expandOnSpace?: boolean
   readonly checkOnSpace?: boolean
   readonly clearSelectionOnOutsideClick?: boolean
+  readonly allowDrop?: TreeAllowDrop
 }
 
 export type Result = {
@@ -332,6 +429,26 @@ const pressed = (model: Model, value: string, key: string, shift: boolean, conte
   return key === " " ? space(model, value, context) : done(model)
 }
 
+const allowed = (context: TreeContext, payload: TreeDragDropPayload) =>
+  context.allowDrop === undefined || context.allowDrop(payload)
+
+const draggedOver = (model: Model, target: string, position: TreeDragDropPosition, context: TreeContext): Model => {
+  if (model.drag === null) return model
+  const over = allowed(context, { draggedNode: model.drag.dragged, targetNode: target, position })
+    ? { target, position }
+    : null
+
+  return { ...model, drag: { ...model.drag, over } }
+}
+
+const dropped = (model: Model, context: TreeContext): Result => {
+  const over = model.drag?.over ?? null
+  if (model.drag === null || over === null) return done({ ...model, drag: null })
+  const payload = { draggedNode: model.drag.dragged, targetNode: over.target, position: over.position }
+
+  return done({ ...model, drag: null }, allowed(context, payload) ? [OutMessage.DragDropped(payload)] : [])
+}
+
 export const handledKeys: ReadonlySet<string> = new Set(["ArrowDown", "ArrowUp", "ArrowRight", "ArrowLeft", " "])
 
 export const update = (model: Model, message: Message, context: TreeContext): Result =>
@@ -365,5 +482,11 @@ export const update = (model: Model, message: Message, context: TreeContext): Re
       done({ ...model, checked: model.checkStrictly ? flatValues(context.data) : getAllChildrenNodes(context.data) }),
     UncheckedAll: () => done({ ...model, checked: [] }),
     SetChecked: ({ values }) => done({ ...model, checked: values }),
-    CompletedFocus: () => done(model)
+    CompletedFocus: () => done(model),
+    DragStarted: ({ value }) => done({ ...model, drag: { dragged: value, over: null } }),
+    DraggedOver: ({ target, position }) => done(draggedOver(model, target, position, context)),
+    DragLeft: ({ target }) =>
+      done(model.drag?.over?.target === target ? { ...model, drag: { ...model.drag, over: null } } : model),
+    Dropped: () => dropped(model, context),
+    DragEnded: () => done({ ...model, drag: null })
   })
