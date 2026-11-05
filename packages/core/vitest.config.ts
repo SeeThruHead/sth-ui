@@ -7,6 +7,7 @@ const suite = await packageSuite({
     "src/theme/units.ts",
     "src/hooks/splitter.ts",
     "src/components/Splitter/model.ts",
+    "src/components/OverflowList/model.ts",
     "src/components/CopyButton/model.ts",
     "src/components/FloatingWindow/model.ts",
     "src/components/Pagination/model.ts",
