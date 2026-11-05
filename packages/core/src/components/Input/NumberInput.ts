@@ -1,5 +1,5 @@
 import * as stylex from "@stylexjs/stylex"
-import { Effect, Function, Option, Predicate, Schema, Stream } from "effect"
+import { Effect, Function, MutableRef, Option, Predicate, Schema, Stream } from "effect"
 import { childAttributes } from "foldkit/html"
 import type { Html, HtmlBuilder } from "foldkit/html"
 import * as Mount from "foldkit/mount"
@@ -10,6 +10,8 @@ import { colors } from "../../theme/tokens.stylex.ts"
 import type { CloseButtonConfig } from "../CloseButton/CloseButton.ts"
 import type { LoaderConfig } from "../Loader/Loader.ts"
 import { inputVars } from "./Input.stylex.ts"
+import { isAllowedCheck, nextText, refusesInput, valuesOf } from "./numberRules.ts"
+import type { AllowedCheck, RefusalRules } from "./numberRules.ts"
 import { isShown } from "./Input.ts"
 import type { InputConfig, InputSize } from "./Input.ts"
 import { inputBase } from "./InputBase.ts"
@@ -29,12 +31,18 @@ export type NumberFormat = {
   readonly thousandSeparator?: string | boolean
   readonly prefix?: string
   readonly suffix?: string
+  readonly thousandsGroupStyle?: "thousand" | "lakh" | "wan" | "none"
 }
 
 export type NumberInputOptions = InputBaseOptions &
   NumberFormat & {
     readonly clampBehavior?: "strict" | "blur" | "none"
     readonly hideControls?: boolean
+    readonly allowLeadingZeros?: boolean
+    readonly trimLeadingZeroesOnBlur?: boolean
+    readonly selectAllOnFocus?: boolean
+    readonly stepHoldDelay?: number
+    readonly stepHoldInterval?: number
   }
 
 export type NumberInputProps<M> = NumberInputOptions &
@@ -49,6 +57,7 @@ export type NumberInputProps<M> = NumberInputOptions &
     readonly max?: number
     readonly step?: number
     readonly startValue?: number
+    readonly isAllowed?: AllowedCheck
   }
 
 export type NumberInputConfig = ComponentConfig<NumberInputOptions, NumberInputPart>
@@ -116,14 +125,24 @@ const separatorOf = (format: NumberFormat): string => {
   return ""
 }
 
-const grouped = (digits: string, separator: string): string =>
-  separator === "" ? digits : digits.replace(/\B(?=(\d{3})+(?!\d))/g, separator)
+const groupPatterns = {
+  thousand: /(\d)(?=(\d{3})+(?!\d))/g,
+  lakh: /(\d+?)(?=(\d\d)+(\d)(?!\d))(\.\d+)?/g,
+  wan: /(\d)(?=(\d{4})+(?!\d))/g,
+  none: /$^/g
+}
+
+const grouped = (digits: string, separator: string, style: NumberFormat["thousandsGroupStyle"]): string => {
+  if (separator === "") return digits
+
+  return digits.replace(groupPatterns[style ?? "thousand"], `$1${separator}`)
+}
 
 const shown = (raw: string, format: NumberFormat): string => {
   const point = raw.indexOf(".")
   const whole = point < 0 ? raw : raw.slice(0, point)
   const sign = whole.startsWith("-") ? "-" : ""
-  const integer = grouped(whole.replace("-", ""), separatorOf(format))
+  const integer = grouped(whole.replace("-", ""), separatorOf(format), format.thousandsGroupStyle)
   const decimals = point < 0 ? "" : `${format.decimalSeparator ?? "."}${raw.slice(point + 1)}`
 
   return `${sign}${format.prefix ?? ""}${integer}${decimals}${format.suffix ?? ""}`
@@ -155,10 +174,13 @@ const scaled = (text: string, format: NumberFormat): string => {
   return text.slice(0, point + 1 + format.decimalScale)
 }
 
-export const parseNumber = (text: string, format: NumberFormat): NumberInputValue => {
+const leadingZeros = /^-?0\d/
+
+export const parseNumber = (text: string, format: NumberFormat, keepLeadingZeros: boolean): NumberInputValue => {
   const plain = withoutAffixes(text, format).replaceAll(format.decimalSeparator ?? ".", ".")
   const signed = format.allowNegative === false ? plain.replaceAll("-", "") : plain
   const cleaned = scaled(signed.replace(/[^\d.-]/g, ""), format)
+  if (keepLeadingZeros && leadingZeros.test(cleaned)) return cleaned
 
   return complete.test(cleaned) ? Number(cleaned) : cleaned
 }
@@ -168,6 +190,17 @@ const clamp = (value: number, min: number | undefined, max: number | undefined):
 
 const decimalsOf = (step: number) => (String(step).split(".")[1] ?? "").length
 
+export const stepNumber = (
+  value: number,
+  direction: 1 | -1,
+  bounds: { readonly step: number; readonly min?: number | undefined; readonly max?: number | undefined }
+): number =>
+  clamp(
+    Number((value + direction * bounds.step).toFixed(Math.max(decimalsOf(bounds.step), decimalsOf(value)))),
+    bounds.min,
+    bounds.max
+  )
+
 type Configs = {
   readonly Input?: InputConfig
   readonly InputWrapper?: InputWrapperConfig
@@ -176,55 +209,102 @@ type Configs = {
   readonly NumberInput?: NumberInputConfig
 }
 
-export type RefusalRules = {
-  readonly allowNegative: boolean
-  readonly allowDecimal: boolean
-  readonly decimalScale: number
-  readonly separator: string
-}
-
-export const refusesInput = (rules: RefusalRules, text: string, start: number, end: number, data: string): boolean => {
-  if (!rules.allowNegative && data.includes("-")) return true
-  if (!rules.allowDecimal && /[.,]/.test(data)) return true
-  if (rules.decimalScale < 0) return false
-  const next = `${text.slice(0, start)}${data}${text.slice(end)}`
-  const fraction = next.split(rules.separator)[1] ?? ""
-
-  return fraction.replace(/\D/g, "").length > rules.decimalScale
-}
-
 const isInput = (element: Element): element is HTMLInputElement => element instanceof HTMLInputElement
 
-const refuse = (rules: RefusalRules, input: HTMLInputElement) => (event: InputEvent) => {
-  const refused = Option.exists(Option.fromNullishOr(event.data), (data) =>
-    refusesInput(rules, input.value, Number(input.selectionStart), Number(input.selectionEnd), data)
-  )
-  if (!refused) return
-  event.preventDefault()
+type FieldRules = RefusalRules & {
+  readonly isAllowed: AllowedCheck | undefined
+  readonly selectAllOnFocus: boolean
 }
 
-const RefuseInput = Mount.defineStream("NumberInputRefuse", {
+const refused = (rules: FieldRules, input: HTMLInputElement, data: string): boolean => {
+  const start = Number(input.selectionStart)
+  const end = Number(input.selectionEnd)
+  if (refusesInput(rules, input.value, start, end, data)) return true
+  if (rules.isAllowed === undefined) return false
+
+  return !rules.isAllowed(valuesOf(nextText(input.value, start, end, data), rules.separator))
+}
+
+const listen = (rules: FieldRules, input: HTMLInputElement) => {
+  const onBeforeInput = (event: InputEvent) => {
+    if (!Option.exists(Option.fromNullishOr(event.data), (data) => refused(rules, input, data))) return
+    event.preventDefault()
+  }
+  const onFocus = () => {
+    if (!rules.selectAllOnFocus) return
+    requestAnimationFrame(() => input.select())
+  }
+  input.addEventListener("beforeinput", onBeforeInput)
+  input.addEventListener("focus", onFocus)
+
+  return () => {
+    input.removeEventListener("beforeinput", onBeforeInput)
+    input.removeEventListener("focus", onFocus)
+  }
+}
+
+const FieldRulesMount = Mount.defineStream("NumberInputField", {
   args: {
     allowNegative: Schema.Boolean,
     allowDecimal: Schema.Boolean,
     decimalScale: Schema.Int,
-    separator: Schema.String
+    separator: Schema.String,
+    isAllowed: Schema.UndefinedOr(Schema.declare(isAllowedCheck)),
+    selectAllOnFocus: Schema.Boolean
   },
   messages: [Schema.Never],
   execute: ({ element, ...rules }) =>
     Stream.callback<never>(() =>
       Effect.acquireRelease(
-        Effect.sync(() => {
-          const input = Option.getOrThrow(Option.liftPredicate(element, isInput))
-          const listener = refuse(rules, input)
-          input.addEventListener("beforeinput", listener)
-
-          return () => input.removeEventListener("beforeinput", listener)
-        }),
+        Effect.sync(() => listen(rules, Option.getOrThrow(Option.liftPredicate(element, isInput)))),
         (stop) => Effect.sync(stop)
       ).pipe(Effect.flatMap(() => Effect.never))
     )
 })
+
+const isButton = (element: Element): element is HTMLButtonElement => element instanceof HTMLButtonElement
+
+const holdOn = (button: HTMLButtonElement, delay: number, interval: number) => {
+  const timers = MutableRef.make<ReadonlyArray<number>>([])
+  const stop = () => {
+    MutableRef.get(timers).forEach((timer) => window.clearTimeout(timer))
+    MutableRef.set(timers, [])
+  }
+  const repeat = () => {
+    button.click()
+    MutableRef.set(timers, [window.setTimeout(repeat, interval)])
+  }
+  const start = () => {
+    stop()
+    MutableRef.set(timers, [window.setTimeout(repeat, delay)])
+  }
+  button.addEventListener("pointerdown", start)
+  button.addEventListener("pointerleave", stop)
+  window.addEventListener("pointerup", stop)
+  window.addEventListener("pointercancel", stop)
+
+  return () => {
+    stop()
+    button.removeEventListener("pointerdown", start)
+    button.removeEventListener("pointerleave", stop)
+    window.removeEventListener("pointerup", stop)
+    window.removeEventListener("pointercancel", stop)
+  }
+}
+
+const HoldToStep = Mount.defineStream("NumberInputHoldToStep", {
+  args: { delay: Schema.Finite, interval: Schema.Finite },
+  messages: [Schema.Never],
+  execute: ({ element, delay, interval }) =>
+    Stream.callback<never>(() =>
+      Effect.acquireRelease(
+        Effect.sync(() => holdOn(Option.getOrThrow(Option.liftPredicate(element, isButton)), delay, interval)),
+        (stop) => Effect.sync(stop)
+      ).pipe(Effect.flatMap(() => Effect.never))
+    )
+})
+
+export type { NumberInputValues } from "./numberRules.ts"
 
 export const NumberInput = (config: Configs) => {
   const base = inputBase("NumberInput")(config)
@@ -237,16 +317,14 @@ export const NumberInput = (config: Configs) => {
     const strict = props.clampBehavior === "strict"
     const current = Predicate.isNumber(props.value) ? props.value : (props.startValue ?? 0)
     const stepped = (direction: 1 | -1) =>
-      props.onChange(
-        clamp(
-          Number((current + direction * step).toFixed(Math.max(decimalsOf(step), decimalsOf(current)))),
-          props.min,
-          props.max
-        )
-      )
+      props.onChange(stepNumber(current, direction, { step, min: props.min, max: props.max }))
     const atMax = Predicate.isNumber(props.value) && props.max !== undefined && props.value >= props.max
     const atMin = Predicate.isNumber(props.value) && props.min !== undefined && props.value <= props.min
     const disabled = props.disabled === true
+    const holding = Option.all({
+      delay: Option.fromNullishOr(props.stepHoldDelay),
+      interval: Option.fromNullishOr(props.stepHoldInterval)
+    })
     const parts = mergeStyles(controlParts, config.NumberInput?.styles, props.styles)
     const control = (direction: 1 | -1, blocked: boolean, edge: "first" | "last") =>
       h.button(
@@ -257,7 +335,11 @@ export const NumberInput = (config: Configs) => {
           h.AriaHidden(true),
           h.Disabled(disabled || blocked),
           h.DataAttribute("direction", direction === 1 ? "up" : "down"),
-          h.OnClick(stepped(direction))
+          h.OnClick(stepped(direction)),
+          ...Option.match(holding, {
+            onNone: () => [],
+            onSome: (hold) => [h.OnMount(Mount.mapMessage(HoldToStep(hold), Function.absurd<M>))]
+          })
         ],
         [
           h.svg(
@@ -285,12 +367,16 @@ export const NumberInput = (config: Configs) => {
       control(-1, atMin, "last")
     ])
     const onInput = (text: string) => {
-      const parsed = parseNumber(text, props)
+      const parsed = parseNumber(text, props, props.allowLeadingZeros !== false)
 
       return props.onChange(strict && Predicate.isNumber(parsed) ? clamp(parsed, props.min, props.max) : parsed)
     }
     const committed = (text: string) => {
-      const parsed = parseNumber(text.replace(new RegExp(`${escape(props.decimalSeparator ?? ".")}$`), ""), props)
+      const parsed = parseNumber(
+        text.replace(new RegExp(`${escape(props.decimalSeparator ?? ".")}$`), ""),
+        props,
+        props.trimLeadingZeroesOnBlur === false
+      )
 
       return props.onChange(Predicate.isNumber(parsed) ? clamp(parsed, props.min, props.max) : parsed)
     }
@@ -303,11 +389,13 @@ export const NumberInput = (config: Configs) => {
     const withControls = props.hideControls !== true && props.rightSection === undefined
     const display = formatNumber(props.value, props)
     const refusal = Mount.mapMessage(
-      RefuseInput({
+      FieldRulesMount({
         allowNegative: props.allowNegative !== false,
         allowDecimal: props.allowDecimal !== false,
         decimalScale: props.decimalScale ?? -1,
-        separator: props.decimalSeparator ?? "."
+        separator: props.decimalSeparator ?? ".",
+        isAllowed: props.isAllowed,
+        selectAllOnFocus: props.selectAllOnFocus === true
       }),
       Function.absurd<M>
     )

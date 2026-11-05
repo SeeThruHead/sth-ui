@@ -4,6 +4,7 @@ import { present } from "../../stories/dom.ts"
 import { demoApp } from "../../stories/harness.ts"
 import * as AllowDecimalDemo from "./demos/number-input/allow-decimal.ts"
 import * as AllowNegativeDemo from "./demos/number-input/allow-negative.ts"
+import * as ExtrasDemo from "./demos/number-input/extras.ts"
 import * as DecimalScaleDemo from "./demos/number-input/decimal-scale.ts"
 import * as DecimalSeparatorDemo from "./demos/number-input/decimal-separator.ts"
 import * as DisabledDemo from "./demos/number-input/disabled.ts"
@@ -265,5 +266,54 @@ export const Options: StoryObj = {
     await userEvent.type(big, "-")
     await userEvent.tab()
     await waitFor(() => expect(big).toHaveValue("-€ "))
+  }
+}
+
+export const Extras: StoryObj = {
+  render: demoApp(ExtrasDemo, { centered: true }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByRole("textbox", { name: "Lakh grouping" })).toHaveValue("12,34,567")
+    await expect(canvas.getByRole("textbox", { name: "Wan grouping" })).toHaveValue("123,4567")
+  }
+}
+
+export const UsingExtras: StoryObj = {
+  render: demoApp(ExtrasDemo, { centered: true }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const user = userEvent.setup()
+    const zeros = await canvas.findByRole("textbox", { name: "Leading zeros kept" })
+    await user.type(zeros, "007")
+    await waitFor(() => expect(zeros).toHaveValue("007"))
+    await user.tab()
+    await expect(zeros).toHaveValue("007")
+    const trimmed = canvas.getByRole("textbox", { name: "No leading zeros" })
+    await user.type(trimmed, "007")
+    await waitFor(() => expect(trimmed).toHaveValue("7"))
+    const allowed = canvas.getByRole<HTMLInputElement>("textbox", { name: "Up to 100" })
+    await user.type(allowed, "50")
+    await waitFor(() => expect(allowed).toHaveValue("50"))
+    await user.type(allowed, "0")
+    await expect(allowed).toHaveValue("50")
+    await user.tab()
+    await user.click(allowed)
+    await waitFor(() => expect([allowed.selectionStart, allowed.selectionEnd]).toEqual([0, 2]))
+    const hold = canvas.getByRole<HTMLInputElement>("textbox", { name: "Hold to step" })
+    const increase = present(
+      hold.closest("[data-variant]")?.parentElement?.querySelector<HTMLElement>("[data-direction=up]")
+    )
+    await user.pointer({ keys: "[MouseLeft>]", target: increase })
+    await waitFor(() => expect(Number(hold.value)).toBeGreaterThan(3))
+    await user.pointer({ keys: "[/MouseLeft]", target: increase })
+    const held = Number(hold.value)
+    await expect(
+      waitFor(() => expect(Number(hold.value)).toBeGreaterThan(held + 1), { timeout: 200 })
+    ).rejects.toThrow()
+    const custom = canvas.getByRole("textbox", { name: "Custom controls" })
+    await user.click(canvas.getByRole("button", { name: "Increment" }))
+    await waitFor(() => expect(custom).toHaveValue("6"))
+    await user.click(canvas.getByRole("button", { name: "Decrement" }))
+    await waitFor(() => expect(custom).toHaveValue("5"))
   }
 }

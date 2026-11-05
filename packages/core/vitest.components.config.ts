@@ -38,6 +38,7 @@ export default defineConfig({
         "**/ColorPicker/color.ts",
         "**/Highlight/highlighter.ts",
         "**/NumberFormatter/format.ts",
+        "**/Input/numberRules.ts",
         "src/styles/stylexClass.ts"
       ],
       reporter: ["text-summary", "text", "json"],
