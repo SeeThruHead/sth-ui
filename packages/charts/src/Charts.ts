@@ -12,6 +12,8 @@ import { FunnelChart } from "./FunnelChart/FunnelChart.ts"
 import type { FunnelChartConfig } from "./FunnelChart/FunnelChart.ts"
 import { GaugeChart } from "./GaugeChart/GaugeChart.ts"
 import type { GaugeChartConfig } from "./GaugeChart/GaugeChart.ts"
+import { Heatmap } from "./Heatmap/Heatmap.ts"
+import type { HeatmapConfig } from "./Heatmap/Heatmap.ts"
 import { LineChart } from "./LineChart/LineChart.ts"
 import type { LineChartConfig } from "./LineChart/LineChart.ts"
 import { PieChart } from "./PieChart/PieChart.ts"
@@ -39,6 +41,7 @@ export type ChartsComponents = {
   readonly ScatterChart?: ScatterChartConfig
   readonly BubbleChart?: BubbleChartConfig
   readonly GaugeChart?: GaugeChartConfig
+  readonly Heatmap?: HeatmapConfig
 }
 
 export type ChartsConfig = { readonly components?: ChartsComponents }
@@ -59,7 +62,8 @@ export const createCharts = (config: ChartsConfig = {}) => {
     RadialBarChart: RadialBarChart(components),
     ScatterChart: ScatterChart(components),
     BubbleChart: BubbleChart(components),
-    GaugeChart: GaugeChart(components)
+    GaugeChart: GaugeChart(components),
+    Heatmap: Heatmap(components)
   }
 }
 
