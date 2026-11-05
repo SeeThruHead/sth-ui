@@ -7,7 +7,9 @@ const suite = await packageSuite({
     "src/useOs/os.ts",
     "src/useValidatedState/validated.ts",
     "src/useQueue/queue.ts",
-    "src/useStateHistory/history.ts"
+    "src/useStateHistory/history.ts",
+    "src/useListState/list.ts",
+    "src/useSelection/selection.ts"
   ]
 })
 

@@ -34,7 +34,9 @@ export default defineConfig({
         "src/useOs/os.ts",
         "src/useValidatedState/validated.ts",
         "src/useQueue/queue.ts",
-        "src/useStateHistory/history.ts"
+        "src/useStateHistory/history.ts",
+        "src/useListState/list.ts",
+        "src/useSelection/selection.ts"
       ],
       reporter: ["text-summary", "text", "json"],
       reportsDirectory: "coverage/components",
