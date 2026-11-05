@@ -38,6 +38,7 @@ import { Container } from "./components/Container/Container.ts"
 import type { ContainerConfig } from "./components/Container/Container.ts"
 import { DataList } from "./components/DataList/DataList.ts"
 import type { DataListConfig } from "./components/DataList/DataList.ts"
+import { CopyButton } from "./components/CopyButton/CopyButton.ts"
 import { Dialog } from "./components/Dialog/Dialog.ts"
 import type { DialogConfig } from "./components/Dialog/Dialog.ts"
 import { Drawer } from "./components/Drawer/Drawer.ts"
@@ -319,6 +320,7 @@ export const createUi = (config: UiConfig = {}) => {
     CloseButton: CloseButton(components),
     Container: Container(components),
     DataList: DataList(components),
+    CopyButton: CopyButton(components),
     Dialog: Dialog(components),
     Drawer: Drawer(components),
     FloatingIndicator: FloatingIndicator(components),

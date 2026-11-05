@@ -15,7 +15,10 @@ export default defineConfig({
     browser: {
       enabled: true,
       headless: true,
-      provider: playwright({ launchOptions: { ...browserBinary, chromiumSandbox: true } }),
+      provider: playwright({
+        launchOptions: { ...browserBinary, chromiumSandbox: true },
+        contextOptions: { permissions: ["clipboard-read", "clipboard-write"] }
+      }),
       instances: [{ browser: "chromium" as const }],
       connectTimeout: 60_000
     },
