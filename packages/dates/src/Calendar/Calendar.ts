@@ -70,11 +70,12 @@ export type CalendarProps<M> = CalendarOptions &
     readonly getYearControlProps?: (year: DateString) => ControlState
     readonly onMonthMouseEnter?: (month: DateString) => M
     readonly onYearMouseEnter?: (year: DateString) => M
+    readonly onMouseLeave?: M
   }
 
 export type CalendarConfig = ComponentConfig<CalendarOptions, CalendarPart>
 
-type CalendarComponents = {
+export type CalendarComponents = {
   readonly Calendar?: CalendarConfig
   readonly CalendarHeader?: CalendarHeaderConfig
   readonly Month?: MonthConfig
@@ -294,6 +295,7 @@ export const Calendar =
       [
         ...getStyles("calendar", styles.calendar, props.fullWidth === true && styles.fullWidth),
         h.DataAttribute("calendar", ""),
+        ...(props.onMouseLeave === undefined ? [] : [h.OnMouseLeave(props.onMouseLeave)]),
         h.DataAttribute("level", level),
         ...(props.fullWidth === true ? [h.DataAttribute("full-width", "")] : []),
         ...(props.static === true

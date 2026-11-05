@@ -3,7 +3,14 @@ import { packageSuite } from "@sth-ui/testing/Suites.ts"
 const suite = await packageSuite({
   name: "dates-logic",
   include: ["src/**/*.test.ts"],
-  covered: ["src/date/date.ts", "src/Calendar/keys.ts", "src/Calendar/model.ts", "src/Calendar/levels.ts"]
+  covered: [
+    "src/date/date.ts",
+    "src/Calendar/keys.ts",
+    "src/Calendar/model.ts",
+    "src/Calendar/levels.ts",
+    "src/picker/selection.ts",
+    "src/picker/model.ts"
+  ]
 })
 
 export default {

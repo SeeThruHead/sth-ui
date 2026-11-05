@@ -14,6 +14,12 @@ import { YearsList } from "./YearsList/YearsList.ts"
 import type { YearsListConfig } from "./YearsList/YearsList.ts"
 import { WeekdaysRow } from "./WeekdaysRow/WeekdaysRow.ts"
 import type { WeekdaysRowConfig } from "./WeekdaysRow/WeekdaysRow.ts"
+import { DatePicker } from "./DatePicker/DatePicker.ts"
+import type { DatePickerConfig } from "./DatePicker/DatePicker.ts"
+import { MonthPicker } from "./MonthPicker/MonthPicker.ts"
+import type { MonthPickerConfig } from "./MonthPicker/MonthPicker.ts"
+import { YearPicker } from "./YearPicker/YearPicker.ts"
+import type { YearPickerConfig } from "./YearPicker/YearPicker.ts"
 
 export type DatesComponents = {
   readonly Day?: DayConfig
@@ -24,6 +30,9 @@ export type DatesComponents = {
   readonly MonthsList?: MonthsListConfig
   readonly YearsList?: YearsListConfig
   readonly Calendar?: CalendarConfig
+  readonly DatePicker?: DatePickerConfig
+  readonly MonthPicker?: MonthPickerConfig
+  readonly YearPicker?: YearPickerConfig
 }
 
 export type DatesConfig = { readonly components?: DatesComponents }
@@ -39,7 +48,10 @@ export const createDates = (config: DatesConfig = {}) => {
     CalendarHeader: CalendarHeader(components),
     MonthsList: MonthsList(components),
     YearsList: YearsList(components),
-    Calendar: Calendar(components)
+    Calendar: Calendar(components),
+    DatePicker: DatePicker(components),
+    MonthPicker: MonthPicker(components),
+    YearPicker: YearPicker(components)
   }
 }
 

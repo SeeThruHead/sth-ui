@@ -65,9 +65,8 @@ export const Keyboard: StoryObj = {
     await userEvent.keyboard("{Control>}{Shift>}{ArrowUp}{/Shift}{/Control}")
     await expect(await canvas.findByText("June 2015")).toBeVisible()
     await userEvent.keyboard("y")
-    await expect(await canvas.findByRole("button", { name: "June 2015" })).toBeVisible()
-    const may = canvas.getByRole("button", { name: "June 2015" })
-    may.focus()
+    await expect(await canvas.findByRole("button", { name: "September 2015" })).toBeVisible()
+    canvas.getByRole("button", { name: "June 2015" }).focus()
     await userEvent.keyboard("{ArrowDown}")
     await expect(canvas.getByRole("button", { name: "September 2015" })).toHaveFocus()
   }
