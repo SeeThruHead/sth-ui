@@ -132,6 +132,8 @@ import type { ColorSwatchConfig } from "./components/ColorSwatch/ColorSwatch.ts"
 import { EmptyState } from "./components/EmptyState/EmptyState.ts"
 import type { EmptyStateConfig } from "./components/EmptyState/EmptyState.ts"
 import { Combobox } from "./components/Combobox/Combobox.ts"
+import { Table, TableScrollContainer } from "./components/Table/Table.ts"
+import type { TableConfig, TableScrollContainerConfig } from "./components/Table/Table.ts"
 import { ComboboxPopover } from "./components/ComboboxPopover/ComboboxPopover.ts"
 import type { ComboboxPopoverConfig } from "./components/ComboboxPopover/ComboboxPopover.ts"
 import { NativeSelect } from "./components/NativeSelect/NativeSelect.ts"
@@ -342,6 +344,8 @@ export type Components = {
   readonly ColorPicker?: ColorPickerConfig
   readonly ColorSwatch?: ColorSwatchConfig
   readonly Combobox?: ComboboxConfig
+  readonly Table?: TableConfig
+  readonly TableScrollContainer?: TableScrollContainerConfig
   readonly ComboboxPopover?: ComboboxPopoverConfig
   readonly NativeSelect?: NativeSelectConfig
   readonly Breadcrumbs?: BreadcrumbsConfig
@@ -488,6 +492,8 @@ export const createUi = (config: UiConfig = {}) => {
     ColorPicker: ColorPicker(components),
     ColorSwatch: ColorSwatch(components),
     Combobox: Combobox(components),
+    Table: Table(components),
+    TableScrollContainer: TableScrollContainer(components),
     ComboboxPopover: ComboboxPopover(components),
     NativeSelect: NativeSelect(components),
     Breadcrumbs: Breadcrumbs(components),
