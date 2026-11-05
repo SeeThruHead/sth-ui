@@ -104,6 +104,14 @@ import { ModalsManager } from "./components/ModalsManager/ModalsManager.ts"
 import { Notifications } from "./components/Notifications/Notifications.ts"
 import type { NotificationsConfig } from "./components/Notifications/Notifications.ts"
 import { Spotlight } from "./components/Spotlight/Spotlight.ts"
+import {
+  Dropzone,
+  DropzoneAccept,
+  DropzoneFullScreen,
+  DropzoneIdle,
+  DropzoneReject
+} from "./components/Dropzone/Dropzone.ts"
+import type { DropzoneConfig, DropzoneFullScreenConfig } from "./components/Dropzone/Dropzone.ts"
 import type { SpotlightConfig } from "./components/Spotlight/Spotlight.ts"
 import type { ModalConfig } from "./components/Modal/Modal.ts"
 import { NavLink } from "./components/NavLink/NavLink.ts"
@@ -327,6 +335,8 @@ export type Components = {
   readonly Modal?: ModalConfig
   readonly Notifications?: NotificationsConfig
   readonly Spotlight?: SpotlightConfig
+  readonly Dropzone?: DropzoneConfig
+  readonly DropzoneFullScreen?: DropzoneFullScreenConfig
   readonly NavLink?: NavLinkConfig
   readonly Overlay?: OverlayConfig
   readonly Pagination?: PaginationConfig
@@ -484,6 +494,11 @@ export const createUi = (config: UiConfig = {}) => {
     ModalsManager: ModalsManager(components),
     Notifications: Notifications(components),
     Spotlight: Spotlight(components),
+    Dropzone: Dropzone(components),
+    DropzoneFullScreen: DropzoneFullScreen(components),
+    DropzoneAccept,
+    DropzoneReject,
+    DropzoneIdle,
     ModalRoot: ModalRoot(components),
     NavLink: NavLink(components),
     Overlay: Overlay(components),

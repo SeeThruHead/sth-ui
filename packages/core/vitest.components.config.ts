@@ -35,6 +35,8 @@ export default defineConfig({
         "src/components/Notifications/queue.ts",
         "src/hooks/hotkey.ts",
         "src/components/Spotlight/filter.ts",
+        "src/components/Dropzone/validate.ts",
+        "src/components/Dropzone/mimeTypes.ts",
         "**/initials.ts",
         "**/Tabs/keyboard.ts",
         "**/Toolbar/navigation.ts",
