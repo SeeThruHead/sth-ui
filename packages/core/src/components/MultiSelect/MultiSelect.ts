@@ -7,7 +7,7 @@ import type { Html, HtmlBuilder } from "foldkit/html"
 import { defineMessageUnion } from "foldkit/message"
 import type { Child } from "../../content.ts"
 import { listOf, mergeStyles, stylesApi, sx, withDefaults } from "../../styles/StylesApi.ts"
-import type { ComponentConfig, StylesApiProps } from "../../styles/StylesApi.ts"
+import type { ComponentConfig, StylesApiProps, Sx } from "../../styles/StylesApi.ts"
 import { inputVars } from "../Input/Input.stylex.ts"
 import { isShown } from "../Input/Input.ts"
 import { inputBase } from "../Input/InputBase.ts"
@@ -158,12 +158,26 @@ const styles = stylex.create({
   chevron: { display: "flex", alignItems: "center", justifyContent: "center", width: "18px" }
 })
 
+export type PillsComboboxStyles<M> = ReturnType<typeof stylesApi<M, MultiSelectPart>>
+
+export type PillsComboboxList = Pick<
+  FoldkitCombobox.Multi.ViewInputs<string>,
+  "items" | "itemToConfig" | "itemToValue" | "itemToDisplayText" | "isItemDisabled" | "itemsAttributes"
+> &
+  Partial<Pick<FoldkitCombobox.Multi.ViewInputs<string>, "itemsScrollAttributes">> & {
+    readonly selectedValues: ReadonlyArray<string>
+  }
+
 export type PillsComboboxWiring<M> = {
   readonly gotCombobox: (message: FoldkitCombobox.Message) => M
   readonly clickedBox: M
   readonly removedPill: (value: string) => M
   readonly cleared: M
   readonly keyDown: (key: string) => Option.Option<M>
+  readonly list?: (getStyles: PillsComboboxStyles<M>) => PillsComboboxList
+  readonly pills?: (pillStyles: ReadonlyArray<Sx>) => ReadonlyArray<Html>
+  readonly restingInputValue?: string
+  readonly showField?: boolean
 }
 
 export type PillsComboboxProps<M> = Omit<MultiSelectProps<M>, "toParentMessage"> & { readonly withChevron: boolean }
@@ -203,37 +217,45 @@ export const pillsCombobox = (own: MultiSelectConfig | undefined, config: PillsC
     const data = props.hidePickedOptions === true ? items.filter((item) => !picked.includes(item.value)) : items
     const clear = props.clearable === true && picked.length > 0 && interactive
     const placeholder = props.placeholder
-    const hidden = !searchable && placeholder === undefined
+    const hidden = !searchable && placeholder === undefined && wiring.showField !== true
     const describedBy = [
       isShown(props.error) ? `${inputId}-error` : "",
       props.description === undefined ? "" : `${inputId}-description`
     ]
       .filter((part) => part !== "")
       .join(" ")
-    const pills = picked.map((value) =>
-      pill(h, {
-        size,
-        disabled,
-        withRemoveButton: interactive,
-        onRemove: wiring.removedPill(value),
-        ...(props.variant === "filled" ? { variant: "contrast" as const } : {}),
-        children: [labelOf(value)],
-        styles: { root: listOf(parts.pill) }
-      })
-    )
+    const defaultPills = () =>
+      picked.map((value) =>
+        pill(h, {
+          size,
+          disabled,
+          withRemoveButton: interactive,
+          onRemove: wiring.removedPill(value),
+          ...(props.variant === "filled" ? { variant: "contrast" as const } : {}),
+          children: [labelOf(value)],
+          styles: { root: listOf(parts.pill) }
+        })
+      )
+    const pills = wiring.pills === undefined ? defaultPills() : wiring.pills(listOf(parts.pill))
+    const list =
+      wiring.list === undefined
+        ? {
+            ...listInputs(h, { ...props, data }, getStyles, {
+              query,
+              showAll: query === "",
+              isChosen: (value) => picked.includes(value)
+            }),
+            selectedValues: picked
+          }
+        : wiring.list(getStyles)
     const field = h.submodel({
       slotId: comboboxId,
       model: props.model.combobox,
       view: bundle.view,
       toParentMessage: wiring.gotCombobox,
       viewInputs: {
-        ...listInputs(h, { ...props, data }, getStyles, {
-          query,
-          showAll: query === "",
-          isChosen: (value) => picked.includes(value)
-        }),
-        selectedValues: picked,
-        restingInputValue: "",
+        ...list,
+        restingInputValue: wiring.restingInputValue ?? "",
         ...(placeholder === undefined ? {} : { inputPlaceholder: placeholder }),
         attributes: childAttributes(sx(h, styles.root)),
         inputWrapperAttributes: childAttributes([h.Id(`${comboboxId}-field-wrapper`), ...sx(h, styles.fieldWrapper)]),

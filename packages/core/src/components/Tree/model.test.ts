@@ -1,8 +1,11 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Option } from "effect"
 import {
+  defaultTreeNodeFilter,
   dropPosition,
+  filterTreeData,
   findTreeNode,
+  nodeLabelText,
   isDescendant,
   moveTreeNode,
   flatValues,
@@ -295,5 +298,34 @@ describe("Tree drag and drop", () => {
       target: "src",
       position: "after"
     })
+  })
+})
+
+type LabelledNode = {
+  readonly value: string
+  readonly label?: string
+  readonly children?: ReadonlyArray<LabelledNode>
+}
+
+describe("Tree search", () => {
+  const labelled: ReadonlyArray<LabelledNode> = [
+    { value: "src", label: "Source", children: [{ value: "src/app.ts", label: "App" }, { value: "src/tree.ts" }] },
+    { value: "docs", label: "Docs", children: [] },
+    { value: "readme", label: "Readme" }
+  ]
+
+  it("keeps matches and the parents leading to them", () => {
+    expect(nodeLabelText(labelled[0] ?? { value: "" })).toBe("Source")
+    expect(nodeLabelText({ value: "plain" })).toBe("plain")
+    expect(defaultTreeNodeFilter(" APP ", { value: "x", label: "App" })).toBe(true)
+    expect(filterTreeData(labelled, "  ")).toBe(labelled)
+    expect(filterTreeData(labelled, "tree")).toEqual([
+      { value: "src", label: "Source", children: [{ value: "src/tree.ts" }] }
+    ])
+    expect(filterTreeData(labelled, "docs").map((node) => node.value)).toEqual(["docs"])
+    expect(filterTreeData(labelled, "source")[0]?.children).toEqual(labelled[0]?.children)
+    expect(
+      filterTreeData(labelled, "r", (query, node) => node.value.startsWith(query)).map((node) => node.value)
+    ).toEqual(["readme"])
   })
 })

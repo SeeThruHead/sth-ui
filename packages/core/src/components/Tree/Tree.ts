@@ -36,6 +36,8 @@ export {
   isNodeIndeterminate,
   Message,
   Model,
+  defaultTreeNodeFilter,
+  filterTreeData,
   moveTreeNode,
   nodeChecked,
   nodeHasChildren,
@@ -50,6 +52,7 @@ export type {
   TreeDragDropPayload,
   TreeDragDropPosition,
   TreeExpandedState,
+  TreeNodeFilter,
   TreeNodeShape
 } from "./model.ts"
 
@@ -58,6 +61,7 @@ export type TreeNodeData = {
   readonly label: Child
   readonly children?: ReadonlyArray<TreeNodeData> | undefined
   readonly hasChildren?: boolean | undefined
+  readonly nodeProps?: { readonly disabled?: boolean } | undefined
 }
 
 export type TreeNodeActions<M> = {

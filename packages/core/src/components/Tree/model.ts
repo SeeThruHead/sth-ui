@@ -1,4 +1,4 @@
-import { Option, Schema } from "effect"
+import { Option, Predicate, Schema } from "effect"
 import { defineMessageUnion } from "foldkit/message"
 
 export type TreeNodeShape = {
@@ -168,7 +168,7 @@ const withoutNode = <Node extends Branch<Node>>(data: ReadonlyArray<Node>, value
     .filter((node) => node.value !== value)
     .map((node) => (node.children === undefined ? node : { ...node, children: withoutNode(node.children, value) }))
 
-const findNode = <Node extends Branch<Node>>(data: ReadonlyArray<Node>, value: string): Option.Option<Node> =>
+export const findNode = <Node extends Branch<Node>>(data: ReadonlyArray<Node>, value: string): Option.Option<Node> =>
   Option.fromNullishOr(
     data.reduce<Node | undefined>(
       (found, node) =>
@@ -211,6 +211,29 @@ export const moveTreeNode = <Node extends Branch<Node>>(
   return Option.match(findNode(data, draggedNode), {
     onNone: () => data,
     onSome: (moved) => insertNode(withoutNode(data, draggedNode), moved, targetNode, position)
+  })
+}
+
+export const nodeLabelText = (node: { readonly value: string; readonly label?: unknown }): string =>
+  Predicate.isString(node.label) ? node.label : node.value
+
+export type TreeNodeFilter<Node> = (query: string, node: Node) => boolean
+
+export const defaultTreeNodeFilter = (query: string, node: { readonly value: string; readonly label?: unknown }) =>
+  nodeLabelText(node).toLowerCase().includes(query.toLowerCase().trim())
+
+export const filterTreeData = <Node extends Branch<Node>>(
+  data: ReadonlyArray<Node>,
+  query: string,
+  filter: TreeNodeFilter<Node> = defaultTreeNodeFilter
+): ReadonlyArray<Node> => {
+  if (query.trim() === "") return data
+
+  return data.flatMap((node) => {
+    const children = filterTreeData(node.children ?? [], query, filter)
+    if (children.length > 0) return [{ ...node, children }]
+
+    return filter(query, node) ? [node] : []
   })
 }
 

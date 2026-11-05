@@ -266,6 +266,21 @@ export const chevronIcon = <M>(h: HtmlBuilder<M>, clear: boolean) =>
 
 export const sectionButtonStyles = styles.chevron
 
+export const optionStyles = {
+  dropdown: [dropdownStyles.dropdown, styles.dropdown],
+  scroll: styles.scroll,
+  option: styles.option,
+  active: styles.active,
+  disabled: styles.disabled,
+  empty: styles.empty,
+  check: styles.check,
+  checkActive: styles.checkActive
+}
+
+export const checkIconPath = checkPath
+
+export const emptyItem = empty
+
 export const comboboxWith = (
   own: ComboboxConfig | undefined,
   config: { readonly InputWrapper?: InputWrapperConfig }
