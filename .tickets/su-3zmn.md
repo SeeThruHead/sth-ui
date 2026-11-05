@@ -18,3 +18,9 @@ Tiptap based rich text editor. Mantine @mantine/tiptap; source ~/tmp/investigati
 
 Same bar as core components: Mantine's props and Styles API, stories with play functions, docs page, light/dark/phone, checks green with 100% coverage.
 
+
+## Notes
+
+**2026-11-05T23:37:52Z**
+
+Built so far (pushed): @sth-ui/tiptap package, RichTextEditor with create()/init/update, toolbar (sticky, offset), groups, generic and every named control from Mantine's controls table, Link, ColorPicker/Color/UnsetColor, SourceCode, Details, InvisibleCharacters, TableInsert and all table controls; content styled by node decorations (no stylesheet, Tiptap's injected CSS off); docs tiptap/rich-text-editor.mdx; 100% coverage. Left: (1) ImageUpload control + upload extension. Plan: uploadImageExtension(Image, { onImageUpload, onImageUploadError }) keeps the callbacks in extension options (as Mantine's getUploadImageExtension); the control's file input sends PickedImageFiles (Schema.instanceOf(File)); an UploadImages Command finds the editor, reads the options from editor.extensionManager, inserts placeholder image nodes (uploading attr + blob URL), runs onImageUpload with Effect.tryPromise, then setNodeMarkup on success or marks the error and removes it after Effect.sleep(3s); ids from Effect's Random, no module-level maps or setTimeout. Paste and drop need the extension's plugin to start uploads outside Foldkit, so they need a decision on running an Effect from a ProseMirror handler (lint allows Effect.run* only at entry points). (2) withTypographyStyles / withCodeHighlightStyles wait on the Typography decision (su-6kic).
