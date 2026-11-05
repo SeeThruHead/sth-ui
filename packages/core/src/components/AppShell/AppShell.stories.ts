@@ -7,6 +7,7 @@ import * as HeaderNavbarAsideFooterDemo from "./demos/header-navbar-aside-footer
 import * as AltLayoutDemo from "./demos/alt-layout.ts"
 import * as CollapsedAndNoOffsetDemo from "./demos/collapsed-and-no-offset.ts"
 import * as StaticModeDemo from "./demos/static-mode.ts"
+import * as ResizeDemo from "./demos/resize.ts"
 import {
   appShellAside,
   appShellFooter,
@@ -269,5 +270,99 @@ export const Disabled: StoryObj = {
     await expect(css(page).paddingTop).toBe("16px")
     await expect(css(page).paddingLeft).toBe("16px")
     await expect(page.parentElement).toHaveAttribute("data-disabled")
+  }
+}
+
+const pointer = (target: EventTarget, type: string, x: number, y: number) =>
+  target.dispatchEvent(
+    new PointerEvent(type, {
+      bubbles: true,
+      cancelable: true,
+      button: 0,
+      pointerId: 1,
+      isPrimary: true,
+      clientX: x,
+      clientY: y
+    })
+  )
+
+const middle = (element: Element) => {
+  const rect = box(element)
+
+  return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }
+}
+
+export const Resizing: StoryObj = {
+  render: demoApp(ResizeDemo),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const handle = await canvas.findByRole("separator", { name: "Resize navbar" })
+    const nav = canvas.getByRole("navigation")
+    await waitFor(() => expect(handle).toHaveAttribute("aria-valuenow", "220"))
+    await expect(handle).toHaveAttribute("aria-valuemin", "150")
+    await expect(handle).toHaveAttribute("aria-valuemax", "400")
+    await expect(handle).toHaveAttribute("aria-orientation", "vertical")
+    await expect(handle).toHaveAttribute("aria-controls", nav.id)
+    const start = middle(handle)
+    pointer(handle, "pointerdown", start.x, start.y)
+    await waitFor(() => expect(handle).toHaveAttribute("data-active"))
+    pointer(document, "pointermove", start.x + 60, start.y)
+    await waitFor(() => expect(box(nav).width).toBe(280))
+    await expect(nav.parentElement).toHaveAttribute("data-resizing")
+    await expect(canvas.getByText("Resizing, navbar 280")).toBeVisible()
+    pointer(document, "pointerup", start.x + 60, start.y)
+    await expect(await canvas.findByText("Resize ended, navbar 280")).toBeVisible()
+    await expect(nav.parentElement).not.toHaveAttribute("data-resizing")
+    await expect(box(canvas.getByRole("main")).left - box(nav).left).toBe(280)
+    const moved = middle(handle)
+    pointer(handle, "pointerdown", moved.x, moved.y)
+    await waitFor(() => expect(handle).toHaveAttribute("data-active"))
+    pointer(document, "pointermove", moved.x - 200, moved.y)
+    await expect(await canvas.findByText("navbar collapsed")).toBeVisible()
+    await waitFor(() => expect(box(nav).width).toBe(150))
+    await userEvent.keyboard("a")
+    await userEvent.keyboard("{Escape}")
+    await expect(await canvas.findByText("navbar expanded")).toBeVisible()
+    await waitFor(() => expect(box(nav).width).toBe(280))
+    pointer(handle, "pointerdown", moved.x, moved.y)
+    await waitFor(() => expect(handle).toHaveAttribute("data-active"))
+    pointer(document, "pointermove", moved.x + 10, moved.y)
+    pointer(document, "pointercancel", moved.x + 10, moved.y)
+    await waitFor(() => expect(handle).not.toHaveAttribute("data-active"))
+    handle.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 2 }))
+    await expect(handle).not.toHaveAttribute("data-active")
+    await userEvent.dblClick(handle)
+    await waitFor(() => expect(box(nav).width).toBe(220))
+  }
+}
+
+export const ResizingWithKeys: StoryObj = {
+  render: demoApp(ResizeDemo),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const headerHandle = await canvas.findByRole("separator", { name: "Header height" })
+    await expect(headerHandle).toHaveAttribute("aria-orientation", "horizontal")
+    headerHandle.focus()
+    await userEvent.keyboard("{ArrowDown}")
+    await waitFor(() => expect(box(canvas.getByRole("banner")).height).toBe(60))
+    await userEvent.keyboard("{Shift>}{ArrowUp}{/Shift}")
+    await waitFor(() => expect(box(canvas.getByRole("banner")).height).toBe(40))
+    await userEvent.keyboard("{ArrowLeft}x")
+    await expect(headerHandle).toHaveAttribute("aria-valuenow", "40")
+    const top = middle(headerHandle)
+    pointer(headerHandle, "pointerdown", top.x, top.y)
+    await waitFor(() => expect(document.body.style.cursor).toBe("row-resize"))
+    pointer(document, "pointermove", top.x, top.y + 30)
+    pointer(document, "pointerup", top.x, top.y + 30)
+    await waitFor(() => expect(box(canvas.getByRole("banner")).height).toBe(70))
+    const asideHandle = canvas.getByRole("separator", { name: "Resize aside" })
+    asideHandle.focus()
+    await userEvent.keyboard("{End}")
+    await waitFor(() => expect(box(canvas.getByRole("complementary")).width).toBe(320))
+    const footerHandle = canvas.getByRole("separator", { name: "Resize footer" })
+    await expect(footerHandle).toHaveAttribute("aria-valuemin", "0")
+    footerHandle.focus()
+    await userEvent.keyboard("{ArrowUp}")
+    await waitFor(() => expect(box(canvas.getByRole("contentinfo")).height).toBe(50))
   }
 }

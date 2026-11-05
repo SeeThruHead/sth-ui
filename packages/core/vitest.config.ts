@@ -30,6 +30,7 @@ const suite = await packageSuite({
     "src/components/Tooltip/model.ts",
     "src/components/Input/numberRules.ts",
     "src/components/Splitter/model.ts",
+    "src/components/AppShell/model.ts",
     "src/components/OverflowList/model.ts",
     "src/components/CopyButton/model.ts",
     "src/components/FloatingWindow/model.ts",

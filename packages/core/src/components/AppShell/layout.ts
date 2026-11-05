@@ -1,4 +1,5 @@
 import { everyPoint, points, sizeValue, spacing } from "../../styles/styleProps.ts"
+import { rem } from "../../theme/units.ts"
 import type { Breakpoint, Point, Responsive, StyleValue } from "../../styles/styleProps.ts"
 import { shellVars } from "./AppShell.stylex.ts"
 import { shellNames } from "./names.ts"
@@ -31,6 +32,14 @@ export type Shell = {
   readonly mode: ShellMode
   readonly layout: ShellLayout
   readonly disabled: boolean
+  readonly sizes?: ShellSizes | undefined
+}
+
+export type ShellSizes = {
+  readonly navbar?: number | undefined
+  readonly aside?: number | undefined
+  readonly header?: number | undefined
+  readonly footer?: number | undefined
 }
 
 type Side = {
@@ -43,6 +52,7 @@ type Side = {
   readonly column: string
   readonly grid: string
   readonly docked: boolean
+  readonly handle: string
 }
 
 type Edge = { readonly height: string; readonly offset: string }
@@ -65,7 +75,8 @@ const absent: Side = {
   row: "auto",
   column: "auto",
   grid: "0px",
-  docked: false
+  docked: false,
+  handle: "none"
 }
 
 const isMobile = (point: Point, breakpoint: Breakpoint): boolean => points.indexOf(point) < points.indexOf(breakpoint)
@@ -75,14 +86,21 @@ const side = (
   point: Point,
   shell: Shell,
   hide: string,
-  column: string
+  column: string,
+  resized: number | undefined
 ): Side => {
   if (config === undefined) return absent
   if (isMobile(point, config.breakpoint))
     return { ...absent, width: "100%", transform: config.collapsed?.mobile === true ? hide : "none" }
-  const width = sizeAt(config.width, point)
+  const width = resized === undefined ? sizeAt(config.width, point) : `min(${rem(resized)}, 100vw)`
   const collapsed = config.collapsed?.desktop === true
-  const open: Side = { ...absent, width, offset: collapsed ? "0px" : width, transform: collapsed ? hide : "none" }
+  const open: Side = {
+    ...absent,
+    width,
+    offset: collapsed ? "0px" : width,
+    transform: collapsed ? hide : "none",
+    handle: collapsed ? "none" : "block"
+  }
   if (shell.mode === "fixed") return open
   if (collapsed) return { ...open, width: "0px", display: "none" }
 
@@ -96,9 +114,9 @@ const side = (
   }
 }
 
-const edge = (config: EdgeConfiguration | undefined, point: Point, shell: Shell): Edge => {
+const edge = (config: EdgeConfiguration | undefined, point: Point, shell: Shell, resized: number | undefined): Edge => {
   if (config === undefined) return { height: "0px", offset: "0px" }
-  const height = sizeAt(config.height, point)
+  const height = resized === undefined ? sizeAt(config.height, point) : `min(${rem(resized)}, 100dvh)`
   const offsets = shell.mode === "static" || config.offset !== false
   const hidden = shell.mode === "fixed" && config.collapsed === true
 
@@ -106,10 +124,17 @@ const edge = (config: EdgeConfiguration | undefined, point: Point, shell: Shell)
 }
 
 const valuesAt = (shell: Shell, point: Point): { readonly [Name in ShellName]: string } => {
-  const navbar = side(shell.navbar, point, shell, `translateX(calc(${shellVars.navbarWidth} * -1))`, "1")
-  const aside = side(shell.aside, point, shell, `translateX(${shellVars.asideWidth})`, "3")
-  const header = edge(shell.header, point, shell)
-  const footer = edge(shell.footer, point, shell)
+  const navbar = side(
+    shell.navbar,
+    point,
+    shell,
+    `translateX(calc(${shellVars.navbarWidth} * -1))`,
+    "1",
+    shell.sizes?.navbar
+  )
+  const aside = side(shell.aside, point, shell, `translateX(${shellVars.asideWidth})`, "3", shell.sizes?.aside)
+  const header = edge(shell.header, point, shell, shell.sizes?.header)
+  const footer = edge(shell.footer, point, shell, shell.sizes?.footer)
   const offset = (value: string): string => (shell.disabled ? "0px" : value)
 
   return {
@@ -120,6 +145,7 @@ const valuesAt = (shell: Shell, point: Point): { readonly [Name in ShellName]: s
     navbarDisplay: navbar.display,
     navbarRow: navbar.row,
     navbarColumn: navbar.column,
+    navbarHandle: navbar.handle,
     asideWidth: aside.width,
     asideOffset: offset(aside.offset),
     asideTransform: aside.transform,
@@ -127,6 +153,7 @@ const valuesAt = (shell: Shell, point: Point): { readonly [Name in ShellName]: s
     asideDisplay: aside.display,
     asideRow: aside.row,
     asideColumn: aside.column,
+    asideHandle: aside.handle,
     headerHeight: header.height,
     headerOffset: offset(header.offset),
     footerHeight: footer.height,

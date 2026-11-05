@@ -1,6 +1,6 @@
 ---
 id: su-cmcf
-status: open
+status: closed
 deps: [su-rksd]
 links: []
 created: 2026-11-03T05:39:53Z
@@ -18,3 +18,9 @@ Mantine's AppShell resize controller (useAppShellResize, AppShell.ResizeHandle):
 
 Resize handles per section with Mantine's props, sizes fed back into AppShell's layout, keyboard and pointer resizing with min/max, stories with play functions, docs section, checks green with 100% coverage.
 
+
+## Notes
+
+**2026-11-05T21:30:31Z**
+
+Built: AppShellResize model (min/max/collapseThreshold/label, initialSizes, Resized/ResizeEnded/CollapseChanged), subscriptions for the drag, separator handles with pointer, keyboard, Escape and double-click reset; sizes feed the per-breakpoint layout vars; docs layout/app-shell.mdx Resizing.

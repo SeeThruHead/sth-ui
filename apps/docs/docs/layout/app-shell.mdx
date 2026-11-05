@@ -74,8 +74,27 @@ live in a box. The navbar and aside stick while the main area scrolls.
 
 `disabled` renders only `main`, with no offsets, for pages that don't use the frame.
 
-## Not ported yet
+## Resizing
 
-Resizing a part by dragging (Mantine's `resize` and `AppShell.ResizeHandle`) is its own ticket, because in
-Foldkit it needs state your app holds. Breakpoints are the theme's names (`xs` to `xl`), not pixel numbers,
-because StyleX fixes media queries at build time. Right-to-left transforms are not ported.
+Mantine's `useAppShellResize` is a small model here. Keep `AppShellResize.init({ id, navbar, aside, header, footer,
+initialSizes })` in your Model, route its Messages through `AppShellResize.update`, add `AppShell.subscriptions`
+(lifted to your Model) for the drag, and pass `resize: { model, toParentMessage }` to the shell. Each section given
+options (`min`, `max`, `collapseThreshold`, `label`) gets a separator handle on its inner edge. Drag it, or focus it
+and use the arrow keys (10px, 50px with Shift), `Home` and `End`; `Escape` cancels a drag and a double click goes back
+to the configured size. `update` reports `Resized` while dragging, `ResizeEnded` with every section's size, and
+`CollapseChanged` when a size crosses `collapseThreshold`. Handles hide below a side's breakpoint and while it is
+collapsed, and the `resizeHandle` part styles them.
+
+<Example
+  height={500}
+  story="layout-appshell--resizing"
+  caption="Drag the edges of the navbar, aside, header and footer"
+/>
+
+## Differences from Mantine
+
+- Breakpoints are the theme's names (`xs` to `xl`), not pixel numbers, because StyleX fixes media queries at build
+  time.
+- Right-to-left transforms are not ported; `AppShellResize.init({ dir: "rtl" })` flips the drag direction only.
+- The resize controller's `setSize`, `reset` and `resetAll` are functions on the model (`AppShellResize.setSize`,
+  `resetSize`, `resetAll`), and sizes are reported as `Option`s.

@@ -60,6 +60,14 @@ export const shellRules = stylex.create({
       [breakpoints.lg]: shellVars.navbarColumn_lg,
       [breakpoints.xl]: shellVars.navbarColumn_xl
     },
+    [shellVars.navbarHandle]: {
+      default: shellVars.navbarHandle_base,
+      [breakpoints.xs]: shellVars.navbarHandle_xs,
+      [breakpoints.sm]: shellVars.navbarHandle_sm,
+      [breakpoints.md]: shellVars.navbarHandle_md,
+      [breakpoints.lg]: shellVars.navbarHandle_lg,
+      [breakpoints.xl]: shellVars.navbarHandle_xl
+    },
     [shellVars.asideWidth]: {
       default: shellVars.asideWidth_base,
       [breakpoints.xs]: shellVars.asideWidth_xs,
@@ -115,6 +123,14 @@ export const shellRules = stylex.create({
       [breakpoints.md]: shellVars.asideColumn_md,
       [breakpoints.lg]: shellVars.asideColumn_lg,
       [breakpoints.xl]: shellVars.asideColumn_xl
+    },
+    [shellVars.asideHandle]: {
+      default: shellVars.asideHandle_base,
+      [breakpoints.xs]: shellVars.asideHandle_xs,
+      [breakpoints.sm]: shellVars.asideHandle_sm,
+      [breakpoints.md]: shellVars.asideHandle_md,
+      [breakpoints.lg]: shellVars.asideHandle_lg,
+      [breakpoints.xl]: shellVars.asideHandle_xl
     },
     [shellVars.headerHeight]: {
       default: shellVars.headerHeight_base,
