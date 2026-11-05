@@ -111,7 +111,12 @@ describe("month layout, as getMonthViewEvents", () => {
 
   it("leaves out days of other months when asked", () => {
     const weeks = monthViewEvents({ events, date: "2025-01-15", withOutsideDays: false, consistentWeeks: false })
-    expect(weeks[0]?.days).toEqual(["2025-01-01", "2025-01-02", "2025-01-03", "2025-01-04", "2025-01-05"])
-    expect(weeks[0]?.segments.map((item) => [item.event.id, item.hanging])).toEqual([["trip", "both"]])
+    expect(weeks[0]?.days).toHaveLength(7)
+    expect(weeks[0]?.segments.map((item) => [item.event.id, item.hanging])).toEqual([["trip", "end"]])
+    const february = [event("feb", "2025-02-03 09:00:00", "2025-02-03 10:00:00")]
+    expect(monthViewEvents({ events: february, date: "2025-01-15", withOutsideDays: false })[5]?.segments).toEqual([])
+    expect(monthViewEvents({ events: february, date: "2025-01-15" })[5]?.segments).toHaveLength(1)
+    const huge = [event("huge", "2024-12-01 00:00:00", "2025-03-01 00:00:00")]
+    expect(monthViewEvents({ events: huge, date: "2025-01-15" })[2]?.segments[0]?.hanging).toBe("both")
   })
 })

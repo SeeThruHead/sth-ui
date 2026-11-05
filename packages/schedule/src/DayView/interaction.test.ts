@@ -80,19 +80,23 @@ describe("day view grid math", () => {
   })
 })
 
+const across = (from: string, to: string) =>
+  run([Message.StartedDaySelect({ date: from }), Message.MovedPointer({ date: to, minutes: 0 }), Message.Released()])
+    .outMessages
+
 describe("day view interactions, as the drag, resize and slot select hooks", () => {
   it("drags an event and drops it", () => {
-    const dragging = run([Message.StartedDrag({ date: "2025-01-15", allDay: false, eventId: "a", minutes: 125 })])
+    const dragging = run([Message.StartedDrag({ date: "2025-01-15", target: "slot", eventId: "a", minutes: 125 })])
     expect(dragging.model.interaction).toEqual({
       _tag: "Dragging",
       eventId: "a",
-      allDay: false,
+      target: "slot",
       start: time("10:00:00"),
       end: time("11:00:00"),
       valid: true
     })
     const done = run([
-      Message.StartedDrag({ date: "2025-01-15", allDay: false, eventId: "a", minutes: 125 }),
+      Message.StartedDrag({ date: "2025-01-15", target: "slot", eventId: "a", minutes: 125 }),
       Message.MovedPointer({ date: "2025-01-15", minutes: 245 }),
       Message.Released()
     ])
@@ -101,17 +105,17 @@ describe("day view interactions, as the drag, resize and slot select hooks", () 
       OutMessage.EventDropped({ eventId: "a", newStart: time("12:00:00"), newEnd: time("13:00:00") })
     ])
     expect(
-      run([Message.StartedDrag({ date: "2025-01-15", allDay: false, eventId: "a", minutes: 70 }), Message.Released()])
+      run([Message.StartedDrag({ date: "2025-01-15", target: "slot", eventId: "a", minutes: 70 }), Message.Released()])
         .outMessages
     ).toEqual([])
     expect(
-      run([Message.StartedDrag({ date: "2025-01-15", allDay: false, eventId: "gone", minutes: 70 })]).model
+      run([Message.StartedDrag({ date: "2025-01-15", target: "slot", eventId: "gone", minutes: 70 })]).model
     ).toEqual(init())
   })
 
   it("rejects drops that overlap or that the caller refuses", () => {
     const strict = { ...context, preventEventOverlap: true }
-    const over = run([Message.StartedDrag({ date: "2025-01-15", allDay: false, eventId: "a", minutes: 185 })], strict)
+    const over = run([Message.StartedDrag({ date: "2025-01-15", target: "slot", eventId: "a", minutes: 185 })], strict)
     expect(over.model.interaction).toMatchObject({ valid: false })
     expect(update(over.model, Message.Released(), strict).outMessages).toEqual([
       OutMessage.DropRejected({
@@ -124,7 +128,7 @@ describe("day view interactions, as the drag, resize and slot select hooks", () 
     ])
     expect(
       run(
-        [Message.StartedDrag({ date: "2025-01-15", allDay: false, eventId: "a", minutes: 125 }), Message.Released()],
+        [Message.StartedDrag({ date: "2025-01-15", target: "slot", eventId: "a", minutes: 125 }), Message.Released()],
         {
           ...context,
           canDropEvent: () => false
@@ -209,7 +213,7 @@ describe("day view interactions, as the drag, resize and slot select hooks", () 
 
   it("keeps an interaction whose event disappeared, then ends it quietly", () => {
     const dragging: Model = {
-      interaction: { _tag: "Dragging", eventId: "gone", allDay: false, start: "", end: "", valid: true }
+      interaction: { _tag: "Dragging", eventId: "gone", target: "slot", start: "", end: "", valid: true }
     }
     const resizing: Model = {
       interaction: { _tag: "Resizing", eventId: "gone", edge: "end", start: "", end: "", valid: true }
@@ -276,7 +280,7 @@ describe("day view interactions, as the drag, resize and slot select hooks", () 
     const trip = { id: "trip", title: "Trip", start: "2025-01-15 00:00:00", end: "2025-01-17 00:00:00", color: "blue" }
     const dragging = run(
       [
-        Message.StartedDrag({ date: "2025-01-16", allDay: true, eventId: "trip", minutes: 0 }),
+        Message.StartedDrag({ date: "2025-01-16", target: "midnight", eventId: "trip", minutes: 0 }),
         Message.MovedPointer({ date: "2025-01-18", minutes: 300 })
       ],
       { ...context, events: [trip] }
@@ -284,7 +288,27 @@ describe("day view interactions, as the drag, resize and slot select hooks", () 
     expect(dragging.model.interaction).toMatchObject({
       start: "2025-01-18 00:00:00",
       end: "2025-01-20 00:00:00",
-      allDay: true
+      target: "midnight"
     })
+  })
+
+  it("drags month events to the same time on another day", () => {
+    const moved = run([
+      Message.StartedDrag({ date: "2025-01-20", target: "sameTime", eventId: "a", minutes: 0 }),
+      Message.Released()
+    ])
+    expect(moved.outMessages).toEqual([
+      OutMessage.EventDropped({ eventId: "a", newStart: "2025-01-20 09:00:00", newEnd: "2025-01-20 10:00:00" })
+    ])
+  })
+
+  it("selects whole days by dragging across them", () => {
+    expect(across("2025-01-15", "2025-01-13")).toEqual([
+      OutMessage.SlotsSelected({ rangeStart: "2025-01-13 00:00:00", rangeEnd: "2025-01-15 23:59:59" })
+    ])
+    expect(across("2025-01-13", "2025-01-16")).toEqual([
+      OutMessage.SlotsSelected({ rangeStart: "2025-01-13 00:00:00", rangeEnd: "2025-01-16 23:59:59" })
+    ])
+    expect(across("2025-01-13", "2025-01-13")).toEqual([])
   })
 })

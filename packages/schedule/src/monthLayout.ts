@@ -1,9 +1,10 @@
-import { dayOfWeek, endOfMonth, monthDays, startOfMonth } from "@sth-ui/dates/date/date.ts"
+import { addDays, dayNumber, endOfMonth, endOfWeek, startOfMonth, startOfWeek } from "@sth-ui/dates/date/date.ts"
 import type { DateString, DayOfWeek } from "@sth-ui/dates/date/date.ts"
+import { Array as Arr } from "effect"
 import { dateOf } from "./datetime.ts"
 import type { ScheduleEvent } from "./events.ts"
 import { sortEvents } from "./recurrence.ts"
-import { lastDayOf } from "./weekLayout.ts"
+import { lastDayOf, weekDays } from "./weekLayout.ts"
 import type { Hanging } from "./weekLayout.ts"
 
 export type MonthSegment = {
@@ -25,7 +26,7 @@ export type MonthDayEvents = {
 }
 
 export type MonthWeek = {
-  readonly days: ReadonlyArray<DateString>
+  readonly days: Arr.NonEmptyReadonlyArray<DateString>
   readonly segments: ReadonlyArray<MonthSegment>
   readonly background: ReadonlyArray<MonthSpan>
   readonly dayEvents: ReadonlyArray<MonthDayEvents>
@@ -128,35 +129,33 @@ const segmentsOf = (rowed: ReadonlyArray<Rowed>, days: ReadonlyArray<DateString>
     }))
   )
 
-const visibleWeek = (week: ReadonlyArray<DateString>, options: MonthOptions) => {
-  if (options.withWeekendDays !== false) return week
-  const weekend = options.weekendDays ?? [0, 6]
-
-  return week.filter((day) => !weekend.includes(dayOfWeek(day)))
-}
-
 const firstOfEach = (events: ReadonlyArray<ScheduleEvent>) =>
   events.filter((event, index) => events.findIndex((other) => other.id === event.id) === index)
 
-export const monthWeeks = (date: DateString, options: MonthOptions = {}): ReadonlyArray<ReadonlyArray<DateString>> =>
-  monthDays({
-    month: date,
-    firstDayOfWeek: options.firstDayOfWeek ?? 1,
-    consistentWeeks: options.consistentWeeks ?? true
-  }).map((week) => visibleWeek(week, options))
+export const monthWeeks = (
+  date: DateString,
+  options: MonthOptions = {}
+): Arr.NonEmptyReadonlyArray<Arr.NonEmptyReadonlyArray<DateString>> => {
+  const firstDayOfWeek = options.firstDayOfWeek ?? 1
+  const first = startOfWeek(startOfMonth(date), firstDayOfWeek)
+  const last = endOfWeek(endOfMonth(date), firstDayOfWeek)
+  const count = options.consistentWeeks === false ? (dayNumber(last) - dayNumber(first) + 1) / 7 : 6
+
+  return Arr.makeBy(count, (index) => weekDays(addDays(first, index * 7), { ...options, firstDayOfWeek }))
+}
 
 export const monthViewEvents = (
   input: MonthOptions & { readonly events: ReadonlyArray<ScheduleEvent>; readonly date: DateString }
-): ReadonlyArray<MonthWeek> => {
+): Arr.NonEmptyReadonlyArray<MonthWeek> => {
   const max = clampMaxEvents(input.maxEventsPerDay)
   const first = startOfMonth(input.date)
   const last = endOfMonth(input.date)
   const inMonth = (day: DateString) => input.withOutsideDays !== false || (day >= first && day <= last)
   const events = sortEvents(firstOfEach(input.events))
 
-  return monthWeeks(input.date, input).map((week) => {
-    const days = week.filter(inMonth)
-    const within = events.filter((event) => coverage(event, days).covered)
+  return Arr.map(monthWeeks(input.date, input), (days) => {
+    const shown = days.filter(inMonth)
+    const within = events.filter((event) => coverage(event, shown).covered)
     const foreground = within.filter((event) => event.display !== "background")
     const placed = reserveRows(foreground, days)
 

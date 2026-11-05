@@ -1,7 +1,7 @@
 import { Cause, Effect, Option, Queue, Schema, Stream } from "effect"
 import * as Mount from "foldkit/mount"
 import type { EventId } from "../events.ts"
-import { Message } from "./interaction.ts"
+import { DragTarget, Message } from "./interaction.ts"
 
 const Gesture = Schema.Union([
   Message.StartedDrag,
@@ -10,7 +10,8 @@ const Gesture = Schema.Union([
   Message.MovedPointer,
   Message.Released,
   Message.Cancelled,
-  Message.DroppedExternal
+  Message.DroppedExternal,
+  Message.StartedDaySelect
 ])
 type Gesture = typeof Gesture.Type
 
@@ -24,6 +25,15 @@ const numberAt = (element: Element, name: string) => Number(element.getAttribute
 
 const closest = (target: EventTarget | null, selector: string): Option.Option<Element> =>
   target instanceof Element ? Option.fromNullishOr(target.closest(selector)) : Option.none()
+
+const dragTargetOf = (owner: Element): DragTarget => {
+  if (owner.closest("[data-all-day-row]") !== null) return "midnight"
+
+  return owner.closest("[data-month-grid]") === null ? "slot" : "sameTime"
+}
+
+const storedTarget = (root: Element): DragTarget =>
+  Schema.decodeUnknownSync(DragTarget)(root.getAttribute("data-press-target"))
 
 const idOf = (element: Element, name: string, numeric: string): EventId => {
   const id = String(element.getAttribute(name))
@@ -47,8 +57,23 @@ const pointAt = (grid: Element, clientY: number) => {
   return { date: String(grid.getAttribute("data-date")), minutes: ratio * numberAt(grid, "data-grid-minutes") }
 }
 
+const contains = (element: Element, event: MouseEvent) => {
+  const box = element.getBoundingClientRect()
+
+  return (
+    event.clientX >= box.left && event.clientX < box.right && event.clientY >= box.top && event.clientY < box.bottom
+  )
+}
+
+const cellAt = (root: HTMLElement, event: MouseEvent) =>
+  Option.fromNullishOr(Array.from(root.querySelectorAll("[data-day-cell]")).find((cell) => contains(cell, event))).pipe(
+    Option.map((cell) => ({ date: String(cell.getAttribute("data-date")), minutes: 0 }))
+  )
+
 const pointOf = (root: HTMLElement, event: MouseEvent) =>
-  Option.map(gridAt(root, event.clientX), (grid) => pointAt(grid, event.clientY))
+  Option.orElse(cellAt(root, event), () =>
+    Option.map(gridAt(root, event.clientX), (grid) => pointAt(grid, event.clientY))
+  )
 
 const begin = (root: HTMLElement, event: PointerEvent) => {
   root.setAttribute("data-press-x", String(event.clientX))
@@ -85,7 +110,7 @@ const pressEvent = (root: HTMLElement, event: PointerEvent) =>
       begin(root, event)
       root.setAttribute("data-press-event", String(owner.getAttribute("data-event-id")))
       root.toggleAttribute("data-press-numeric", owner.hasAttribute("data-event-numeric"))
-      root.toggleAttribute("data-press-all-day", owner.closest("[data-all-day-row]") !== null)
+      root.setAttribute("data-press-target", dragTargetOf(owner))
 
       return true
     }
@@ -107,11 +132,18 @@ const pressSlot = (root: HTMLElement, event: PointerEvent, offer: Offer) =>
     }
   )
 
+const pressDay = (root: HTMLElement, event: PointerEvent, offer: Offer) =>
+  Option.map(
+    closest(event.target, "[data-day-cell]").pipe(Option.filter(() => root.hasAttribute("data-select"))),
+    (cell) => activate(root, event, offer, Message.StartedDaySelect({ date: String(cell.getAttribute("data-date")) }))
+  )
+
 const press = (root: HTMLElement, offer: Offer) => (event: PointerEvent) => {
   if (event.button !== 0) return
   if (pressResize(root, event, offer)) return
   if (pressEvent(root, event)) return
-  pressSlot(root, event, offer)
+  if (pressSlot(root, event, offer)) return
+  pressDay(root, event, offer)
 }
 
 const travelled = (root: HTMLElement, event: PointerEvent) =>
@@ -123,8 +155,8 @@ const startPendingDrag = (root: HTMLElement, event: PointerEvent, offer: Offer) 
   root.removeAttribute("data-press-event")
   root.setAttribute("data-interacting", "")
   root.setAttribute("data-moved", "")
-  const allDay = root.hasAttribute("data-press-all-day")
-  Option.map(pointOf(root, event), (point) => offer(Message.StartedDrag({ eventId, allDay, ...point })))
+  const target = storedTarget(root)
+  Option.map(pointOf(root, event), (point) => offer(Message.StartedDrag({ eventId, target, ...point })))
 }
 
 const move = (root: HTMLElement, offer: Offer) => (event: PointerEvent) => {
@@ -204,7 +236,8 @@ export const WatchTimeGrid = Mount.defineStream("ScheduleTimeGrid", {
     Message.MovedPointer,
     Message.Released,
     Message.Cancelled,
-    Message.DroppedExternal
+    Message.DroppedExternal,
+    Message.StartedDaySelect
   ],
   execute: ({ element }) =>
     Stream.callback<Gesture>((queue) =>

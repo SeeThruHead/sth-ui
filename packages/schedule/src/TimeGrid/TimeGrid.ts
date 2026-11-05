@@ -124,10 +124,20 @@ export const timeGridStyles = stylex.create({
 
 const isSlot = (element: Element): element is HTMLButtonElement => element instanceof HTMLButtonElement
 
-const columnsOf = (container: Element): ReadonlyArray<ReadonlyArray<HTMLButtonElement>> =>
-  Array.from(container.querySelectorAll("[data-time-grid]")).map((grid) =>
-    Array.from(grid.querySelectorAll("[data-time-slot]")).filter(isSlot)
+const groupsOf = (container: Element, group: string, item: string): ReadonlyArray<ReadonlyArray<HTMLButtonElement>> =>
+  Array.from(container.querySelectorAll(group)).map((element) =>
+    Array.from(element.querySelectorAll(item)).filter(isSlot)
   )
+
+const transpose = <A>(rows: ReadonlyArray<ReadonlyArray<A>>): ReadonlyArray<ReadonlyArray<A>> =>
+  Array.from({ length: Math.max(0, ...rows.map((row) => row.length)) }, (_, column) =>
+    rows.flatMap((row) => row.slice(column, column + 1))
+  )
+
+const columnsOf = (container: Element, layout: string): ReadonlyArray<ReadonlyArray<HTMLButtonElement>> =>
+  layout === "rows"
+    ? transpose(groupsOf(container, "[data-month-week]", "[data-day-cell]"))
+    : groupsOf(container, "[data-time-grid]", "[data-time-slot]")
 
 const positionOf = (columns: ReadonlyArray<ReadonlyArray<HTMLButtonElement>>, target: EventTarget | null) =>
   Option.fromNullishOr(
@@ -136,8 +146,8 @@ const positionOf = (columns: ReadonlyArray<ReadonlyArray<HTMLButtonElement>>, ta
       .find((entry) => entry.slot === target)
   )
 
-const slotKeys = (container: Element) => (event: KeyboardEvent) => {
-  const columns = columnsOf(container)
+const slotKeys = (container: Element, layout: string) => (event: KeyboardEvent) => {
+  const columns = columnsOf(container, layout)
   const size = { columns: columns.length, slots: Math.max(0, ...columns.map((slots) => slots.length)) }
   Option.map(
     Option.flatMap(positionOf(columns, event.target), ({ position }) => slotTarget(event.key, position, size)),
@@ -162,14 +172,14 @@ const scrollToTime = (element: Element, startScrollTime: string) => {
 }
 
 export const GridBehaviour = Mount.defineStream("ScheduleGridBehaviour", {
-  args: { startScrollTime: Schema.String },
+  args: { startScrollTime: Schema.String, layout: Schema.Literals(["columns", "rows"]) },
   messages: [Schema.Never],
-  execute: ({ element, startScrollTime }) =>
+  execute: ({ element, startScrollTime, layout }) =>
     Stream.callback<never>(() =>
       Effect.acquireRelease(
         Effect.sync(() => {
           scrollToTime(element, startScrollTime)
-          const listener = slotKeys(element)
+          const listener = slotKeys(element, layout)
           element.ownerDocument.addEventListener("keydown", listener)
 
           return () => element.ownerDocument.removeEventListener("keydown", listener)
@@ -296,7 +306,7 @@ const eventNode =
 const previewNodes = <M>(ctx: ColumnContext<M>, date: DateString): ReadonlyArray<Html> => {
   const interaction = ctx.interaction
   if (interaction._tag !== "Dragging") return []
-  if (interaction.allDay) return []
+  if (interaction.target !== "slot") return []
   if (dateOf(interaction.start) !== date) return []
   const top = percentOf(ctx, date, interaction.start)
   const h = ctx.h

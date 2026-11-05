@@ -267,7 +267,7 @@ const agenda = AgendaView({})
 
 const allDayDropDays = (interaction: Interaction, days: ReadonlyArray<DateString>): ReadonlyArray<DateString> => {
   if (interaction._tag !== "Dragging") return []
-  if (!interaction.allDay) return []
+  if (interaction.target !== "midnight") return []
 
   return days.filter((day) => day >= dateOf(interaction.start) && day <= lastDayOf(interaction))
 }
@@ -542,7 +542,10 @@ export const WeekView =
         [
           ...getStyles("weekViewScrollArea", styles.scrollArea),
           h.OnMount(
-            Mount.mapMessage(GridBehaviour({ startScrollTime: props.startScrollTime ?? "" }), Function.absurd<M>)
+            Mount.mapMessage(
+              GridBehaviour({ startScrollTime: props.startScrollTime ?? "", layout: "columns" }),
+              Function.absurd<M>
+            )
           )
         ],
         [

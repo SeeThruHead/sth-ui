@@ -377,7 +377,7 @@ export const DayView =
                   ...getStyles("dayViewScrollArea", styles.scrollArea),
                   h.OnMount(
                     Mount.mapMessage(
-                      GridBehaviour({ startScrollTime: props.startScrollTime ?? "" }),
+                      GridBehaviour({ startScrollTime: props.startScrollTime ?? "", layout: "columns" }),
                       Function.absurd<M>
                     )
                   )

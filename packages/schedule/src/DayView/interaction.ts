@@ -1,12 +1,15 @@
 import { Option, Schema } from "effect"
 import { defineMessageUnion } from "foldkit/message"
 import { clampIntervalMinutes, timeSeconds } from "../dayLayout.ts"
-import { addMinutes, dateOf, minutesBetween } from "../datetime.ts"
+import { addMinutes, dateOf, minutesBetween, timeOf } from "../datetime.ts"
 import type { DateTimeString } from "../datetime.ts"
 import { EventId } from "../events.ts"
 import type { ScheduleEvent } from "../events.ts"
 import { validatePlacement } from "../placement.ts"
 import type { PreventEventOverlap } from "../placement.ts"
+
+export const DragTarget = Schema.Literals(["slot", "midnight", "sameTime"])
+export type DragTarget = typeof DragTarget.Type
 
 export const Edge = Schema.Literals(["start", "end"])
 export type Edge = typeof Edge.Type
@@ -15,9 +18,10 @@ const Range = { start: Schema.String, end: Schema.String, valid: Schema.Boolean 
 
 export const Interaction = Schema.Union([
   Schema.TaggedStruct("Idle", {}),
-  Schema.TaggedStruct("Dragging", { eventId: EventId, allDay: Schema.Boolean, ...Range }),
+  Schema.TaggedStruct("Dragging", { eventId: EventId, target: DragTarget, ...Range }),
   Schema.TaggedStruct("Resizing", { eventId: EventId, edge: Edge, ...Range }),
-  Schema.TaggedStruct("Selecting", { date: Schema.String, anchor: Schema.Int, current: Schema.Int })
+  Schema.TaggedStruct("Selecting", { date: Schema.String, anchor: Schema.Int, current: Schema.Int }),
+  Schema.TaggedStruct("SelectingDays", { anchor: Schema.String, current: Schema.String })
 ])
 export type Interaction = typeof Interaction.Type
 
@@ -25,7 +29,8 @@ export const Model = Schema.Struct({ interaction: Interaction })
 export type Model = typeof Model.Type
 
 export const Message = defineMessageUnion({
-  StartedDrag: { eventId: EventId, date: Schema.String, minutes: Schema.Finite, allDay: Schema.Boolean },
+  StartedDrag: { eventId: EventId, date: Schema.String, minutes: Schema.Finite, target: DragTarget },
+  StartedDaySelect: { date: Schema.String },
   StartedResize: { eventId: EventId, edge: Edge },
   StartedSelect: { date: Schema.String, minutes: Schema.Finite },
   MovedPointer: { date: Schema.String, minutes: Schema.Finite },
@@ -233,10 +238,23 @@ const idle = (outMessages: ReadonlyArray<OutMessage> = []): Result => ({ model: 
 
 const stay = (model: Model): Result => ({ model, outMessages: [] })
 
-const allDayRange = (event: ScheduleEvent, date: string) => {
-  const start = `${date} 00:00:00`
+const dayRange = (event: ScheduleEvent, date: string, time: string) => {
+  const start = `${date} ${time}`
 
   return { start, end: addMinutes(start, minutesBetween(event.start, event.end)) }
+}
+
+const rangeFor = (
+  context: InteractionContext,
+  event: ScheduleEvent,
+  date: string,
+  minutes: number,
+  target: DragTarget
+) => {
+  if (target === "midnight") return dayRange(event, date, "00:00:00")
+  if (target === "sameTime") return dayRange(event, date, timeOf(event.start))
+
+  return dropRange({ ...context, date }, event, minutes)
 }
 
 const dragTo = (
@@ -244,15 +262,15 @@ const dragTo = (
   eventId: EventId,
   date: string,
   minutes: number,
-  allDay: boolean
+  target: DragTarget
 ): Option.Option<Interaction> =>
   Option.map(eventById(context, eventId), (event) => {
-    const range = allDay ? allDayRange(event, date) : dropRange({ ...context, date }, event, minutes)
+    const range = rangeFor(context, event, date, minutes, target)
 
     return {
       _tag: "Dragging",
       eventId,
-      allDay,
+      target,
       ...range,
       valid: dropPlacement(context, event, range.start, range.end).valid
     }
@@ -291,7 +309,7 @@ const moved = (model: Model, context: InteractionContext, date: string, minutes:
   if (interaction._tag === "Dragging") {
     return stay({
       interaction: Option.getOrElse(
-        dragTo(context, interaction.eventId, date, minutes, interaction.allDay),
+        dragTo(context, interaction.eventId, date, minutes, interaction.target),
         () => interaction
       )
     })
@@ -304,6 +322,7 @@ const moved = (model: Model, context: InteractionContext, date: string, minutes:
       )
     })
   }
+  if (interaction._tag === "SelectingDays") return stay({ interaction: { ...interaction, current: date } })
   if (interaction._tag !== "Selecting") return stay(model)
   if (interaction.date !== date) return stay(model)
 
@@ -359,10 +378,19 @@ const resized = (context: InteractionContext, interaction: Extract<Interaction, 
     }
   })
 
+const releasedDays = (interaction: Extract<Interaction, { _tag: "SelectingDays" }>): Result => {
+  if (interaction.anchor === interaction.current) return idle()
+  const first = interaction.anchor < interaction.current ? interaction.anchor : interaction.current
+  const last = interaction.anchor < interaction.current ? interaction.current : interaction.anchor
+
+  return idle([OutMessage.SlotsSelected({ rangeStart: `${first} 00:00:00`, rangeEnd: `${last} 23:59:59` })])
+}
+
 const released = (model: Model, context: InteractionContext): Result => {
   const interaction = model.interaction
   if (interaction._tag === "Dragging") return dropped(context, interaction)
   if (interaction._tag === "Resizing") return resized(context, interaction)
+  if (interaction._tag === "SelectingDays") return releasedDays(interaction)
   if (interaction._tag !== "Selecting") return idle()
   if (interaction.anchor === interaction.current) return idle()
 
@@ -375,9 +403,10 @@ const released = (model: Model, context: InteractionContext): Result => {
 
 export const update = (model: Model, message: Message, context: InteractionContext): Result =>
   Message.match(message, {
-    StartedDrag: ({ eventId, date, minutes, allDay }) =>
+    StartedDaySelect: ({ date }) => stay({ interaction: { _tag: "SelectingDays", anchor: date, current: date } }),
+    StartedDrag: ({ eventId, date, minutes, target }) =>
       stay({
-        interaction: Option.getOrElse(dragTo(context, eventId, date, minutes, allDay), () => model.interaction)
+        interaction: Option.getOrElse(dragTo(context, eventId, date, minutes, target), () => model.interaction)
       }),
     StartedResize: ({ eventId, edge }) =>
       stay({ interaction: Option.getOrElse(startResize(context, eventId, edge), () => model.interaction) }),

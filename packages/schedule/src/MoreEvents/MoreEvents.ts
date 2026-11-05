@@ -1,5 +1,5 @@
 import * as stylex from "@stylexjs/stylex"
-import type { ChildAttribute, Html, HtmlBuilder } from "foldkit/html"
+import type { Attribute, ChildAttribute, Html, HtmlBuilder } from "foldkit/html"
 import { Popover } from "@sth-ui/core/components/Popover/Popover.ts"
 import type { Model as PopoverModel, Message as PopoverMessage } from "@sth-ui/core/components/Popover/Popover.ts"
 import type { Child } from "@sth-ui/core/content.ts"
@@ -22,6 +22,7 @@ export type MoreEventsProps<M> = StylesApiProps<MoreEventsPart> & {
   readonly renderEventBody?: ((event: EventData) => Child) | undefined
   readonly renderEvent?: RenderEvent<M> | undefined
   readonly onEventClick?: ((event: EventData) => M) | undefined
+  readonly onOpen?: M
   readonly popover?: { readonly model: PopoverModel; readonly toParentMessage: (message: PopoverMessage) => M }
 }
 
@@ -50,7 +51,7 @@ export const MoreEvents = <M>(h: HtmlBuilder<M>, props: MoreEventsProps<M>): Htm
   const getStyles = stylesApi<M, MoreEventsPart>(h, props, undefined, "moreEventsButton")
   const label = props.labels.moreLabel(props.moreEventsCount)
   const isStatic = props.static === true
-  const button = (bind: ReadonlyArray<ChildAttribute>) =>
+  const button = (bind: ReadonlyArray<ChildAttribute>, extra: ReadonlyArray<Attribute<M>> = []) =>
     h.button(
       [
         ...stylesApi<M, MoreEventsPart>(h, { ...props, bind }, undefined, "moreEventsButton")(
@@ -60,7 +61,8 @@ export const MoreEvents = <M>(h: HtmlBuilder<M>, props: MoreEventsProps<M>): Htm
           shared.focusRing
         ),
         h.Type("button"),
-        ...(isStatic ? [h.DataAttribute("static", "")] : [])
+        ...(isStatic ? [h.DataAttribute("static", "")] : []),
+        ...extra
       ],
       [label]
     )
@@ -78,7 +80,8 @@ export const MoreEvents = <M>(h: HtmlBuilder<M>, props: MoreEventsProps<M>): Htm
       })
     )
   )
-  if (props.popover === undefined || isStatic) return button([])
+  if (isStatic) return button([])
+  if (props.popover === undefined) return button([], props.onOpen === undefined ? [] : [h.OnClick(props.onOpen)])
 
   return popover(h, {
     model: props.popover.model,

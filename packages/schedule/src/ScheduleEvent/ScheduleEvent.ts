@@ -25,6 +25,8 @@ export type ScheduleEventProps<M> = StylesApiProps<ScheduleEventPart> & {
   readonly renderEvent?: RenderEvent<M> | undefined
   readonly nowrap?: boolean
   readonly hanging?: "start" | "end" | "both" | "none"
+  readonly clipStart?: boolean
+  readonly clipEnd?: boolean
   readonly size?: "sm" | "md"
   readonly cascade?: boolean
   readonly static?: boolean
@@ -102,15 +104,39 @@ const styles = stylex.create({
     paddingInlineEnd: "6px",
     boxShadow: "inset -2px 0 0 color-mix(in srgb, currentColor 30%, transparent)"
   },
+  clipStart: {
+    paddingInlineStart: "12px",
+    borderStartStartRadius: 0,
+    borderEndStartRadius: 0,
+    clipPath: "polygon(10px 0, 100% 0, 100% 100%, 10px 100%, 0 50%)"
+  },
+  clipEnd: {
+    paddingInlineEnd: "12px",
+    borderStartEndRadius: 0,
+    borderEndEndRadius: 0,
+    clipPath: "polygon(0 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 0 100%)"
+  },
+  clipBoth: {
+    clipPath: "polygon(10px 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 10px 100%, 0 50%)"
+  },
   nowrap: { whiteSpace: "nowrap", textOverflow: "ellipsis", lineHeight: 1.25 },
   still: { cursor: "default", pointerEvents: "none" },
   cascadeInner: { boxShadow: "0 0 0 1px var(--sth-color-body, white)" }
 })
 
-const flagNames = ["cascade", "draggable", "dragging", "invalid", "resizable", "resizing"] as const
+const flagNames = [
+  ["cascade", "cascade"],
+  ["draggable", "draggable"],
+  ["dragging", "dragging"],
+  ["invalid", "invalid"],
+  ["resizable", "resizable"],
+  ["resizing", "resizing"],
+  ["clipStart", "clip-start"],
+  ["clipEnd", "clip-end"]
+] as const
 
 const flags = <M>(h: HtmlBuilder<M>, props: ScheduleEventProps<M>) =>
-  flagNames.filter((name) => props[name] === true).map((name) => h.DataAttribute(name, ""))
+  flagNames.filter(([prop]) => props[prop] === true).map(([, name]) => h.DataAttribute(name, ""))
 
 const handle = <M>(
   h: HtmlBuilder<M>,
@@ -162,6 +188,9 @@ export const ScheduleEvent = <M>(h: HtmlBuilder<M>, props: ScheduleEventProps<M>
           styles.inner,
           variant === "filled" && styles.filled,
           props.nowrap === true && styles.nowrap,
+          props.clipStart === true && styles.clipStart,
+          props.clipEnd === true && styles.clipEnd,
+          props.clipStart === true && props.clipEnd === true && styles.clipBoth,
           (props.hanging === "start" || props.hanging === "both") && styles.hangingStart,
           (props.hanging === "end" || props.hanging === "both") && styles.hangingEnd,
           props.size === "md" && styles.md,

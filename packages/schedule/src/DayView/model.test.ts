@@ -15,7 +15,7 @@ describe("day view model", () => {
     const started = update(
       init({ id: "day" }),
       gotInteraction(
-        Interaction.Message.StartedDrag({ date: "2025-01-15", allDay: false, eventId: "a", minutes: 125 })
+        Interaction.Message.StartedDrag({ date: "2025-01-15", target: "slot", eventId: "a", minutes: 125 })
       ),
       context
     )
@@ -40,5 +40,10 @@ describe("day view model", () => {
     const opened = update(init({ id: "day" }), Message.ToggledAgenda(), context)
     expect(opened.model.agendaOpen).toBe(true)
     expect(update(opened.model, Message.ToggledAgenda(), context).model.agendaOpen).toBe(false)
+  })
+
+  it("opens the more events popover for a day", () => {
+    const opened = update(init({ id: "month" }), Message.OpenedMoreEvents({ date: "2025-01-15" }), context)
+    expect(opened.model).toMatchObject({ moreDate: "2025-01-15", moreEvents: { isOpen: true } })
   })
 })
