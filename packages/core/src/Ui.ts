@@ -10,6 +10,8 @@ import { AppShell } from "./components/AppShell/AppShell.ts"
 import type { AppShellConfig } from "./components/AppShell/AppShell.ts"
 import { AspectRatio } from "./components/AspectRatio/AspectRatio.ts"
 import type { AspectRatioConfig } from "./components/AspectRatio/AspectRatio.ts"
+import { AlphaSlider } from "./components/AlphaSlider/AlphaSlider.ts"
+import type { AlphaSliderConfig } from "./components/AlphaSlider/AlphaSlider.ts"
 import { Accordion } from "./components/Accordion/Accordion.ts"
 import type { AccordionConfig } from "./components/Accordion/Accordion.ts"
 import { Affix } from "./components/Affix/Affix.ts"
@@ -61,6 +63,8 @@ import { Grid } from "./components/Grid/Grid.ts"
 import type { GridConfig } from "./components/Grid/Grid.ts"
 import { Group } from "./components/Group/Group.ts"
 import type { GroupConfig } from "./components/Group/Group.ts"
+import { HueSlider } from "./components/HueSlider/HueSlider.ts"
+import type { HueSliderConfig } from "./components/HueSlider/HueSlider.ts"
 import { HoverCard } from "./components/HoverCard/HoverCard.ts"
 import type { HoverCardConfig } from "./components/HoverCard/HoverCard.ts"
 import { Image } from "./components/Image/Image.ts"
@@ -206,6 +210,7 @@ export type Components = {
   readonly Anchor?: AnchorConfig
   readonly AppShell?: AppShellConfig
   readonly AspectRatio?: AspectRatioConfig
+  readonly AlphaSlider?: AlphaSliderConfig
   readonly Accordion?: AccordionConfig
   readonly Affix?: AffixConfig
   readonly Autocomplete?: AutocompleteConfig
@@ -232,6 +237,7 @@ export type Components = {
   readonly Flex?: FlexConfig
   readonly Grid?: GridConfig
   readonly Group?: GroupConfig
+  readonly HueSlider?: HueSliderConfig
   readonly HoverCard?: HoverCardConfig
   readonly Image?: ImageConfig
   readonly Indicator?: IndicatorConfig
@@ -322,6 +328,7 @@ export const createUi = (config: UiConfig = {}) => {
     Anchor: Anchor(components),
     AppShell: AppShell(components),
     AspectRatio: AspectRatio(components),
+    AlphaSlider: AlphaSlider(components),
     Accordion: Accordion(components),
     Affix: Affix(components),
     Autocomplete: Autocomplete(components),
@@ -349,6 +356,7 @@ export const createUi = (config: UiConfig = {}) => {
     Flex: Flex(components),
     Grid: Grid(components),
     Group: Group(components),
+    HueSlider: HueSlider(components),
     HoverCard: HoverCard(components),
     Image: Image(components),
     Indicator: Indicator(components),
