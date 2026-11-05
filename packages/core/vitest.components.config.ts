@@ -37,6 +37,7 @@ export default defineConfig({
         "src/components/Spotlight/filter.ts",
         "src/components/Dropzone/validate.ts",
         "src/components/Dropzone/mimeTypes.ts",
+        "src/components/Carousel/engine.ts",
         "**/initials.ts",
         "**/Tabs/keyboard.ts",
         "**/Toolbar/navigation.ts",

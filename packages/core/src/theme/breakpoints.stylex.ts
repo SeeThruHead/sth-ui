@@ -39,3 +39,11 @@ export const gridContainerRanges = stylex.defineConsts({
   lg: "@container sth-grid (min-width: 75em) and (max-width: 87.99em)",
   xl: "@container sth-grid (min-width: 88em)"
 })
+
+export const carouselRanges = stylex.defineConsts({
+  xs: "@container carousel (min-width: 36em) and (max-width: 47.99em)",
+  sm: "@container carousel (min-width: 48em) and (max-width: 61.99em)",
+  md: "@container carousel (min-width: 62em) and (max-width: 74.99em)",
+  lg: "@container carousel (min-width: 75em) and (max-width: 87.99em)",
+  xl: "@container carousel (min-width: 88em)"
+})

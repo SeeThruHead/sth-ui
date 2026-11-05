@@ -22,6 +22,8 @@ const suite = await packageSuite({
     "src/components/Dropzone/validate.ts",
     "src/components/Dropzone/mimeTypes.ts",
     "src/components/Dropzone/model.ts",
+    "src/components/Carousel/engine.ts",
+    "src/components/Carousel/model.ts",
     "src/components/Slider/model.ts",
     "src/components/Tooltip/model.ts",
     "src/components/Input/numberRules.ts",

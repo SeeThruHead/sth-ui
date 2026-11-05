@@ -104,6 +104,8 @@ import { ModalsManager } from "./components/ModalsManager/ModalsManager.ts"
 import { Notifications } from "./components/Notifications/Notifications.ts"
 import type { NotificationsConfig } from "./components/Notifications/Notifications.ts"
 import { Spotlight } from "./components/Spotlight/Spotlight.ts"
+import { Carousel } from "./components/Carousel/Carousel.ts"
+import type { CarouselConfig } from "./components/Carousel/Carousel.ts"
 import {
   Dropzone,
   DropzoneAccept,
@@ -336,6 +338,7 @@ export type Components = {
   readonly Notifications?: NotificationsConfig
   readonly Spotlight?: SpotlightConfig
   readonly Dropzone?: DropzoneConfig
+  readonly Carousel?: CarouselConfig
   readonly DropzoneFullScreen?: DropzoneFullScreenConfig
   readonly NavLink?: NavLinkConfig
   readonly Overlay?: OverlayConfig
@@ -495,6 +498,7 @@ export const createUi = (config: UiConfig = {}) => {
     Notifications: Notifications(components),
     Spotlight: Spotlight(components),
     Dropzone: Dropzone(components),
+    Carousel: Carousel(components),
     DropzoneFullScreen: DropzoneFullScreen(components),
     DropzoneAccept,
     DropzoneReject,
