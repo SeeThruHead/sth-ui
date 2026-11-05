@@ -39,6 +39,7 @@ export default defineConfig({
         "**/Highlight/highlighter.ts",
         "**/NumberFormatter/format.ts",
         "**/Input/numberRules.ts",
+        "**/Sparkline/geometry.ts",
         "src/styles/stylexClass.ts"
       ],
       reporter: ["text-summary", "text", "json"],

@@ -223,6 +223,8 @@ import { Timeline } from "./components/Timeline/Timeline.ts"
 import type { TimelineConfig } from "./components/Timeline/Timeline.ts"
 import { Toolbar } from "./components/Toolbar/Toolbar.ts"
 import type { ToolbarConfig } from "./components/Toolbar/Toolbar.ts"
+import { Sparkline } from "./components/Sparkline/Sparkline.ts"
+import type { SparklineConfig } from "./components/Sparkline/Sparkline.ts"
 import { Tooltip } from "./components/Tooltip/Tooltip.ts"
 import type { TooltipConfig } from "./components/Tooltip/Tooltip.ts"
 import { TooltipFloating } from "./components/Tooltip/TooltipFloating.ts"
@@ -327,6 +329,7 @@ export type Components = {
   readonly Popover?: PopoverConfig
   readonly Toolbar?: ToolbarConfig
   readonly Tooltip?: TooltipConfig
+  readonly Sparkline?: SparklineConfig
   readonly TooltipFloating?: TooltipFloatingConfig
   readonly Marquee?: MarqueeConfig
   readonly Menu?: MenuConfig
@@ -482,6 +485,7 @@ export const createUi = (config: UiConfig = {}) => {
     Popover: Popover(components),
     Toolbar: Toolbar(components),
     Tooltip: Tooltip(components),
+    Sparkline: Sparkline(components),
     TooltipFloating: TooltipFloating(components),
     Marquee: Marquee(components),
     Menu: Menu(components),

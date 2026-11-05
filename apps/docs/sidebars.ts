@@ -18,7 +18,8 @@ const componentGroups: ReadonlyArray<readonly [string, string]> = [
   ["Data display", "data-display"],
   ["Typography", "typography"],
   ["Miscellaneous", "miscellaneous"],
-  ["Extensions", "extensions"]
+  ["Extensions", "extensions"],
+  ["Charts", "charts"]
 ]
 
 const sidebars: SidebarsConfig = {
