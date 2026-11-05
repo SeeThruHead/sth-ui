@@ -1,6 +1,6 @@
 ---
 id: su-vq1c
-status: open
+status: closed
 deps: [su-h3dq, su-m6hw]
 links: []
 created: 2026-11-03T03:50:37Z
@@ -18,3 +18,9 @@ Compact KPI chart with value, target, and qualitative ranges. Mantine @mantine/c
 
 Same bar as core components: Mantine's props and Styles API, stories with play functions, docs page, light/dark/phone, checks green with 100% coverage.
 
+
+## Notes
+
+**2026-11-05T13:24:07Z**
+
+Ported Mantine's BulletChart (plain HTML there): ranges sorted largest first as bands, value bar, target line, range/target/value labels, label, horizontal and vertical layouts as style variants, size/barSize/targetRatio/targetSize, colours, valueFormatter, tooltip via the shared floating label (now finds the labelled ancestor and can grow in flex rows). Tests at 100%.

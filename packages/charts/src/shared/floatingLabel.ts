@@ -8,6 +8,7 @@ import { fontSize, radius, space } from "@sth-ui/core/theme/tokens.stylex.ts"
 
 const styles = stylex.create({
   wrapper: { position: "relative", width: "fit-content" },
+  grow: { flexGrow: 1, flexShrink: 1, flexBasis: 0, width: "auto", alignSelf: "stretch" },
   tooltip: {
     position: "absolute",
     zIndex: 300,
@@ -32,7 +33,7 @@ const follow = (wrapper: HTMLElement) => {
   const tooltip = Option.getOrThrow(Option.fromNullishOr(wrapper.querySelector<HTMLElement>("[data-floating-label]")))
   const onMove = (event: PointerEvent) => {
     const label = Option.flatMap(Option.liftPredicate(event.target, isElement), (target) =>
-      Option.fromNullishOr(target.getAttribute("data-label"))
+      Option.fromNullishOr(target.closest("[data-label]")?.getAttribute("data-label"))
     )
     if (Option.isNone(label)) return tooltip.style.setProperty("display", "none")
     const box = wrapper.getBoundingClientRect()
@@ -62,8 +63,8 @@ const FloatingLabel = Mount.defineStream("ChartFloatingLabel", {
     )
 })
 
-export const withFloatingLabel = <M>(h: HtmlBuilder<M>, child: Html): Html =>
+export const withFloatingLabel = <M>(h: HtmlBuilder<M>, child: Html, grow = false): Html =>
   h.div(
-    [...sx(h, styles.wrapper), h.OnMount(Mount.mapMessage(FloatingLabel(), Function.absurd<M>))],
+    [...sx(h, styles.wrapper, grow && styles.grow), h.OnMount(Mount.mapMessage(FloatingLabel(), Function.absurd<M>))],
     [child, h.div([...sx(h, styles.tooltip), h.DataAttribute("floating-label", "")], [])]
   )

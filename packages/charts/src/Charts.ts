@@ -4,6 +4,8 @@ import { BarChart } from "./BarChart/BarChart.ts"
 import type { BarChartConfig } from "./BarChart/BarChart.ts"
 import { BubbleChart } from "./BubbleChart/BubbleChart.ts"
 import type { BubbleChartConfig } from "./BubbleChart/BubbleChart.ts"
+import { BulletChart } from "./BulletChart/BulletChart.ts"
+import type { BulletChartConfig } from "./BulletChart/BulletChart.ts"
 import { CompositeChart } from "./CompositeChart/CompositeChart.ts"
 import type { CompositeChartConfig } from "./CompositeChart/CompositeChart.ts"
 import { DonutChart } from "./DonutChart/DonutChart.ts"
@@ -45,6 +47,7 @@ export type ChartsComponents = {
   readonly GaugeChart?: GaugeChartConfig
   readonly Heatmap?: HeatmapConfig
   readonly WaffleChart?: WaffleChartConfig
+  readonly BulletChart?: BulletChartConfig
 }
 
 export type ChartsConfig = { readonly components?: ChartsComponents }
@@ -67,7 +70,8 @@ export const createCharts = (config: ChartsConfig = {}) => {
     BubbleChart: BubbleChart(components),
     GaugeChart: GaugeChart(components),
     Heatmap: Heatmap(components),
-    WaffleChart: WaffleChart(components)
+    WaffleChart: WaffleChart(components),
+    BulletChart: BulletChart(components)
   }
 }
 
