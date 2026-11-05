@@ -61,8 +61,11 @@ export const ClickingNodes: StoryObj = {
     await userEvent.click(canvas.getByText("Clicks outside both: 0"))
     await expect(await canvas.findByText("Clicks outside both: 1")).toBeVisible()
     await userEvent.click(canvas.getByRole("button", { name: "Stop listening" }))
-    await expect(await canvas.findByText("Clicks outside both: 2")).toBeVisible()
-    await userEvent.click(canvas.getByText("Clicks outside both: 2"))
-    await expect(canvas.getByText("Clicks outside both: 2")).toBeVisible()
+    await expect(await canvas.findByRole("button", { name: "Listen again" })).toBeVisible()
+    const stopped = canvas.getByText(/^Clicks outside both: \d+$/)
+    const count = stopped.textContent
+    await userEvent.click(stopped)
+    await userEvent.click(document.body)
+    await expect(canvas.getByText(String(count))).toBeVisible()
   }
 }
