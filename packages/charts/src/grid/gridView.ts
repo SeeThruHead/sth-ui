@@ -5,7 +5,7 @@ import type { GetStyles } from "@sth-ui/core/styles/StylesApi.ts"
 import { themeColor } from "@sth-ui/core/theme/accent.ts"
 import { colors } from "@sth-ui/core/theme/tokens.stylex.ts"
 import { chartLegend, chartTooltip, legendHover } from "../shared/chartParts.ts"
-import type { ChartLegendPart, ChartTooltipPart } from "../shared/chartParts.ts"
+import type { ChartItem, ChartLegendPart, ChartTooltipPart } from "../shared/chartParts.ts"
 import type { Point } from "../shared/geometry.ts"
 import { niceTicks } from "../shared/geometry.ts"
 import { bandCenter, numberAt, xFraction, yFraction } from "./grid.ts"
@@ -51,6 +51,7 @@ export type GridDrawing = {
   readonly band?: boolean
   readonly xTicks?: { readonly values: ReadonlyArray<number>; readonly format: (value: number) => string }
   readonly overlay?: (ticks: ReadonlyArray<number>) => ReadonlyArray<Html>
+  readonly tooltip?: { readonly items: (row: ChartRow) => ReadonlyArray<ChartItem>; readonly showColor: boolean }
   readonly dots?: (ticks: ReadonlyArray<number>) => ReadonlyArray<{
     readonly series: number
     readonly color: string
@@ -285,21 +286,28 @@ export const gridView = <M>(
       reference.label === undefined ? [] : [h.span(sx(h, styles.referenceLabel), [reference.label])]
     )
   })
-  const tooltips =
-    props.withTooltip === false
-      ? []
-      : props.data.map((row, index) =>
-          chartTooltip(h, getStyles, {
-            label: String(row[props.dataKey]),
-            key: String(index),
-            format: (value) => `${format(value)}${unit}`,
-            items: props.series.flatMap((series) => {
-              const value = numberAt(row, series.name)
+  const seriesItems = (row: ChartRow): ReadonlyArray<ChartItem> =>
+    props.series.flatMap((series) => {
+      const value = numberAt(row, series.name)
 
-              return value === null ? [] : [{ name: series.label ?? series.name, value, color: colorOf(series) }]
-            })
-          })
-        )
+      return value === null ? [] : [{ name: series.label ?? series.name, value, color: colorOf(series) }]
+    })
+  const custom = drawing.tooltip
+  const tooltipOf = (row: ChartRow, index: number): ReadonlyArray<Html> => {
+    const items = custom === undefined ? seriesItems(row) : custom.items(row)
+    if (custom !== undefined && items.length === 0) return []
+
+    return [
+      chartTooltip(h, getStyles, {
+        label: String(row[props.dataKey]),
+        key: String(index),
+        format: (value) => `${format(value)}${unit}`,
+        items,
+        ...(custom === undefined ? {} : { showColor: custom.showColor })
+      })
+    ]
+  }
+  const tooltips = props.withTooltip === false ? [] : props.data.flatMap(tooltipOf)
   const xRow = withXAxis ? 30 + (props.xAxisLabel === undefined ? 0 : 30) : 0
 
   return h.div(

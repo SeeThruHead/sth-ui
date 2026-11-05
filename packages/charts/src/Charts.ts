@@ -4,6 +4,8 @@ import { BarChart } from "./BarChart/BarChart.ts"
 import type { BarChartConfig } from "./BarChart/BarChart.ts"
 import { BarsList } from "./BarsList/BarsList.ts"
 import type { BarsListConfig } from "./BarsList/BarsList.ts"
+import { CandlestickChart } from "./CandlestickChart/CandlestickChart.ts"
+import type { CandlestickChartConfig } from "./CandlestickChart/CandlestickChart.ts"
 import { BubbleChart } from "./BubbleChart/BubbleChart.ts"
 import type { BubbleChartConfig } from "./BubbleChart/BubbleChart.ts"
 import { BulletChart } from "./BulletChart/BulletChart.ts"
@@ -60,6 +62,7 @@ export type ChartsComponents = {
   readonly BarsList?: BarsListConfig
   readonly Treemap?: TreemapConfig
   readonly SunburstChart?: SunburstChartConfig
+  readonly CandlestickChart?: CandlestickChartConfig
 }
 
 export type ChartsConfig = { readonly components?: ChartsComponents }
@@ -87,7 +90,8 @@ export const createCharts = (config: ChartsConfig = {}) => {
     MatrixChart: MatrixChart(components),
     BarsList: BarsList(components),
     Treemap: Treemap(components),
-    SunburstChart: SunburstChart(components)
+    SunburstChart: SunburstChart(components),
+    CandlestickChart: CandlestickChart(components)
   }
 }
 

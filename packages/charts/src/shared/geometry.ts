@@ -6,7 +6,7 @@ export type CurveType = "linear" | "natural" | "monotone" | "step" | "stepBefore
 
 const digitCount = (value: number): number => Math.floor(Math.log10(Math.abs(value))) + 1
 
-const formatStep = (roughStep: number, correction: number): number => {
+export const formatStep = (roughStep: number, correction: number): number => {
   const digits = digitCount(roughStep)
   const scale = digits === 1 ? 0.1 : 0.05
   const ratio = roughStep / 10 ** digits

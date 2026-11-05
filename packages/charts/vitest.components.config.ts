@@ -43,7 +43,8 @@ export default defineConfig({
         "src/WaffleChart/waffle.ts",
         "src/MatrixChart/matrix.ts",
         "src/Treemap/squarify.ts",
-        "src/SunburstChart/sunburst.ts"
+        "src/SunburstChart/sunburst.ts",
+        "src/CandlestickChart/candles.ts"
       ],
       reporter: ["text-summary", "text", "json"],
       reportsDirectory: "coverage/components",
