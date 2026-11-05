@@ -16,6 +16,7 @@ export type Sector = {
   readonly startAngle: number
   readonly endAngle: number
   readonly percent: number
+  readonly middle: number
   readonly path: string
   readonly label: { readonly x: number; readonly y: number; readonly anchor: "start" | "end" }
   readonly line: string
@@ -69,6 +70,7 @@ export const sectors = (cells: ReadonlyArray<PieCell>, layout: PieLayout, labelO
         startAngle,
         endAngle,
         percent,
+        middle,
         path: sectorPath(layout, startAngle, endAngle),
         label: { x: round(point.x), y: round(point.y), anchor: point.x > layout.cx ? "start" : "end" },
         line: `M${round(edge.x)},${round(edge.y)}L${round(point.x)},${round(point.y)}`
