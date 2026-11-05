@@ -32,6 +32,7 @@ export default defineConfig({
         "**/*.test.ts",
         "**/*.stylex.ts",
         "**/model.ts",
+        "src/components/Notifications/queue.ts",
         "**/initials.ts",
         "**/Tabs/keyboard.ts",
         "**/Toolbar/navigation.ts",

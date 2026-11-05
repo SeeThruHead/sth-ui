@@ -14,6 +14,8 @@ const suite = await packageSuite({
     "src/components/NavigationProgress/model.ts",
     "src/components/ModalsManager/model.ts",
     "src/components/Modal/model.ts",
+    "src/components/Notifications/model.ts",
+    "src/components/Notifications/queue.ts",
     "src/components/Slider/model.ts",
     "src/components/Tooltip/model.ts",
     "src/components/Input/numberRules.ts",
