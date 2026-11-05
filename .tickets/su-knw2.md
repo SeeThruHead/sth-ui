@@ -1,6 +1,6 @@
 ---
 id: su-knw2
-status: open
+status: closed
 deps: [su-h3dq, su-m6hw]
 links: []
 created: 2026-11-03T03:50:37Z
@@ -32,3 +32,7 @@ Part one built: header (previous, next, today, view tabs), slot labels and grid,
 **2026-11-05T19:53:49Z**
 
 Part two built: drag and drop, resize and drag slot select as an interaction submodel (DayView/interaction.ts) with a pointer Mount, placement rules (placement.ts: preventEventOverlap, canDropEvent, canResizeEventTo), eventDragInterval, eventResizeInterval, eventOverlapRaiseDelay. Still to do: startScrollTime, all-day +N more, withInteractiveBackgroundEvents, renderEvent, getTimeSlotProps, control props, external drops, withAgenda.
+
+**2026-11-05T20:07:07Z**
+
+Done: every Mantine DayView prop, including renderEvent, getTimeSlotProps, control props, external drops and withAgenda.

@@ -1,7 +1,7 @@
 ---
 title: DayView
 description: "One day of a schedule: all-day events, timed events laid out side by side, business hours and the current time."
-status: building
+status: built
 ticket: su-knw2
 files:
   - schedule/DayView/DayView.ts
@@ -82,7 +82,8 @@ replaces only its content. `getTimeSlotProps` adds attributes to each time slot.
 ## Header and labels
 
 `withHeader` shows the header, titled with `headerFormat` (`MMMM D, YYYY`, or a function). Arrow keys, Home and End
-move between the view tabs. `labels` overrides any of
+move between the view tabs. `withAgenda` adds an Agenda button that swaps the grid for the day's
+[AgendaView](/schedule/agenda-view) (it needs the view's `model`). `labels` overrides any of
 the texts, such as `today`, `allDay` or `timeSlot`. `mode="static"` turns off every click.
 
 ## Differences from Mantine
@@ -96,4 +97,4 @@ the texts, such as `today`, `allDay` or `timeSlot`. `mode="static"` turns off ev
   of the interaction submodel, and they carry event ids rather than event objects.
 - Control props, `getTimeSlotProps` and `renderEvent` work with attribute lists instead of React props;
   `scrollAreaProps` and `moreEventsProps` are the `attributes` of the `dayViewScrollArea` and `moreEventsButton` parts.
-- `withAgenda` waits for the agenda view, and the "+N more" dropdown has no Styles API part of its own.
+- The "+N more" dropdown has no Styles API part of its own.

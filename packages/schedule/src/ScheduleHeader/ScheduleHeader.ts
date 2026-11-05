@@ -21,6 +21,8 @@ export type ScheduleHeaderProps<M> = StylesApiProps<ScheduleHeaderPart> & {
   readonly onNext?: M
   readonly onToday?: M
   readonly onViewChange?: (view: ScheduleViewLevel) => M
+  readonly onAgendaClick?: M
+  readonly agendaActive?: boolean
   readonly previousControlProps?: ReadonlyArray<Attribute<M>>
   readonly nextControlProps?: ReadonlyArray<Attribute<M>>
   readonly todayControlProps?: ReadonlyArray<Attribute<M>>
@@ -178,6 +180,27 @@ export const ScheduleHeader = <M>(h: HtmlBuilder<M>, props: ScheduleHeaderProps<
       control(props.labels.next, props.onNext, [chevron(h, 180)], props.nextControlProps, true)
     ]),
     control(props.labels.today, props.onToday, [props.labels.today], props.todayControlProps),
+    ...(props.onAgendaClick === undefined
+      ? []
+      : [
+          h.button(
+            [
+              ...getStyles(
+                "headerControl",
+                styles.control,
+                styles.interactive,
+                props.agendaActive === true && styles.active,
+                shared.focusRing
+              ),
+              h.Type("button"),
+              h.DataAttribute("type", "agenda"),
+              h.AriaPressed(String(props.agendaActive === true)),
+              ...(props.agendaActive === true ? [h.DataAttribute("active", "")] : []),
+              h.OnClick(props.onAgendaClick)
+            ],
+            [props.labels.agenda]
+          )
+        ]),
     h.div(
       [
         ...getStyles("viewSelect", styles.viewSelect),

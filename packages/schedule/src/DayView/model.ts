@@ -5,12 +5,17 @@ import * as Popover from "@foldkit/ui/popover"
 import * as Interaction from "./interaction.ts"
 import type { InteractionContext } from "./interaction.ts"
 
-export const Model = Schema.Struct({ interaction: Interaction.Model, moreEvents: Popover.Model })
+export const Model = Schema.Struct({
+  interaction: Interaction.Model,
+  moreEvents: Popover.Model,
+  agendaOpen: Schema.Boolean
+})
 export type Model = typeof Model.Type
 
 export const Message = defineMessageUnion({
   GotInteraction: { message: Interaction.Message },
-  GotMoreEvents: { message: Popover.Message }
+  GotMoreEvents: { message: Popover.Message },
+  ToggledAgenda: {}
 })
 export type Message = typeof Message.Type
 
@@ -25,7 +30,8 @@ export type Result = {
 
 export const init = (config: { readonly id: string }): Model => ({
   interaction: Interaction.init(),
-  moreEvents: Popover.init({ id: `${config.id}-more`, isAnimated: true })
+  moreEvents: Popover.init({ id: `${config.id}-more`, isAnimated: true }),
+  agendaOpen: false
 })
 
 export const gotInteraction = (message: Interaction.Message): Message => Message.GotInteraction({ message })
@@ -47,5 +53,6 @@ export const update = (model: Model, message: Message, context: InteractionConte
         commands: (result.commands ?? []).map((command) => Command.mapMessage(command, gotMoreEvents)),
         outMessages: []
       }
-    }
+    },
+    ToggledAgenda: () => ({ model: { ...model, agendaOpen: !model.agendaOpen }, commands: [], outMessages: [] })
   })

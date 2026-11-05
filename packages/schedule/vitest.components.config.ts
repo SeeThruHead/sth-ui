@@ -41,7 +41,8 @@ export default defineConfig({
         "src/placement.ts",
         "src/DayView/interaction.ts",
         "src/DayView/model.ts",
-        "src/ScheduleHeader/keys.ts"
+        "src/ScheduleHeader/keys.ts",
+        "src/AgendaView/agenda.ts"
       ],
       reporter: ["text-summary", "text", "json"],
       reportsDirectory: "coverage/components",

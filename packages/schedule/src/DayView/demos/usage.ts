@@ -66,6 +66,7 @@ export const view = (model: Model, h: HtmlBuilder<Message>, ui: Ui): Html =>
         withEventResize: true,
         startScrollTime: "09:00:00",
         withInteractiveBackgroundEvents: true,
+        withAgenda: true,
         model: model.day,
         toParentMessage: (inner) => Message.GotDayView({ message: inner })
       }),

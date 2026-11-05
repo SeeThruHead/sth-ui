@@ -1,7 +1,7 @@
 import { describe, expect, it } from "@effect/vitest"
 import * as Popover from "@foldkit/ui/popover"
 import * as Interaction from "./interaction.ts"
-import { gotInteraction, gotMoreEvents, init, OutMessage, update } from "./model.ts"
+import { gotInteraction, gotMoreEvents, init, Message, OutMessage, update } from "./model.ts"
 
 const context = {
   date: "2025-01-15",
@@ -32,5 +32,11 @@ describe("day view model", () => {
     expect(opened.outMessages).toEqual([])
     expect(opened.commands.length).toBeGreaterThan(0)
     expect(update(opened.model, gotMoreEvents(Popover.Message.CompletedFocusButton()), context).commands).toEqual([])
+  })
+
+  it("opens and closes the agenda", () => {
+    const opened = update(init({ id: "day" }), Message.ToggledAgenda(), context)
+    expect(opened.model.agendaOpen).toBe(true)
+    expect(update(opened.model, Message.ToggledAgenda(), context).model.agendaOpen).toBe(false)
   })
 })
