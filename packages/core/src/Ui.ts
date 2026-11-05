@@ -132,6 +132,8 @@ import type { ColorSwatchConfig } from "./components/ColorSwatch/ColorSwatch.ts"
 import { EmptyState } from "./components/EmptyState/EmptyState.ts"
 import type { EmptyStateConfig } from "./components/EmptyState/EmptyState.ts"
 import { Combobox } from "./components/Combobox/Combobox.ts"
+import { Stepper } from "./components/Stepper/Stepper.ts"
+import type { StepperConfig } from "./components/Stepper/Stepper.ts"
 import { NumberFormatter } from "./components/NumberFormatter/NumberFormatter.ts"
 import type { NumberFormatterConfig } from "./components/NumberFormatter/NumberFormatter.ts"
 import { Scroller } from "./components/Scroller/Scroller.ts"
@@ -315,6 +317,7 @@ export type Components = {
   readonly ColorPicker?: ColorPickerConfig
   readonly ColorSwatch?: ColorSwatchConfig
   readonly Combobox?: ComboboxConfig
+  readonly Stepper?: StepperConfig
   readonly NumberFormatter?: NumberFormatterConfig
   readonly Scroller?: ScrollerConfig
   readonly Highlight?: HighlightConfig
@@ -448,6 +451,7 @@ export const createUi = (config: UiConfig = {}) => {
     ColorPicker: ColorPicker(components),
     ColorSwatch: ColorSwatch(components),
     Combobox: Combobox(components),
+    Stepper: Stepper(components),
     NumberFormatter: NumberFormatter(components),
     Scroller: Scroller(components),
     Highlight: Highlight(components),
