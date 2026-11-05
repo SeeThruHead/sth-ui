@@ -3,7 +3,12 @@ import { packageSuite } from "@sth-ui/testing/Suites.ts"
 const suite = await packageSuite({
   name: "hooks-logic",
   include: ["src/**/*.test.ts"],
-  covered: ["src/useOs/os.ts"]
+  covered: [
+    "src/useOs/os.ts",
+    "src/useValidatedState/validated.ts",
+    "src/useQueue/queue.ts",
+    "src/useStateHistory/history.ts"
+  ]
 })
 
 export default {
