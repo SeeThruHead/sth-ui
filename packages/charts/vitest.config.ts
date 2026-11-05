@@ -15,7 +15,8 @@ const suite = await packageSuite({
     "src/Heatmap/calendar.ts",
     "src/WaffleChart/waffle.ts",
     "src/MatrixChart/matrix.ts",
-    "src/Treemap/squarify.ts"
+    "src/Treemap/squarify.ts",
+    "src/SunburstChart/sunburst.ts"
   ]
 })
 

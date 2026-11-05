@@ -30,6 +30,8 @@ import { RadarChart } from "./RadarChart/RadarChart.ts"
 import type { RadarChartConfig } from "./RadarChart/RadarChart.ts"
 import { ScatterChart } from "./ScatterChart/ScatterChart.ts"
 import type { ScatterChartConfig } from "./ScatterChart/ScatterChart.ts"
+import { SunburstChart } from "./SunburstChart/SunburstChart.ts"
+import type { SunburstChartConfig } from "./SunburstChart/SunburstChart.ts"
 import { Treemap } from "./Treemap/Treemap.ts"
 import type { TreemapConfig } from "./Treemap/Treemap.ts"
 import { WaffleChart } from "./WaffleChart/WaffleChart.ts"
@@ -57,6 +59,7 @@ export type ChartsComponents = {
   readonly MatrixChart?: MatrixChartConfig
   readonly BarsList?: BarsListConfig
   readonly Treemap?: TreemapConfig
+  readonly SunburstChart?: SunburstChartConfig
 }
 
 export type ChartsConfig = { readonly components?: ChartsComponents }
@@ -83,7 +86,8 @@ export const createCharts = (config: ChartsConfig = {}) => {
     BulletChart: BulletChart(components),
     MatrixChart: MatrixChart(components),
     BarsList: BarsList(components),
-    Treemap: Treemap(components)
+    Treemap: Treemap(components),
+    SunburstChart: SunburstChart(components)
   }
 }
 
