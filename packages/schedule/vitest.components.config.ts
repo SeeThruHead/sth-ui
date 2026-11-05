@@ -33,7 +33,8 @@ export default defineConfig({
         "**/*.stylex.ts",
         "src/datetime.ts",
         "src/recurrence.ts",
-        "src/events.ts"
+        "src/events.ts",
+        "src/dayLayout.ts"
       ],
       reporter: ["text-summary", "text", "json"],
       reportsDirectory: "coverage/components",

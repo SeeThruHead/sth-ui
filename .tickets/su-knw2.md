@@ -18,3 +18,9 @@ Standalone schedule day view component. Mantine @mantine/schedule; source ~/tmp/
 
 Same bar as core components: Mantine's props and Styles API, stories with play functions, docs page, light/dark/phone, checks green with 100% coverage.
 
+
+## Notes
+
+**2026-11-05T19:36:02Z**
+
+Layout ported in packages/schedule/src/dayLayout.ts: slot intervals and labels (clamped as Mantine does), overlap, all-day, multiday and time-range checks, vertical positions, current-time position, column layout with width expansion into free columns, cascade mode with overlap clusters, and the split into all-day, timed and background events. Tests follow Mantine's expected numbers. The view comes next.

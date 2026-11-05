@@ -3,7 +3,7 @@ import { packageSuite } from "@sth-ui/testing/Suites.ts"
 const suite = await packageSuite({
   name: "schedule-logic",
   include: ["src/**/*.test.ts"],
-  covered: ["src/datetime.ts", "src/recurrence.ts", "src/events.ts"]
+  covered: ["src/datetime.ts", "src/recurrence.ts", "src/events.ts", "src/dayLayout.ts"]
 })
 
 export default {
