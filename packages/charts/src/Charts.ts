@@ -30,6 +30,8 @@ import { RadarChart } from "./RadarChart/RadarChart.ts"
 import type { RadarChartConfig } from "./RadarChart/RadarChart.ts"
 import { ScatterChart } from "./ScatterChart/ScatterChart.ts"
 import type { ScatterChartConfig } from "./ScatterChart/ScatterChart.ts"
+import { Treemap } from "./Treemap/Treemap.ts"
+import type { TreemapConfig } from "./Treemap/Treemap.ts"
 import { WaffleChart } from "./WaffleChart/WaffleChart.ts"
 import type { WaffleChartConfig } from "./WaffleChart/WaffleChart.ts"
 import { Sparkline } from "./Sparkline/Sparkline.ts"
@@ -54,6 +56,7 @@ export type ChartsComponents = {
   readonly BulletChart?: BulletChartConfig
   readonly MatrixChart?: MatrixChartConfig
   readonly BarsList?: BarsListConfig
+  readonly Treemap?: TreemapConfig
 }
 
 export type ChartsConfig = { readonly components?: ChartsComponents }
@@ -79,7 +82,8 @@ export const createCharts = (config: ChartsConfig = {}) => {
     WaffleChart: WaffleChart(components),
     BulletChart: BulletChart(components),
     MatrixChart: MatrixChart(components),
-    BarsList: BarsList(components)
+    BarsList: BarsList(components),
+    Treemap: Treemap(components)
   }
 }
 

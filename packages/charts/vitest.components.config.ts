@@ -41,7 +41,8 @@ export default defineConfig({
         "src/GaugeChart/gauge.ts",
         "src/Heatmap/calendar.ts",
         "src/WaffleChart/waffle.ts",
-        "src/MatrixChart/matrix.ts"
+        "src/MatrixChart/matrix.ts",
+        "src/Treemap/squarify.ts"
       ],
       reporter: ["text-summary", "text", "json"],
       reportsDirectory: "coverage/components",
