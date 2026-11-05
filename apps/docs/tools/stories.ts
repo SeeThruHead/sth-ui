@@ -27,7 +27,7 @@ const renderOf = (story: string): string | undefined => {
 }
 
 const demoOf = (render: string, source: string): string | undefined => {
-  const name = /^(?:demo(?:App)?|configure)\((\w+)/.exec(render.trim())?.[1]
+  const name = /^(?:demo(?:App)?|configure(?:App)?)\((\w+)/.exec(render.trim())?.[1]
   if (name === undefined) return undefined
 
   return new RegExp(`import \\* as ${name} from "([^"]+)"`).exec(source)?.[1]
@@ -66,7 +66,7 @@ export const demosOf = (source: string): ReadonlyArray<DemoRef> => {
 
       return specifier === undefined
         ? []
-        : [{ id: storyId(title, story.name), specifier, configurator: render.trim().startsWith("configure(") }]
+        : [{ id: storyId(title, story.name), specifier, configurator: render.trim().startsWith("configure") }]
     })
 }
 

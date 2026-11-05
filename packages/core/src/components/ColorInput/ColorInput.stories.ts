@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, userEvent, waitFor, within } from "storybook/test"
 import { present } from "../../stories/dom.ts"
-import { demoApp } from "../../stories/harness.ts"
+import { initialArgs } from "../../stories/controls.ts"
+import { configureApp, demoApp } from "../../stories/harness.ts"
+import * as ConfiguratorDemo from "./demos/configurator.ts"
 import * as ChangeEndDemo from "./demos/change-end.ts"
 import * as CloseOnSwatchDemo from "./demos/close-on-swatch.ts"
 import * as DisallowInputDemo from "./demos/disallow-input.ts"
@@ -393,5 +395,15 @@ export const FullWidthDropdown: StoryObj = {
     const wrapper = present(page.getAllByRole("slider")[0]?.parentElement)
     await expect(wrapper).toHaveAttribute("data-full-width")
     await expect(Math.round(box(wrapper).width)).toBe(Math.round(box(input).width) - 18)
+  }
+}
+
+export const Configurator: StoryObj = {
+  render: configureApp(ConfiguratorDemo, { centered: true }),
+  args: initialArgs(ConfiguratorDemo.configurator.controls),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByText("Input label")).toBeVisible()
+    await expect(canvas.getByText("Input description")).toBeVisible()
   }
 }

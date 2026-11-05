@@ -10,6 +10,7 @@ hide_title: true
 ---
 
 import { Example } from "@site/src/components/Example"
+import { Configurator } from "@site/src/components/Configurator"
 
 ## Not a searchable select
 
@@ -22,7 +23,7 @@ Keep `Autocomplete.Model` (from `Autocomplete.init({ id })`) and the `value` str
 through `Autocomplete.update`, and take the new text from its `Changed` out message, sent on every keystroke and when
 an option is picked.
 
-<Example height={320} story="combobox-autocomplete--usage" caption="Type, or pick a library" />
+<Configurator story="combobox-autocomplete--configurator" />
 
 ## Controlled
 

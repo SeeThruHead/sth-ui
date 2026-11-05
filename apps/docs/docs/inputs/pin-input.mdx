@@ -9,6 +9,7 @@ hide_title: true
 ---
 
 import { Example } from "@site/src/components/Example"
+import { Configurator } from "@site/src/components/Configurator"
 
 ## Usage
 
@@ -17,7 +18,7 @@ in your model, pass its messages through `PinInput.update`, and take the new val
 which also says whether every field is filled (`complete`, Mantine's `onComplete`). Focus moves to the next field
 as you type, Backspace clears and steps back, the arrow keys move between fields, and a pasted code fills them all.
 
-<Example story="inputs-pininput--usage" caption="Four fields; type or paste a code" />
+<Configurator story="inputs-pininput--configurator" />
 
 ## Controlled
 

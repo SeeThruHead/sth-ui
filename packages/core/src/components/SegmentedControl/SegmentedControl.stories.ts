@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, userEvent, waitFor, within } from "storybook/test"
 import { present } from "../../stories/dom.ts"
-import { demoApp } from "../../stories/harness.ts"
+import { initialArgs } from "../../stories/controls.ts"
+import { configureApp, demoApp } from "../../stories/harness.ts"
+import * as ConfiguratorDemo from "./demos/configurator.ts"
 import * as AutoContrastDemo from "./demos/auto-contrast.ts"
 import * as ColorDemo from "./demos/color.ts"
 import * as DisabledDemo from "./demos/disabled.ts"
@@ -218,5 +220,13 @@ export const Dark: StoryObj = {
     const group = await within(canvasElement).findByRole("radiogroup", { name: "Framework" })
     await expect(css(group).backgroundColor).toBe("rgb(31, 31, 31)")
     await expect(css(indicatorOf(group)).backgroundColor).toBe("rgb(59, 59, 59)")
+  }
+}
+
+export const Configurator: StoryObj = {
+  render: configureApp(ConfiguratorDemo, { centered: true }),
+  args: initialArgs(ConfiguratorDemo.configurator.controls),
+  play: async ({ canvasElement }) => {
+    await expect(await within(canvasElement).findByRole("radiogroup", { name: "Framework" })).toBeVisible()
   }
 }

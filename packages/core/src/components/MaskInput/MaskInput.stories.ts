@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, userEvent, waitFor, within } from "storybook/test"
-import { demoApp } from "../../stories/harness.ts"
+import { initialArgs } from "../../stories/controls.ts"
+import { configureApp, demoApp } from "../../stories/harness.ts"
+import * as ConfiguratorDemo from "./demos/configurator.ts"
 import * as CustomTokensDemo from "./demos/custom-tokens.ts"
 import * as DisabledDemo from "./demos/disabled.ts"
 import * as DynamicDemo from "./demos/dynamic.ts"
@@ -272,5 +274,15 @@ export const OptionalAndEscaped: StoryObj = {
     await user.type(always, "1225")
     await user.tab()
     await expect(always).toHaveValue("12/25/yyyy")
+  }
+}
+
+export const Configurator: StoryObj = {
+  render: configureApp(ConfiguratorDemo, { centered: true }),
+  args: initialArgs(ConfiguratorDemo.configurator.controls),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByText("Input label")).toBeVisible()
+    await expect(canvas.getByText("Input description")).toBeVisible()
   }
 }

@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, screen, userEvent, waitFor, within } from "storybook/test"
 import { present } from "../../stories/dom.ts"
-import { demoApp } from "../../stories/harness.ts"
+import { initialArgs } from "../../stories/controls.ts"
+import { configureApp, demoApp } from "../../stories/harness.ts"
+import * as ConfiguratorDemo from "./demos/configurator.ts"
 import * as CheckboxDemo from "./demos/checkbox.ts"
 import * as CheckStrictlyDemo from "./demos/check-strictly.ts"
 import * as CheckedStrategyDemo from "./demos/checked-strategy.ts"
@@ -509,5 +511,15 @@ export const MultipleSearch: StoryObj = {
     await openList()
     await waitFor(() => expect(options()).toContain("Apples"))
     await expect(option("Fruits")).toHaveAttribute("aria-expanded", "true")
+  }
+}
+
+export const Configurator: StoryObj = {
+  render: configureApp(ConfiguratorDemo, { centered: true }),
+  args: initialArgs(ConfiguratorDemo.configurator.controls),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByText("Input label")).toBeVisible()
+    await expect(canvas.getByText("Input description")).toBeVisible()
   }
 }

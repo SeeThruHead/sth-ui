@@ -9,6 +9,7 @@ hide_title: true
 ---
 
 import { Example } from "@site/src/components/Example"
+import { Configurator } from "@site/src/components/Configurator"
 
 ## Usage
 
@@ -17,7 +18,7 @@ Popover is built on `@foldkit/ui`'s accessible popover, so its state lives in yo
 opens it, and gets the attributes to put on it as `bind`; every sth-ui component takes `bind`, so a Button works as
 Mantine's `Popover.Target` child. `children` is the dropdown, Mantine's `Popover.Dropdown`.
 
-<Example story="overlays-popover--usage" caption="Click the button to open it; Escape or a click outside closes it" />
+<Configurator story="overlays-popover--configurator" />
 
 ## Controlled
 

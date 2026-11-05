@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, userEvent, waitFor, within } from "storybook/test"
 import { present } from "../../stories/dom.ts"
-import { demoApp } from "../../stories/harness.ts"
+import { initialArgs } from "../../stories/controls.ts"
+import { configureApp, demoApp } from "../../stories/harness.ts"
+import * as ConfiguratorDemo from "./demos/configurator.ts"
 import * as AllowNextStepsDemo from "./demos/allow-next-steps.ts"
 import * as AllowStepSelectDemo from "./demos/allow-step-select.ts"
 import * as ColorSizeDemo from "./demos/color-size.ts"
@@ -257,5 +259,13 @@ export const Dark: StoryObj = {
     const third = await within(canvasElement).findByRole("button", { name: /Final step/ })
     await expect(css(iconOf(third)).backgroundColor).toBe("rgb(59, 59, 59)")
     await expect(css(iconOf(third)).color).toBe("rgb(184, 184, 184)")
+  }
+}
+
+export const Configurator: StoryObj = {
+  render: configureApp(ConfiguratorDemo, { centered: true }),
+  args: initialArgs(ConfiguratorDemo.configurator.controls),
+  play: async ({ canvasElement }) => {
+    await expect(await within(canvasElement).findByRole("button", { name: /First step/ })).toBeVisible()
   }
 }

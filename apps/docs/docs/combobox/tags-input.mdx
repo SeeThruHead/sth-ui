@@ -10,6 +10,7 @@ hide_title: true
 ---
 
 import { Example } from "@site/src/components/Example"
+import { Configurator } from "@site/src/components/Configurator"
 
 ## Usage
 
@@ -18,7 +19,7 @@ Backspace in an empty field removes the last one, and each pill has a remove but
 `TagsInput.init({ id })`) and the tags in your model, and pass its messages through
 `TagsInput.update(model, message, { values })`; its `Changed` out message carries the new list.
 
-<Example height={160} story="combobox-tagsinput--usage" caption="Type a tag and press Enter" />
+<Configurator story="combobox-tagsinput--configurator" />
 
 ## Controlled
 

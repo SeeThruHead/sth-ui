@@ -10,6 +10,7 @@ hide_title: true
 ---
 
 import { Example } from "@site/src/components/Example"
+import { Configurator } from "@site/src/components/Configurator"
 
 ## Usage
 
@@ -18,7 +19,7 @@ MultiSelect picks several values from a list and shows them as [pills](/combobox
 `MultiSelect.update(model, message, { values })`; its `Changed` out message carries the new list. Choosing an
 option adds it, choosing it again removes it, and the list stays open while you pick.
 
-<Example height={320} story="combobox-multiselect--usage" caption="Click to open, pick several libraries" />
+<Configurator story="combobox-multiselect--configurator" />
 
 ## Controlled
 

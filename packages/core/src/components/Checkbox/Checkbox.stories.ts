@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, userEvent, waitFor, within } from "storybook/test"
 import { present } from "../../stories/dom.ts"
-import { demo, demoApp } from "../../stories/harness.ts"
+import { initialArgs } from "../../stories/controls.ts"
+import { configureApp, demo, demoApp } from "../../stories/harness.ts"
+import * as ConfiguratorDemo from "./demos/configurator.ts"
 import * as AnchorDemo from "./demos/anchor.ts"
 import * as ErrorDemo from "./demos/error.ts"
 import * as GroupDemo from "./demos/group.ts"
@@ -405,4 +407,10 @@ export const CardStates: StoryObj = {
     await expect(locked).toBeDisabled()
     await expect(getComputedStyle(locked).cursor).toBe("not-allowed")
   }
+}
+
+export const Configurator: StoryObj = {
+  render: configureApp(ConfiguratorDemo, { centered: true }),
+  args: initialArgs(ConfiguratorDemo.configurator.controls),
+  play: async (context) => Usage.play?.(context)
 }

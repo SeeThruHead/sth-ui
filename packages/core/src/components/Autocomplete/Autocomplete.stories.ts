@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, screen, userEvent, waitFor, within } from "storybook/test"
 import { present } from "../../stories/dom.ts"
-import { demoApp } from "../../stories/harness.ts"
+import { initialArgs } from "../../stories/controls.ts"
+import { configureApp, demoApp } from "../../stories/harness.ts"
+import * as ConfiguratorDemo from "./demos/configurator.ts"
 import * as ClearableDemo from "./demos/clearable.ts"
 import * as GroupsDemo from "./demos/groups.ts"
 import * as LimitDemo from "./demos/limit.ts"
@@ -123,5 +125,15 @@ export const NothingFound: StoryObj = {
     const wrong = await within(canvasElement).findByRole("combobox", { name: "Error" })
     await userEvent.type(wrong, "x")
     await waitFor(() => expect(screen.getByText("No such library")).toBeInTheDocument())
+  }
+}
+
+export const Configurator: StoryObj = {
+  render: configureApp(ConfiguratorDemo, { centered: true }),
+  args: initialArgs(ConfiguratorDemo.configurator.controls),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByText("Input label")).toBeVisible()
+    await expect(canvas.getByText("Input description")).toBeVisible()
   }
 }

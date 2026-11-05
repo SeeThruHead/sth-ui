@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, userEvent, waitFor, within } from "storybook/test"
 import { present } from "../../stories/dom.ts"
-import { demoApp } from "../../stories/harness.ts"
+import { initialArgs } from "../../stories/controls.ts"
+import { configureApp, demoApp } from "../../stories/harness.ts"
+import * as ConfiguratorDemo from "./demos/configurator.ts"
 import * as DisabledDemo from "./demos/disabled.ts"
 import * as InvertedDemo from "./demos/inverted.ts"
 import * as LabelDemo from "./demos/label.ts"
@@ -319,4 +321,10 @@ export const RestrictingToMarks: StoryObj = {
     await user.keyboard("{Home}")
     await waitFor(() => expect(canvas.getByText("Value: 20, change end: 20")).toBeVisible())
   }
+}
+
+export const Configurator: StoryObj = {
+  render: configureApp(ConfiguratorDemo, { centered: true }),
+  args: initialArgs(ConfiguratorDemo.configurator.controls),
+  play: async (context) => Usage.play?.(context)
 }

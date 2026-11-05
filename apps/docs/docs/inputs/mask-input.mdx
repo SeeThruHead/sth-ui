@@ -10,6 +10,7 @@ hide_title: true
 ---
 
 import { Example } from "@site/src/components/Example"
+import { Configurator } from "@site/src/components/Configurator"
 
 ## Usage
 
@@ -18,7 +19,7 @@ skips over them. It accepts every [Input](/inputs/input) prop. Hold `MaskInput.i
 its messages; `update` returns `ChangedRaw` (the raw and masked values) and `Completed` (when every required slot is
 filled) as out messages, and the model keeps `raw`, `masked` and `complete`.
 
-<Example height={160} story="inputs-maskinput--usage" caption="Phone number" />
+<Configurator story="inputs-maskinput--configurator" />
 
 ## Dynamic mask
 

@@ -198,3 +198,23 @@ export const configure =
   <Controls extends ReadonlyArray<Control>>(module: ConfiguratorDemo<Controls>, options: StoryOptions = {}) =>
   (args: unknown, context: Globals): HTMLElement =>
     story(({ h, ui }) => module.view(h, ui, valuesOf(module.configurator.controls, args)), options)(args, context)
+
+export type ConfiguratorAppDemo<
+  Controls extends ReadonlyArray<Control>,
+  AppModel,
+  AppMessage extends { readonly _tag: string }
+> = Omit<StoryApp<AppModel, AppMessage>, "view"> & {
+  readonly configurator: Configurator<Controls>
+  readonly view: (model: AppModel, h: HtmlBuilder<AppMessage>, ui: Ui, props: Values<Controls>) => Html
+}
+
+export const configureApp =
+  <Controls extends ReadonlyArray<Control>, AppModel, AppMessage extends { readonly _tag: string }>(
+    module: ConfiguratorAppDemo<Controls, AppModel, AppMessage>,
+    options: Pick<StoryOptions, "centered" | "config"> = {}
+  ) =>
+  (args: unknown, context: Globals): HTMLElement =>
+    demoApp<AppModel, AppMessage>(
+      { ...module, view: (model, h, ui) => module.view(model, h, ui, valuesOf(module.configurator.controls, args)) },
+      options
+    )(args, context)

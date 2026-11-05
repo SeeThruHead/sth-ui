@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, userEvent, waitFor, within } from "storybook/test"
 import { present } from "../../stories/dom.ts"
-import { demoApp } from "../../stories/harness.ts"
+import { initialArgs } from "../../stories/controls.ts"
+import { configureApp, demoApp } from "../../stories/harness.ts"
+import * as ConfiguratorDemo from "./demos/configurator.ts"
 import * as ChangeEndDemo from "./demos/change-end.ts"
 import * as DisabledDemo from "./demos/disabled.ts"
 import * as FormatLabelDemo from "./demos/format-label.ts"
@@ -188,5 +190,13 @@ export const Dark: StoryObj = {
     const slider = await within(canvasElement).findByRole("slider", { name: "Angle slider" })
     await expect(css(rootOf(slider)).backgroundColor).toBe("rgb(59, 59, 59)")
     await expect(css(slider, "::before").backgroundColor).toBe("rgb(184, 184, 184)")
+  }
+}
+
+export const Configurator: StoryObj = {
+  render: configureApp(ConfiguratorDemo, { centered: true }),
+  args: initialArgs(ConfiguratorDemo.configurator.controls),
+  play: async ({ canvasElement }) => {
+    await expect(await within(canvasElement).findByRole("slider", { name: "Angle slider" })).toBeVisible()
   }
 }

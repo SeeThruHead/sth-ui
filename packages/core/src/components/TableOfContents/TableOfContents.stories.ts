@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, userEvent, waitFor, within } from "storybook/test"
 import { present } from "../../stories/dom.ts"
-import { demoApp } from "../../stories/harness.ts"
+import { initialArgs } from "../../stories/controls.ts"
+import { configureApp, demoApp } from "../../stories/harness.ts"
+import * as ConfiguratorDemo from "./demos/configurator.ts"
 import * as AutoContrastDemo from "./demos/auto-contrast.ts"
 import * as DepthOffsetDemo from "./demos/depth-offset.ts"
 import * as PlainDemo from "./demos/plain.ts"
@@ -124,4 +126,10 @@ export const Dark: StoryObj = {
       "rgb(201, 201, 201)"
     )
   }
+}
+
+export const Configurator: StoryObj = {
+  render: configureApp(ConfiguratorDemo, { centered: true }),
+  args: initialArgs(ConfiguratorDemo.configurator.controls),
+  play: async (context) => Usage.play?.(context)
 }

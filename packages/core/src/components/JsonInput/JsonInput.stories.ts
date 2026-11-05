@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
 import * as stylex from "@stylexjs/stylex"
 import { expect, userEvent, waitFor, within } from "storybook/test"
-import { demoApp } from "../../stories/harness.ts"
+import { initialArgs } from "../../stories/controls.ts"
+import { configureApp, demoApp } from "../../stories/harness.ts"
+import * as ConfiguratorDemo from "./demos/configurator.ts"
 import * as CustomSerializationDemo from "./demos/custom-serialization.ts"
 import * as DisabledDemo from "./demos/disabled.ts"
 import * as LoadingDemo from "./demos/loading.ts"
@@ -139,5 +141,15 @@ export const Themed: StoryObj = {
     const input = await within(canvasElement).findByRole("textbox", { name: "JSON config" })
     await expect(css(input).color).toBe("rgb(250, 82, 82)")
     await expect(input).toHaveAttribute("data-monospace")
+  }
+}
+
+export const Configurator: StoryObj = {
+  render: configureApp(ConfiguratorDemo, { centered: true }),
+  args: initialArgs(ConfiguratorDemo.configurator.controls),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByText("Input label")).toBeVisible()
+    await expect(canvas.getByText("Input description")).toBeVisible()
   }
 }

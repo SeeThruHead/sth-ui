@@ -9,6 +9,7 @@ hide_title: true
 ---
 
 import { Example } from "@site/src/components/Example"
+import { Configurator } from "@site/src/components/Configurator"
 
 ## Usage
 
@@ -16,7 +17,7 @@ Rating is a row of symbols you pick a value from. Keep `Rating.Model` (from `Rat
 the hovered value for the preview) and the `value` in your model, pass its messages through `Rating.update`, and
 take the new value from its `Changed` out message (`Hovered` carries the previewed value, Mantine's `onHover`).
 
-<Example story="inputs-rating--usage" caption="Two stars; hover to preview, click to choose" />
+<Configurator story="inputs-rating--configurator" />
 
 ## Controlled
 

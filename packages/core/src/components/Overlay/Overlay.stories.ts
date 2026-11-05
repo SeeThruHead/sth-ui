@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, userEvent, waitFor, within } from "storybook/test"
-import { demo, demoApp, story } from "../../stories/harness.ts"
+import { initialArgs } from "../../stories/controls.ts"
+import { configureApp, demo, demoApp, story } from "../../stories/harness.ts"
+import * as ConfiguratorDemo from "./demos/configurator.ts"
 import * as UsageDemo from "./demos/usage.ts"
 import { present } from "../../stories/dom.ts"
 import * as VariantsDemo from "./demos/variants.ts"
@@ -96,4 +98,10 @@ export const TogglingUsageDemo: StoryObj = {
     await userEvent.click(await canvas.findByRole("button", { name: "Toggle overlay" }))
     await waitFor(() => expect(overlayOf(canvasElement, "Dark overlay")).toBeNull())
   }
+}
+
+export const Configurator: StoryObj = {
+  render: configureApp(ConfiguratorDemo, { centered: true }),
+  args: initialArgs(ConfiguratorDemo.configurator.controls),
+  play: async (context) => Usage.play?.(context)
 }

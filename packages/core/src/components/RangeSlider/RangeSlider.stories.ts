@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, userEvent, waitFor, within } from "storybook/test"
 import { present } from "../../stories/dom.ts"
-import { demoApp } from "../../stories/harness.ts"
+import { initialArgs } from "../../stories/controls.ts"
+import { configureApp, demoApp } from "../../stories/harness.ts"
+import * as ConfiguratorDemo from "./demos/configurator.ts"
 import * as DecimalDemo from "./demos/decimal.ts"
 import * as DisabledDemo from "./demos/disabled.ts"
 import * as DomainDemo from "./demos/domain.ts"
@@ -399,4 +401,10 @@ export const Dark: StoryObj = {
     await expect(css(trackOf(present(from)).children[0]).backgroundColor).toBe("rgb(66, 66, 66)")
     await expect(css(from).borderTopColor).toBe("rgb(255, 255, 255)")
   }
+}
+
+export const Configurator: StoryObj = {
+  render: configureApp(ConfiguratorDemo, { centered: true }),
+  args: initialArgs(ConfiguratorDemo.configurator.controls),
+  play: async (context) => Usage.play?.(context)
 }

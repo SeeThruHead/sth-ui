@@ -11,6 +11,7 @@ hide_title: true
 ---
 
 import { Example } from "@site/src/components/Example"
+import { Configurator } from "@site/src/components/Configurator"
 
 ## Usage
 
@@ -19,7 +20,7 @@ Keep `ColorPicker.Model` (from `ColorPicker.init({ id, value })`) and the value 
 messages through `ColorPicker.update(model, message, { format })` and lift `ColorPicker.subscriptions` so dragging
 follows the pointer.
 
-<Example height={300} story="inputs-colorpicker--usage" caption="Drag in the saturation area or on the sliders" />
+<Configurator story="inputs-colorpicker--configurator" />
 
 ## Controlled
 

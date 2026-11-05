@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, userEvent, waitFor, within } from "storybook/test"
 import { present } from "../../stories/dom.ts"
-import { demoApp } from "../../stories/harness.ts"
+import { initialArgs } from "../../stories/controls.ts"
+import { configureApp, demoApp } from "../../stories/harness.ts"
+import * as ConfiguratorDemo from "./demos/configurator.ts"
 import * as AcceptDemo from "./demos/accept.ts"
 import * as BothSectionsDemo from "./demos/both-sections.ts"
 import * as ClearableDemo from "./demos/clearable.ts"
@@ -164,5 +166,15 @@ export const BothSections: StoryObj = {
     await expect(present(clear.parentElement).querySelectorAll("svg")).toHaveLength(2)
     await waitFor(() => expect(css(button).paddingRight).toBe("50px"))
     await expect(box(present(clear.parentElement).querySelectorAll("svg")[1]).right).toBeLessThan(box(button).right)
+  }
+}
+
+export const Configurator: StoryObj = {
+  render: configureApp(ConfiguratorDemo, { centered: true }),
+  args: initialArgs(ConfiguratorDemo.configurator.controls),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByText("Input label")).toBeVisible()
+    await expect(canvas.getByText("Input description")).toBeVisible()
   }
 }

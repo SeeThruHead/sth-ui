@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, userEvent, waitFor, within } from "storybook/test"
 import { present } from "../../stories/dom.ts"
-import { demoApp } from "../../stories/harness.ts"
+import { initialArgs } from "../../stories/controls.ts"
+import { configureApp, demoApp } from "../../stories/harness.ts"
+import * as ConfiguratorDemo from "./demos/configurator.ts"
 import * as DeselectDemo from "./demos/deselect.ts"
 import * as GroupDemo from "./demos/group.ts"
 import * as IconDemo from "./demos/icon.ts"
@@ -179,4 +181,10 @@ export const Dark: StoryObj = {
     const chip = await within(canvasElement).findByRole("checkbox", { name: "Light default" })
     await expect(css(chip).backgroundColor).toBe("rgb(59, 59, 59)")
   }
+}
+
+export const Configurator: StoryObj = {
+  render: configureApp(ConfiguratorDemo, { centered: true }),
+  args: initialArgs(ConfiguratorDemo.configurator.controls),
+  play: async (context) => Usage.play?.(context)
 }

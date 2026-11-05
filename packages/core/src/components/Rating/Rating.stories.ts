@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, userEvent, waitFor, within } from "storybook/test"
 import { present } from "../../stories/dom.ts"
-import { demoApp } from "../../stories/harness.ts"
+import { initialArgs } from "../../stories/controls.ts"
+import { configureApp, demoApp } from "../../stories/harness.ts"
+import * as ConfiguratorDemo from "./demos/configurator.ts"
 import * as AllowClearDemo from "./demos/allow-clear.ts"
 import * as CustomSymbolDemo from "./demos/custom-symbol.ts"
 import * as FractionsDemo from "./demos/fractions.ts"
@@ -180,5 +182,13 @@ export const Dark: StoryObj = {
   play: async ({ canvasElement }) => {
     const group = await within(canvasElement).findByRole("radiogroup", { name: "Rating" })
     await expect(css(group.querySelectorAll("svg")[0]).fill).toBe("rgb(105, 105, 105)")
+  }
+}
+
+export const Configurator: StoryObj = {
+  render: configureApp(ConfiguratorDemo, { centered: true }),
+  args: initialArgs(ConfiguratorDemo.configurator.controls),
+  play: async ({ canvasElement }) => {
+    await expect(await within(canvasElement).findByRole("radiogroup", { name: "Rating" })).toBeVisible()
   }
 }

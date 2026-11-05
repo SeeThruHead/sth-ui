@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, userEvent, waitFor, within } from "storybook/test"
 import { present } from "../../stories/dom.ts"
-import { demo, demoApp } from "../../stories/harness.ts"
+import { initialArgs } from "../../stories/controls.ts"
+import { configureApp, demo, demoApp } from "../../stories/harness.ts"
+import * as ConfiguratorDemo from "./demos/configurator.ts"
 import * as DividersDemo from "./demos/dividers.ts"
 import * as GroupsDemo from "./demos/groups.ts"
 import * as SectionsDemo from "./demos/sections.ts"
@@ -94,5 +96,15 @@ export const Dark: StoryObj = {
   play: async ({ canvasElement }) => {
     const select = await within(canvasElement).findByRole("combobox", { name: "Input label" })
     await expect(css(chevronOf(select)).color).toBe("rgb(105, 105, 105)")
+  }
+}
+
+export const Configurator: StoryObj = {
+  render: configureApp(ConfiguratorDemo, { centered: true }),
+  args: initialArgs(ConfiguratorDemo.configurator.controls),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByText("Input label")).toBeVisible()
+    await expect(canvas.getByText("Input description")).toBeVisible()
   }
 }

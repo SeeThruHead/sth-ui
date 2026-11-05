@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, userEvent, waitFor, within } from "storybook/test"
 import { present } from "../../stories/dom.ts"
-import { demoApp } from "../../stories/harness.ts"
+import { initialArgs } from "../../stories/controls.ts"
+import { configureApp, demoApp } from "../../stories/harness.ts"
+import * as ConfiguratorDemo from "./demos/configurator.ts"
 import * as AutosizeDemo from "./demos/autosize.ts"
 import * as BoundariesDemo from "./demos/boundaries.ts"
 import * as HorizontalDemo from "./demos/horizontal.ts"
@@ -398,4 +400,10 @@ export const DraggingSideways: StoryObj = {
     await expect(wheel.defaultPrevented).toBe(true)
     await waitFor(() => expect(Math.round(present(sideways).scrollLeft)).toBe(range - 40))
   }
+}
+
+export const Configurator: StoryObj = {
+  render: configureApp(ConfiguratorDemo, { centered: true }),
+  args: initialArgs(ConfiguratorDemo.configurator.controls),
+  play: async (context) => Usage.play?.(context)
 }

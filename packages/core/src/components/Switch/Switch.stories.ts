@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, userEvent, waitFor, within } from "storybook/test"
 import { present } from "../../stories/dom.ts"
-import { demoApp } from "../../stories/harness.ts"
+import { initialArgs } from "../../stories/controls.ts"
+import { configureApp, demoApp } from "../../stories/harness.ts"
+import * as ConfiguratorDemo from "./demos/configurator.ts"
 import * as GroupDemo from "./demos/group.ts"
 import * as GroupDisabledDemo from "./demos/group-disabled.ts"
 import * as IconLabelsDemo from "./demos/icon-labels.ts"
@@ -209,4 +211,10 @@ export const Dark: StoryObj = {
     const track = await within(canvasElement).findByRole("switch", { name: "Default switch" })
     await expect(css(track).backgroundColor).toBe("rgb(59, 59, 59)")
   }
+}
+
+export const Configurator: StoryObj = {
+  render: configureApp(ConfiguratorDemo, { centered: true }),
+  args: initialArgs(ConfiguratorDemo.configurator.controls),
+  play: async (context) => Usage.play?.(context)
 }

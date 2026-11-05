@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, screen, userEvent, waitFor, within } from "storybook/test"
 import { present } from "../../stories/dom.ts"
-import { demoApp } from "../../stories/harness.ts"
+import { initialArgs } from "../../stories/controls.ts"
+import { configureApp, demoApp } from "../../stories/harness.ts"
+import * as ConfiguratorDemo from "./demos/configurator.ts"
 import * as AllowDeselectDemo from "./demos/allow-deselect.ts"
 import * as CheckIconDemo from "./demos/check-icon.ts"
 import * as ClearableDemo from "./demos/clearable.ts"
@@ -189,5 +191,15 @@ export const Options: StoryObj = {
     const read = canvas.getByRole("combobox", { name: "Read only" })
     await userEvent.click(read)
     await expect(screen.queryByRole("listbox")).toBeNull()
+  }
+}
+
+export const Configurator: StoryObj = {
+  render: configureApp(ConfiguratorDemo, { centered: true }),
+  args: initialArgs(ConfiguratorDemo.configurator.controls),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByText("Input label")).toBeVisible()
+    await expect(canvas.getByText("Input description")).toBeVisible()
   }
 }

@@ -6,7 +6,9 @@ import { GearSixIcon } from "@sth-ui/icons/icons/GearSixIcon.ts"
 import { ImageIcon } from "@sth-ui/icons/icons/ImageIcon.ts"
 import { present } from "../../stories/dom.ts"
 import type { Kit } from "../../stories/harness.ts"
-import { demoApp, story } from "../../stories/harness.ts"
+import { initialArgs } from "../../stories/controls.ts"
+import { configureApp, demoApp, story } from "../../stories/harness.ts"
+import * as ConfiguratorDemo from "./demos/configurator.ts"
 import * as UsageDemo from "./demos/usage.ts"
 import * as VariantsDemo from "./demos/variants.ts"
 import * as ColorsDemo from "./demos/colors.ts"
@@ -357,3 +359,9 @@ export const SwitchingInverted: StoryObj = { render: demoApp(InvertedDemo), play
 export const SwitchingVertical: StoryObj = { render: demoApp(VerticalDemo), play: switchesTo("Messages") }
 
 export const SwitchingPills: StoryObj = { render: demoApp(IconsAndContrastDemo), play: switchesTo("Settings") }
+
+export const Configurator: StoryObj = {
+  render: configureApp(ConfiguratorDemo, { centered: true }),
+  args: initialArgs(ConfiguratorDemo.configurator.controls),
+  play: async (context) => Usage.play?.(context)
+}

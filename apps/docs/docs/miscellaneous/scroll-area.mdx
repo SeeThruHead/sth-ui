@@ -9,6 +9,7 @@ hide_title: true
 ---
 
 import { Example } from "@site/src/components/Example"
+import { Configurator } from "@site/src/components/Configurator"
 
 ## Usage
 
@@ -16,7 +17,7 @@ ScrollArea scrolls its content with the browser's own scrolling and draws thin s
 `ScrollArea.Model` (from `ScrollArea.init({ id })`) in your model, pass its messages to `ScrollArea.update` with
 `{ type, scrollHideDelay }`, and lift `ScrollArea.subscriptions` so dragging a thumb follows the pointer.
 
-<Example height={300} story="miscellaneous-scrollarea--usage" caption="250px tall; hover to see the scrollbar" />
+<Configurator story="miscellaneous-scrollarea--configurator" />
 
 ## Scrollbar type
 

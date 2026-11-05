@@ -10,6 +10,7 @@ hide_title: true
 ---
 
 import { Example } from "@site/src/components/Example"
+import { Configurator } from "@site/src/components/Configurator"
 
 ## Usage
 
@@ -19,7 +20,7 @@ JsonInput is a monospace [Textarea](/inputs/textarea) that checks its value is J
 carries the new value. An invalid value shows `validationError` (or a plain error state without it) until the field
 is focused again. With `formatOnBlur`, valid JSON is reformatted when the field loses focus.
 
-<Example height={260} story="inputs-jsoninput--usage" caption="Type JSON, then leave the field" />
+<Configurator story="inputs-jsoninput--configurator" />
 
 ## Loading state
 

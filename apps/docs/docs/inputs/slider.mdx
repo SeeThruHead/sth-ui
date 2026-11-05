@@ -9,6 +9,7 @@ hide_title: true
 ---
 
 import { Example } from "@site/src/components/Example"
+import { Configurator } from "@site/src/components/Configurator"
 
 ## Usage
 
@@ -17,7 +18,7 @@ and the `value` in your model, pass the slider's messages through `Slider.update
 `ChangedValue` out message. Dragging needs the slider's subscription: lift `Slider.subscriptions` into your own with
 `Subscription.lift`, as each example's code shows. `thumbLabel` names the thumb for screen readers.
 
-<Example height={120} story="inputs-slider--usage" caption="Drag the thumb, press the track, or use the arrow keys" />
+<Configurator story="inputs-slider--configurator" />
 
 ## Controlled
 

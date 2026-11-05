@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, userEvent, waitFor, within } from "storybook/test"
 import { present } from "../../stories/dom.ts"
-import { demoApp } from "../../stories/harness.ts"
+import { initialArgs } from "../../stories/controls.ts"
+import { configureApp, demoApp } from "../../stories/harness.ts"
+import * as ConfiguratorDemo from "./demos/configurator.ts"
 import * as FormatsDemo from "./demos/formats.ts"
 import * as FullWidthDemo from "./demos/full-width.ts"
 import * as SizesDemo from "./demos/sizes.ts"
@@ -260,5 +262,13 @@ export const States: StoryObj = {
     await expect(sliders[1]).toHaveAttribute("tabindex", "-1")
     await expect(canvas.getByRole("button", { name: "#fa5252" })).toHaveAttribute("tabindex", "-1")
     await expect(canvas.getByText("#3297c2")).toBeVisible()
+  }
+}
+
+export const Configurator: StoryObj = {
+  render: configureApp(ConfiguratorDemo, { centered: true }),
+  args: initialArgs(ConfiguratorDemo.configurator.controls),
+  play: async ({ canvasElement }) => {
+    await expect(await within(canvasElement).findByRole("slider", { name: "Saturation" })).toBeVisible()
   }
 }
