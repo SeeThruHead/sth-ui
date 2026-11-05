@@ -130,6 +130,8 @@ import type { ColorSwatchConfig } from "./components/ColorSwatch/ColorSwatch.ts"
 import { EmptyState } from "./components/EmptyState/EmptyState.ts"
 import type { EmptyStateConfig } from "./components/EmptyState/EmptyState.ts"
 import { Combobox } from "./components/Combobox/Combobox.ts"
+import { BackgroundImage } from "./components/BackgroundImage/BackgroundImage.ts"
+import type { BackgroundImageConfig } from "./components/BackgroundImage/BackgroundImage.ts"
 import { Mark } from "./components/Mark/Mark.ts"
 import type { MarkConfig } from "./components/Mark/Mark.ts"
 import type { ComboboxConfig } from "./components/Combobox/Combobox.ts"
@@ -302,6 +304,7 @@ export type Components = {
   readonly ColorPicker?: ColorPickerConfig
   readonly ColorSwatch?: ColorSwatchConfig
   readonly Combobox?: ComboboxConfig
+  readonly BackgroundImage?: BackgroundImageConfig
   readonly Mark?: MarkConfig
   readonly EmptyState?: EmptyStateConfig
   readonly RadioGroup?: RadioGroupConfig
@@ -428,6 +431,7 @@ export const createUi = (config: UiConfig = {}) => {
     ColorPicker: ColorPicker(components),
     ColorSwatch: ColorSwatch(components),
     Combobox: Combobox(components),
+    BackgroundImage: BackgroundImage(components),
     Mark: Mark(components),
     EmptyState: EmptyState(components),
     ChipGroup: ChipGroup(components),
