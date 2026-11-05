@@ -30,6 +30,7 @@ export const Usage: StoryObj = {
   play: async ({ canvasElement }) => {
     const plot = await plotOf(canvasElement)
     await expect(candles(plot)).toHaveLength(8)
+    await expect(plot).toHaveAttribute("tabindex", "0")
     await expect(candles(plot).filter((candle) => candle.dataset["candle"] === "up")).toHaveLength(4)
     await expect(yTicks(plot)).toEqual(["185", "215", "245", "275", "295"])
     const first = present(candles(plot)[0])
@@ -64,6 +65,7 @@ export const Options: StoryObj = {
   play: async ({ canvasElement }) => {
     const plot = await plotOf(canvasElement)
     await expect(candles(plot)).toHaveLength(4)
+    await expect(plot).not.toHaveAttribute("tabindex")
     await expect(plot.querySelectorAll("[data-chart-tooltip]")).toHaveLength(4)
     const first = present(candles(plot)[0])
     await expect(first.getBoundingClientRect().width).toBe(16)

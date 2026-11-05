@@ -4,6 +4,8 @@ import { stylesApi, sx, withDefaults } from "@sth-ui/core/styles/StylesApi.ts"
 import type { ComponentConfig, StylesApiProps } from "@sth-ui/core/styles/StylesApi.ts"
 import { themeColor } from "@sth-ui/core/theme/accent.ts"
 import { niceTicks } from "../shared/geometry.ts"
+import { focusable, keyboardOn } from "../shared/keyboard.ts"
+import { shared } from "@sth-ui/core/styles/shared.ts"
 import { chartHover, chartTooltip } from "../shared/chartParts.ts"
 import { numberAt, yFraction } from "../grid/grid.ts"
 import type { ChartRow } from "../grid/grid.ts"
@@ -91,7 +93,11 @@ export const ScatterChart =
         xTicks: { values: xTicks, format: (value) => `${format.x(value)}${unit.x}` },
         overlay: (ticks) => [
           h.div(
-            [...sx(h, styles.layer), chartHover(h)],
+            [
+              ...sx(h, styles.layer, keyboardOn(props) && shared.focusRing),
+              ...focusable(h, keyboardOn(props)),
+              chartHover(h)
+            ],
             [
               ...points.map((point, index) =>
                 h.span(

@@ -4,6 +4,8 @@ import { setVars, sx } from "@sth-ui/core/styles/StylesApi.ts"
 import type { GetStyles } from "@sth-ui/core/styles/StylesApi.ts"
 import { themeColor } from "@sth-ui/core/theme/accent.ts"
 import { colors, fontSize } from "@sth-ui/core/theme/tokens.stylex.ts"
+import { focusable } from "../shared/keyboard.ts"
+import { shared } from "@sth-ui/core/styles/shared.ts"
 import { chartHover, chartLegend, chartTooltip } from "../shared/chartParts.ts"
 import type { ChartLegendPart, ChartTooltipPart } from "../shared/chartParts.ts"
 import { labelText, polar, sectors } from "./pie.ts"
@@ -14,6 +16,7 @@ export type PiePart = "root" | "label" | ChartTooltipPart | ChartLegendPart
 
 export type PieOptions = {
   readonly withTooltip?: boolean
+  readonly accessibilityLayer?: boolean
   readonly withLegend?: boolean
   readonly withLabels?: boolean
   readonly withLabelsLine?: boolean
@@ -111,6 +114,7 @@ export const pieView = <M>(
     paddingAngle: input.paddingAngle ?? 0
   })
   const format = input.valueFormatter ?? String
+  const keys = (input.withTooltip ?? shape.withTooltip) && input.accessibilityLayer !== false
   const items = input.data.map((cell) => ({ ...cell, color: themeColor(cell.color) }))
   const tooltips = (() => {
     if (!(input.withTooltip ?? shape.withTooltip)) return []
@@ -135,7 +139,11 @@ export const pieView = <M>(
     : []
 
   return h.div(
-    [...getStyles("root", styles.root, chartVars(input, chartSize)), chartHover(h)],
+    [
+      ...getStyles("root", styles.root, chartVars(input, chartSize), keys && shared.focusRing),
+      ...focusable(h, keys),
+      chartHover(h)
+    ],
     [
       h.svg(
         [

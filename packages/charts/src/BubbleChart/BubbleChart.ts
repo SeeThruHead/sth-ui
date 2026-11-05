@@ -6,6 +6,8 @@ import type { ComponentConfig, StylesApiProps } from "@sth-ui/core/styles/Styles
 import { themeColor } from "@sth-ui/core/theme/accent.ts"
 import { palette } from "@sth-ui/core/theme/palette.stylex.ts"
 import { colors, fontSize, radius, shadow, space } from "@sth-ui/core/theme/tokens.stylex.ts"
+import { focusable, keyboardOn } from "../shared/keyboard.ts"
+import { shared } from "@sth-ui/core/styles/shared.ts"
 import { chartHover } from "../shared/chartParts.ts"
 import { niceTicks } from "../shared/geometry.ts"
 import { bandCenter, numberAt, yFraction } from "../grid/grid.ts"
@@ -20,6 +22,7 @@ export type BubbleChartPart = "root" | "axis" | "tooltip"
 export type BubbleChartOptions = {
   readonly color?: string
   readonly withTooltip?: boolean
+  readonly accessibilityLayer?: boolean
   readonly textColor?: string
   readonly gridColor?: string
 }
@@ -105,7 +108,14 @@ export const BubbleChart =
 
     return h.div(
       [
-        ...getStyles("root", styles.root, props.label !== undefined && styles.withLabel, colorVars(props)),
+        ...getStyles(
+          "root",
+          styles.root,
+          props.label !== undefined && styles.withLabel,
+          colorVars(props),
+          keyboardOn(props) && shared.focusRing
+        ),
+        ...focusable(h, keyboardOn(props)),
         chartHover(h)
       ],
       [

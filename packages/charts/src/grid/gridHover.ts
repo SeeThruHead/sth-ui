@@ -1,6 +1,7 @@
 import { Effect, Function, MutableRef, Option, Schema, Stream } from "effect"
 import type { HtmlBuilder } from "foldkit/html"
 import * as Mount from "foldkit/mount"
+import { keyboardSteps } from "../shared/keyboard.ts"
 import { bandIndex, keptTicks, nearestIndex, xFraction } from "./grid.ts"
 
 const isHtml = (element: Element): element is HTMLElement => element instanceof HTMLElement
@@ -53,10 +54,26 @@ const follow = (plot: HTMLElement) => {
     show(plot, Option.some(index), x)
   }
   const onLeave = () => show(plot, Option.none(), 0)
+  const center = (index: number) => {
+    const count = Number(plot.dataset["count"])
+    const fraction = plot.hasAttribute("data-band") ? (index + 0.5) / count : xFraction(index, count)
+
+    return fraction * plot.getBoundingClientRect().width
+  }
+  const stopKeys = keyboardSteps(plot, {
+    count: () => Number(plot.dataset["count"]),
+    show: (index) =>
+      show(
+        plot,
+        index,
+        Option.getOrElse(Option.map(index, center), () => 0)
+      )
+  })
   plot.addEventListener("pointermove", onMove)
   plot.addEventListener("pointerleave", onLeave)
 
   return () => {
+    stopKeys()
     plot.removeEventListener("pointermove", onMove)
     plot.removeEventListener("pointerleave", onLeave)
   }

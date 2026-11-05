@@ -11,6 +11,8 @@ import { niceTicks } from "../shared/geometry.ts"
 import { bandCenter, numberAt, xFraction, yFraction } from "./grid.ts"
 import type { ChartRow, ChartSeries } from "./grid.ts"
 import { gridHover, tickThinning } from "./gridHover.ts"
+import { focusable, keyboardOn } from "../shared/keyboard.ts"
+import { shared } from "@sth-ui/core/styles/shared.ts"
 import { gridVars } from "./grid.stylex.ts"
 
 export type GridPart = "root" | "axis" | "axisLabel" | "grid" | "referenceLine" | ChartTooltipPart | ChartLegendPart
@@ -21,6 +23,7 @@ export type GridOptions = {
   readonly withXAxis?: boolean
   readonly withYAxis?: boolean
   readonly withTooltip?: boolean
+  readonly accessibilityLayer?: boolean
   readonly withLegend?: boolean
   readonly withDots?: boolean
   readonly tickLine?: "x" | "y" | "xy" | "none"
@@ -340,7 +343,8 @@ export const gridView = <M>(
           ),
           h.div(
             [
-              ...sx(h, styles.plot),
+              ...sx(h, styles.plot, keyboardOn(props) && shared.focusRing),
+              ...focusable(h, keyboardOn(props)),
               h.DataAttribute("plot", ""),
               h.DataAttribute("count", String(count)),
               ...(band ? [h.DataAttribute("band", "")] : []),

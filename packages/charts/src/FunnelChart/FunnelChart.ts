@@ -6,6 +6,8 @@ import type { ComponentConfig, StylesApiProps } from "@sth-ui/core/styles/Styles
 import { themeColor } from "@sth-ui/core/theme/accent.ts"
 import { palette } from "@sth-ui/core/theme/palette.stylex.ts"
 import { colors } from "@sth-ui/core/theme/tokens.stylex.ts"
+import { focusable, keyboardOn } from "../shared/keyboard.ts"
+import { shared } from "@sth-ui/core/styles/shared.ts"
 import { chartHover, chartLegend, chartTooltip } from "../shared/chartParts.ts"
 import type { ChartLegendPart, ChartTooltipPart } from "../shared/chartParts.ts"
 import { pieVars } from "../pie/pie.stylex.ts"
@@ -18,6 +20,7 @@ export type FunnelChartPart = "root" | ChartTooltipPart | ChartLegendPart
 
 export type FunnelChartOptions = {
   readonly withTooltip?: boolean
+  readonly accessibilityLayer?: boolean
   readonly withLegend?: boolean
   readonly withLabels?: boolean
   readonly labelsPosition?: "right" | "left" | "inside"
@@ -113,8 +116,10 @@ export const FunnelChart =
             [pieVars.size, `${size + (props.withLegend === true ? 80 : 0)}px`],
             ...(props.strokeColor === undefined ? [] : [[pieVars.strokeColor, themeColor(props.strokeColor)] as const]),
             ...(props.labelColor === undefined ? [] : [[pieVars.labelsColor, themeColor(props.labelColor)] as const])
-          )
+          ),
+          keyboardOn(props) && shared.focusRing
         ),
+        ...focusable(h, keyboardOn(props)),
         chartHover(h)
       ],
       [

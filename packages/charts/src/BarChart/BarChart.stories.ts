@@ -78,3 +78,19 @@ export const Types: StoryObj = {
     )
   }
 }
+
+export const Keyboard: StoryObj = {
+  render: demo(UsageDemo.view),
+  play: async ({ canvasElement }) => {
+    const plot = await waitFor(() => present(plots(canvasElement)[0]))
+    await userEvent.tab()
+    await expect(plot).toHaveFocus()
+    await waitFor(() => expect(within(shown(plot)).getByText("January")).toBeVisible())
+    await userEvent.keyboard("{ArrowRight}")
+    await expect(within(shown(plot)).getByText("February")).toBeVisible()
+    const cursor = present(plot.querySelector<HTMLElement>("[data-cursor]"))
+    await expect(Number.parseFloat(cursor.style.left)).toBeCloseTo(100 / 6)
+    await userEvent.keyboard("{Enter}")
+    await expect(cursor.style.display).toBe("none")
+  }
+}

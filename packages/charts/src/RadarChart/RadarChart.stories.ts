@@ -78,3 +78,26 @@ export const Plain: StoryObj = {
     await expect(getComputedStyle(present(svg.querySelector("path"))).fillOpacity).toBe("0.4")
   }
 }
+
+export const Keyboard: StoryObj = {
+  render: demo(PlainDemo.view),
+  play: async ({ canvasElement }) => {
+    await waitFor(() => present(canvasElement.querySelector("svg")))
+    await userEvent.tab()
+    const shownTooltip = () =>
+      present(
+        Array.from(canvasElement.querySelectorAll<HTMLElement>("[data-chart-tooltip]")).find(
+          (tooltip) => tooltip.style.display === "block"
+        )
+      )
+    await waitFor(() => expect(within(shownTooltip()).getByText("Speed")).toBeVisible())
+    await userEvent.keyboard("{ArrowRight}")
+    await expect(within(shownTooltip()).getByText("Power")).toBeVisible()
+    await userEvent.keyboard("{Enter}")
+    await expect(
+      Array.from(canvasElement.querySelectorAll<HTMLElement>("[data-chart-tooltip]")).filter(
+        (tooltip) => tooltip.style.display === "block"
+      )
+    ).toHaveLength(0)
+  }
+}

@@ -6,6 +6,8 @@ import type { ComponentConfig, StylesApiProps } from "@sth-ui/core/styles/Styles
 import { themeColor } from "@sth-ui/core/theme/accent.ts"
 import { palette } from "@sth-ui/core/theme/palette.stylex.ts"
 import { niceTicks } from "../shared/geometry.ts"
+import { focusable, keyboardOn } from "../shared/keyboard.ts"
+import { shared } from "@sth-ui/core/styles/shared.ts"
 import { chartHover, chartLegend, chartTooltip } from "../shared/chartParts.ts"
 import type { ChartLegendPart, ChartTooltipPart } from "../shared/chartParts.ts"
 import { numberAt } from "../grid/grid.ts"
@@ -22,6 +24,7 @@ export type RadialBarChartOptions = {
   readonly endAngle?: number
   readonly withBackground?: boolean
   readonly withTooltip?: boolean
+  readonly accessibilityLayer?: boolean
   readonly withLegend?: boolean
   readonly withLabels?: boolean
   readonly emptyBackgroundColor?: string
@@ -123,8 +126,10 @@ export const RadialBarChart =
           styles.root,
           ...(props.emptyBackgroundColor === undefined
             ? []
-            : [setVars([radialVars.empty, themeColor(props.emptyBackgroundColor)])])
+            : [setVars([radialVars.empty, themeColor(props.emptyBackgroundColor)])]),
+          keyboardOn(props) && shared.focusRing
         ),
+        ...focusable(h, keyboardOn(props)),
         chartHover(h)
       ],
       [

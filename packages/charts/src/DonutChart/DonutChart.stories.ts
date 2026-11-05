@@ -77,3 +77,23 @@ export const Highlighting: StoryObj = {
     await expect(within(present(visibleTooltips(chart)[0])).queryByText("USA")).toBeNull()
   }
 }
+
+export const Keyboard: StoryObj = {
+  render: demo(UsageDemo.view),
+  play: async ({ canvasElement }) => {
+    const chart = await waitFor(() => present(canvasElement.querySelector("svg")))
+    const root = present(chart.parentElement)
+    await userEvent.tab()
+    await expect(root).toHaveFocus()
+    await expect(getComputedStyle(root).outlineStyle).toBe("solid")
+    await waitFor(() => expect(visibleTooltips(canvasElement)).toHaveLength(1))
+    await userEvent.keyboard("{ArrowLeft}{ArrowRight}{ArrowRight}{ArrowRight}{ArrowRight}a")
+    await expect(visibleTooltips(canvasElement)).toHaveLength(1)
+    await userEvent.keyboard("{Enter}")
+    await expect(visibleTooltips(canvasElement)).toHaveLength(0)
+    await userEvent.keyboard("{Enter}")
+    await expect(visibleTooltips(canvasElement)).toHaveLength(1)
+    await userEvent.tab()
+    await expect(visibleTooltips(canvasElement)).toHaveLength(0)
+  }
+}

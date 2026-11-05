@@ -23,5 +23,6 @@ export const view = <M>(h: HtmlBuilder<M>): Html =>
     valueFormatter: (value) => `$${value.toFixed(2)}`,
     referenceLines: [{ y: 13.2, label: "Resistance", color: "red.6" }],
     xAxisLabel: "Day",
-    yAxisLabel: "Price"
+    yAxisLabel: "Price",
+    accessibilityLayer: false
   })

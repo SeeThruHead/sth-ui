@@ -8,6 +8,8 @@ import { themeColor } from "@sth-ui/core/theme/accent.ts"
 import { palette } from "@sth-ui/core/theme/palette.stylex.ts"
 import { fontSize } from "@sth-ui/core/theme/tokens.stylex.ts"
 import { niceTicks } from "../shared/geometry.ts"
+import { focusable, keyboardSteps } from "../shared/keyboard.ts"
+import { shared } from "@sth-ui/core/styles/shared.ts"
 import { chartLegend, chartTooltip, legendHover } from "../shared/chartParts.ts"
 import type { ChartLegendPart, ChartTooltipPart } from "../shared/chartParts.ts"
 import { numberAt } from "../grid/grid.ts"
@@ -30,6 +32,7 @@ export type RadarChartOptions = {
   readonly withPolarAngleAxis?: boolean
   readonly withPolarRadiusAxis?: boolean
   readonly withTooltip?: boolean
+  readonly accessibilityLayer?: boolean
   readonly withDots?: boolean
   readonly withLegend?: boolean
   readonly gridColor?: string
@@ -104,10 +107,21 @@ const follow = (container: HTMLElement) => {
     )
   }
   const onLeave = () => show(root, "", 0, 0)
+  const showAt = (index: number) => {
+    const line = Option.getOrThrow(Option.fromNullishOr(root.querySelector(`[data-radar-cursor="${index}"]`)))
+    const box = line.getBoundingClientRect()
+    const frame = root.getBoundingClientRect()
+    show(root, String(index), box.left + box.width / 2 - frame.left, box.top + box.height / 2 - frame.top)
+  }
+  const stopKeys = keyboardSteps(container, {
+    count: () => Number(root.dataset["count"]),
+    show: (index) => Option.match(index, { onNone: onLeave, onSome: showAt })
+  })
   container.addEventListener("pointermove", onMove)
   container.addEventListener("pointerleave", onLeave)
 
   return () => {
+    stopKeys()
     container.removeEventListener("pointermove", onMove)
     container.removeEventListener("pointerleave", onLeave)
   }
@@ -136,6 +150,7 @@ export const RadarChart =
     const top = Option.getOrThrow(Arr.last(ticks))
     const radiusOf = (value: number) => (value / top) * radarRadius
     const withTooltip = props.withTooltip === true
+    const keys = withTooltip && props.accessibilityLayer !== false
     const grid =
       props.withPolarGrid === false
         ? []
@@ -278,7 +293,8 @@ export const RadarChart =
       [
         h.div(
           [
-            ...getStyles("container", styles.container),
+            ...getStyles("container", styles.container, keys && shared.focusRing),
+            ...focusable(h, keys),
             ...(withTooltip ? [h.OnMount(Mount.mapMessage(RadarHover(), Function.absurd<M>))] : [])
           ],
           [

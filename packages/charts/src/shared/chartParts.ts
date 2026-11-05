@@ -1,8 +1,9 @@
 import * as stylex from "@stylexjs/stylex"
-import { Effect, Function, Option, Schema, Stream } from "effect"
+import { Array as Arr, Effect, Function, Option, Schema, Stream } from "effect"
 import type { Html, HtmlBuilder } from "foldkit/html"
 import * as Mount from "foldkit/mount"
 import type { GetStyles } from "@sth-ui/core/styles/StylesApi.ts"
+import { keyboardSteps } from "./keyboard.ts"
 import { sx } from "@sth-ui/core/styles/StylesApi.ts"
 import { palette } from "@sth-ui/core/theme/palette.stylex.ts"
 import { colors, fontSize, fontWeight, radius, shadow, space } from "@sth-ui/core/theme/tokens.stylex.ts"
@@ -167,6 +168,8 @@ const highlight = (root: HTMLElement, index: Option.Option<string>) =>
     )
   )
 
+const segmentOf = (element: HTMLElement | SVGElement) => String(element.dataset["segment"])
+
 const listen = (root: HTMLElement) => {
   const onMove = (event: PointerEvent) =>
     Option.match(closestIndex(event.target, "data-segment"), {
@@ -175,11 +178,31 @@ const listen = (root: HTMLElement) => {
     })
   const onLeave = () => show(root, "", 0, 0)
   const onOver = (event: PointerEvent) => highlight(root, closestIndex(event.target, "data-legend-index"))
+  const segments = () =>
+    Arr.dedupe(Array.from(root.querySelectorAll<HTMLElement | SVGElement>("[data-segment]")).map(segmentOf))
+  const showAt = (key: string) => {
+    const box = Option.getOrThrow(
+      Option.fromNullishOr(root.querySelector(`[data-segment="${key}"]`))
+    ).getBoundingClientRect()
+    show(root, key, box.left + box.width / 2, box.top + box.height / 2)
+  }
+  const stopKeys = keyboardSteps(root, {
+    count: () => segments().length,
+    show: (index) =>
+      Option.match(
+        Option.flatMap(index, (at) => Arr.get(segments(), at)),
+        {
+          onNone: () => show(root, "", 0, 0),
+          onSome: showAt
+        }
+      )
+  })
   root.addEventListener("pointermove", onMove)
   root.addEventListener("pointerover", onOver)
   root.addEventListener("pointerout", onLeave)
 
   return () => {
+    stopKeys()
     root.removeEventListener("pointermove", onMove)
     root.removeEventListener("pointerover", onOver)
     root.removeEventListener("pointerout", onLeave)

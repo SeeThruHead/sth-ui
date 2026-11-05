@@ -97,3 +97,18 @@ export const Highlighting: StoryObj = {
     )
   }
 }
+
+export const Keyboard: StoryObj = {
+  render: demo(UsageDemo.view),
+  play: async ({ canvasElement }) => {
+    const plot = await waitFor(() => present(plots(canvasElement)[0]))
+    await userEvent.tab()
+    await expect(plot).toHaveFocus()
+    await waitFor(() => expect(within(present(shownTooltips(plot)[0])).getByText("Mar 22")).toBeVisible())
+    await userEvent.keyboard("{ArrowRight}")
+    await expect(within(present(shownTooltips(plot)[0])).getByText("Mar 23")).toBeVisible()
+    await expect(present(plot.querySelector<HTMLElement>("[data-cursor]")).style.left).toBe(
+      `${(1 / (Number(plot.dataset["count"]) - 1)) * 100}%`
+    )
+  }
+}
