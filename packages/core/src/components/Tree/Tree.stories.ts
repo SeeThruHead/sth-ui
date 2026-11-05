@@ -12,6 +12,9 @@ import * as DragDropHandleDemo from "./demos/drag-drop-handle.ts"
 import * as DragDropDemo from "./demos/drag-drop.ts"
 import * as LinesDemo from "./demos/lines.ts"
 import * as PlainDemo from "./demos/plain.ts"
+import * as SearchFilterDemo from "./demos/search-filter.ts"
+import * as SearchFuzzyDemo from "./demos/search-fuzzy.ts"
+import * as SearchHighlightDemo from "./demos/search-highlight.ts"
 import * as StatesDemo from "./demos/states.ts"
 import * as UsageDemo from "./demos/usage.ts"
 
@@ -469,5 +472,92 @@ export const LoadingChildren: StoryObj = {
     await expect(
       await canvas.findByRole("treeitem", { name: "documents/subfolder/file-2.txt" }, { timeout: 3000 })
     ).toHaveAttribute("data-level", "3")
+  }
+}
+
+const visibleNames = (canvasElement: HTMLElement) =>
+  within(canvasElement)
+    .queryAllByRole("treeitem")
+    .filter((row) => row.checkVisibility())
+    .map((row) => row.getAttribute("data-value"))
+
+const showsSearch = async (canvasElement: HTMLElement, placeholder: string) => {
+  const canvas = within(canvasElement)
+  await expect(await canvas.findByRole("textbox", { name: "Search files" })).toHaveAttribute("placeholder", placeholder)
+  await expect(visibleNames(canvasElement)).toEqual(["src", "public", "package.json", "tsconfig.json"])
+}
+
+export const SearchFilter: StoryObj = {
+  render: demoApp(SearchFilterDemo),
+  play: async ({ canvasElement }) => showsSearch(canvasElement, "Search...")
+}
+
+export const FilteringBySearch: StoryObj = {
+  render: demoApp(SearchFilterDemo),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const user = userEvent.setup()
+    const search = await canvas.findByRole("textbox", { name: "Search files" })
+    await user.type(search, "TREE")
+    await waitFor(() =>
+      expect(visibleNames(canvasElement)).toEqual(["src", "src/components", "src/components/Tree.tsx"])
+    )
+    await expect(canvas.getByRole("treeitem", { name: /^src/ })).toHaveAttribute("aria-expanded", "true")
+    await user.clear(search)
+    await user.type(search, "hooks")
+    await waitFor(() =>
+      expect(visibleNames(canvasElement)).toEqual([
+        "src",
+        "src/hooks",
+        "src/hooks/use-debounce.ts",
+        "src/hooks/use-media-query.ts"
+      ])
+    )
+    await user.clear(search)
+    await waitFor(() => expect(visibleNames(canvasElement)).toEqual(["src", "public", "package.json", "tsconfig.json"]))
+  }
+}
+
+export const SearchFuzzy: StoryObj = {
+  render: demoApp(SearchFuzzyDemo),
+  play: async ({ canvasElement }) => showsSearch(canvasElement, "Fuzzy search...")
+}
+
+export const FilteringFuzzily: StoryObj = {
+  render: demoApp(SearchFuzzyDemo),
+  play: async ({ canvasElement }) => {
+    const user = userEvent.setup()
+    await user.type(await within(canvasElement).findByRole("textbox", { name: "Search files" }), "acrd")
+    await waitFor(() =>
+      expect(visibleNames(canvasElement)).toEqual(["src", "src/components", "src/components/Accordion.tsx"])
+    )
+  }
+}
+
+export const SearchHighlight: StoryObj = {
+  render: demoApp(SearchHighlightDemo),
+  play: async ({ canvasElement }) => showsSearch(canvasElement, "Search...")
+}
+
+export const HighlightingSearch: StoryObj = {
+  render: demoApp(SearchHighlightDemo),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const user = userEvent.setup()
+    await user.type(await canvas.findByRole("textbox", { name: "Search files" }), "use")
+    await waitFor(() =>
+      expect(visibleNames(canvasElement)).toEqual([
+        "src",
+        "src/components",
+        "src/hooks",
+        "src/hooks/use-debounce.ts",
+        "src/hooks/use-media-query.ts",
+        "public",
+        "package.json",
+        "tsconfig.json"
+      ])
+    )
+    const marks = Array.from(canvasElement.querySelectorAll("mark")).map((mark) => mark.textContent)
+    await expect(marks).toEqual(["use", "use"])
   }
 }

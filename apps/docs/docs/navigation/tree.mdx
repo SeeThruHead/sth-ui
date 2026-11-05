@@ -98,6 +98,23 @@ loads one without expanding it. `renderNode` receives `isLoading` and `loadError
 
 <Example height={300} story="datadisplay-tree--async-loading" caption="Expand Documents or Photos" />
 
+## Search and filter
+
+`Tree.filterTreeData(data, query)` keeps the nodes whose label contains the query (case-insensitive) with their
+ancestors; a matching parent keeps all its children. Give the filtered data to the tree, and on each search
+expand what is left with `Tree.Message.SetExpanded({ state: Tree.getTreeExpandedState(filtered, "*") })`, or
+collapse everything with `CollapsedAll` when the query is empty:
+
+<Example height={420} story="datadisplay-tree--search-filter" caption="Type to filter the files" />
+
+A third argument replaces the matching with your own `(query, node) => boolean`, for example a fuzzy match:
+
+<Example height={420} story="datadisplay-tree--search-fuzzy" caption="Letters in order, like acrd for Accordion" />
+
+To keep the whole tree, expand only the branches that match and mark the matches with Highlight in `renderNode`:
+
+<Example height={420} story="datadisplay-tree--search-highlight" caption="Matches highlighted in place" />
+
 ## Keyboard interactions
 
 | Key                 | Description                                                                       |
@@ -109,7 +126,8 @@ loads one without expanding it. `renderNode` receives `isLoading` and `loadError
 
 ## Differences from Mantine
 
-- Async loading, the flat layout for virtualization, and search are separate tickets.
+- The fuzzy search demo matches letters in order with a regular expression; Mantine's uses Fuse.js.
+- The flat layout for virtualization is a separate ticket.
 - While dragging, a refused target still lets the drop event through (the browser shows a move cursor); the drop is
   ignored.
 - The checkbox demos use `Checkbox` until `Checkbox.Indicator` is ported.
