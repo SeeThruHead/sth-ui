@@ -32,6 +32,7 @@ differ only by theme. Built on `@foldkit/ui`'s accessible primitives where one e
   `bun run build` is what CI checks (broken links fail it). A component's page replaces its generated status
   page: write the MDX without `generated: true`.
 - Tickets: `tk ls`; the port is the epic `Port Mantine to Foldkit`, one ticket per component.
+- Releases: apps install `@sth-ui/*` from the Gitea npm registry (`@sth-ui:registry=https://gitea.sthloc.vip/api/packages/sth/npm/` in the app's `.npmrc`; reading needs no token on the LAN). Push a tag like `v0.2.0` and CI publishes every package at that version as `latest`. Every push to main also publishes a `canary` (`0.0.0-canary.<date>.<sha>`) for trying an unreleased change in one app. `bun run publish:release --tag v0.2.0 --dry-run` in `packages/release` packs a release without publishing it.
 
 ## What the linter enforces
 

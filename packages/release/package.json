@@ -8,7 +8,8 @@
     "test": "bun --bun vitest run",
     "format": "oxfmt",
     "format:check": "oxfmt --check",
-    "publish:canary": "bun tools/publish.ts"
+    "publish:canary": "bun tools/publish.ts canary",
+    "publish:release": "bun tools/publish.ts release"
   },
   "dependencies": {
     "@effect/platform-bun": "4.1.2",

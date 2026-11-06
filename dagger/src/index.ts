@@ -81,4 +81,13 @@ export class SthUiCi {
       .withExec(["bun", "run", "publish:canary", "--date", date, "--sha", sha])
       .stdout()
   }
+
+  @func()
+  async release(source: Directory, token: Secret, tag: string): Promise<string> {
+    return installed(source)
+      .withSecretVariable("NPM_PUBLISH_TOKEN", token)
+      .withWorkdir("/repo/packages/release")
+      .withExec(["bun", "run", "publish:release", "--tag", tag])
+      .stdout()
+  }
 }

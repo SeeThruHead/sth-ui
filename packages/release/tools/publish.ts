@@ -2,7 +2,7 @@ import { BunRuntime, BunServices } from "@effect/platform-bun"
 import { Effect, FileSystem, Path, Schema } from "effect"
 import { Command, Flag } from "effect/cli"
 import { ChildProcess, ChildProcessSpawner } from "effect/process"
-import { canaryVersion, Manifest, npmrc, publishedManifest } from "../src/Manifest.ts"
+import { canaryVersion, distTag, Manifest, npmrc, publishedManifest, releaseVersion } from "../src/Manifest.ts"
 import type { Release } from "../src/Manifest.ts"
 
 const order = ["icons", "core", "charts", "hooks", "dates", "code-highlight", "form", "schedule", "tiptap"] as const
@@ -57,30 +57,55 @@ const publishOne = Effect.fn("publish.package")(function* (
   yield* fs.copyFile(path.join(root, "LLMS.md"), path.join(stage, "LLMS.md"))
   yield* fs.writeFileString(path.join(stage, "package.json"), `${yield* Schema.encodeEffect(prettyJson)(published)}\n`)
   yield* fs.writeFileString(path.join(stage, ".npmrc"), npmrc(release.registry, "NPM_PUBLISH_TOKEN"))
-  yield* run(`publish ${name}`, stage, "bun", ["publish", "--tag", "canary", ...(dryRun ? ["--dry-run"] : [])])
+  yield* run(`publish ${name}`, stage, "bun", [
+    "publish",
+    "--tag",
+    distTag(release.version),
+    ...(dryRun ? ["--dry-run"] : [])
+  ])
   yield* Effect.logInfo(`${dryRun ? "Packed" : "Published"} @sth-ui/${name}@${release.version}`)
 })
 
-const publish = Command.make(
-  "publish",
+const registryFlag = Flag.String("registry").pipe(Flag.withDefault("https://gitea.sthloc.vip/api/packages/sth/npm/"))
+
+const dryRunFlag = Flag.Boolean("dry-run").pipe(Flag.withDefault(false))
+
+const publishAll = Effect.fn("publish.all")(function* (version: string, registry: string, dryRun: boolean) {
+  const path = yield* Path.Path
+  const root = path.join(import.meta.dirname, "../../..")
+  const release = {
+    version,
+    registry,
+    repository: "https://gitea.sthloc.vip/sth/sth-ui",
+    versions: Object.fromEntries(order.map((name) => [`@sth-ui/${name}`, version]))
+  }
+  yield* Effect.forEach(order, (name) => publishOne(name, root, release, dryRun))
+})
+
+const canary = Command.make(
+  "canary",
   {
     date: Flag.String("date").pipe(Flag.withDescription("Commit time in UTC as YYYYMMDDHHmmss")),
     sha: Flag.String("sha").pipe(Flag.withDescription("Commit sha")),
-    registry: Flag.String("registry").pipe(Flag.withDefault("https://gitea.sthloc.vip/api/packages/sth/npm/")),
-    dryRun: Flag.Boolean("dry-run").pipe(Flag.withDefault(false))
+    registry: registryFlag,
+    dryRun: dryRunFlag
   },
-  Effect.fn("publish")(function* ({ date, sha, registry, dryRun }) {
-    const path = yield* Path.Path
-    const root = path.join(import.meta.dirname, "../../..")
-    const version = canaryVersion(date, sha)
-    const release = {
-      version,
-      registry,
-      repository: "https://gitea.sthloc.vip/sth/sth-ui",
-      versions: Object.fromEntries(order.map((name) => [`@sth-ui/${name}`, version]))
-    }
-    yield* Effect.forEach(order, (name) => publishOne(name, root, release, dryRun))
-  })
+  ({ date, sha, registry, dryRun }) => publishAll(canaryVersion(date, sha), registry, dryRun)
 ).pipe(Command.withDescription("Build and publish a canary of every consumable @sth-ui package"))
+
+const release = Command.make(
+  "release",
+  {
+    tag: Flag.String("tag").pipe(Flag.withDescription("The release tag, like v0.1.0")),
+    registry: registryFlag,
+    dryRun: dryRunFlag
+  },
+  Effect.fn("publish.release")(function* ({ tag, registry, dryRun }) {
+    const version = yield* Effect.fromResult(releaseVersion(tag))
+    yield* publishAll(version, registry, dryRun)
+  })
+).pipe(Command.withDescription("Build and publish a numbered release of every consumable @sth-ui package as latest"))
+
+const publish = Command.make("publish").pipe(Command.withSubcommands([canary, release]))
 
 Command.run(publish, { version: "0.0.0" }).pipe(Effect.provide(BunServices.layer), BunRuntime.runMain)

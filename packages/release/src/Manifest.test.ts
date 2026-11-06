@@ -1,6 +1,15 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Result } from "effect"
-import { canaryVersion, npmrc, publishedExports, publishedManifest, UnpublishedDependency } from "./Manifest.ts"
+import {
+  canaryVersion,
+  distTag,
+  NotAReleaseTag,
+  npmrc,
+  publishedExports,
+  publishedManifest,
+  releaseVersion,
+  UnpublishedDependency
+} from "./Manifest.ts"
 
 const release = {
   version: "0.0.0-canary.20261105110142.ae72433f",
@@ -14,6 +23,21 @@ describe("published manifests", () => {
     expect(canaryVersion("20261105110142", "ae72433f9d")).toBe("0.0.0-canary.20261105110142.ae72433f")
     expect(canaryVersion("20261105110142", "01234567")).toBe("0.0.0-canary.20261105110142.g01234567")
     expect(canaryVersion("20261105110142", "12345678")).toBe("0.0.0-canary.20261105110142.12345678")
+  })
+
+  it("takes a release's version from its v-prefixed tag and refuses anything else", () => {
+    expect(releaseVersion("v0.1.0")).toEqual(Result.succeed("0.1.0"))
+    expect(releaseVersion("v12.3.45")).toEqual(Result.succeed("12.3.45"))
+    expect(releaseVersion("0.1.0")).toEqual(Result.fail(new NotAReleaseTag({ tag: "0.1.0" })))
+    expect(releaseVersion("v0.1")).toEqual(Result.fail(new NotAReleaseTag({ tag: "v0.1" })))
+    expect(new NotAReleaseTag({ tag: "nope" }).message).toBe(
+      "nope is not a release tag; a release is tagged like v0.1.0"
+    )
+  })
+
+  it("publishes releases as latest and canaries under their own tag, so a plain install gets the release", () => {
+    expect(distTag("0.1.0")).toBe("latest")
+    expect(distTag(canaryVersion("20261105110142", "ae72433f"))).toBe("canary")
   })
 
   it("points the same .ts paths the workspace uses at the built files", () => {

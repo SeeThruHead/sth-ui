@@ -36,6 +36,23 @@ export const publishedExports = {
   "./*": entry
 }
 
+export class NotAReleaseTag extends Schema.TaggedError<NotAReleaseTag, { readonly brand: unique symbol }>()(
+  "NotAReleaseTag",
+  { tag: Schema.String }
+) {
+  override get message(): string {
+    return `${this.tag} is not a release tag; a release is tagged like v0.1.0`
+  }
+}
+
+export const releaseVersion = (tag: string): Result.Result<string, NotAReleaseTag> => {
+  const found = /^v(\d+\.\d+\.\d+)$/u.exec(tag)
+
+  return found?.[1] === undefined ? Result.fail(new NotAReleaseTag({ tag })) : Result.succeed(found[1])
+}
+
+export const distTag = (version: string): "canary" | "latest" => (version.includes("-canary.") ? "canary" : "latest")
+
 const identifier = (sha: string) => (/^0\d*$/u.test(sha) ? `g${sha}` : sha)
 
 export const canaryVersion = (date: string, sha: string): string =>
