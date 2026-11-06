@@ -1,6 +1,6 @@
 ---
 id: su-tj9x
-status: open
+status: closed
 deps: []
 links: []
 created: 2026-11-04T09:11:26Z
@@ -31,3 +31,7 @@ Done: the chosen option is active when the list opens by focus, click or arrow k
 **2026-11-05T23:49:23Z**
 
 Viewport-fitted height already works: foldkit's anchor applies floating-ui size(), so the dropdown's max-height follows the available space and it scrolls (FitsViewport story). Virtualization is not a Mantine feature (its docs use an outside library), so nothing to port. ScrollArea list: kept as native scrolling, documented as a difference (Mantine's withScrollArea would need a ScrollArea model inside foldkit's fixed combobox model). Remaining and blocked upstream: Combobox.Search, header and footer inside the dropdown (no slot in @foldkit/ui combobox).
+
+**2026-11-06T06:13:30Z**
+
+Header and footer done on ComboboxPopover (header/footer props and parts, Mantine's borders and negative margins, outside the listbox), which is also where Combobox.Search lives (searchable). Combobox itself keeps its field as the search box; its docs now point to ComboboxPopover for dropdowns opened from another target. Everything in this ticket is ported or documented as a difference.

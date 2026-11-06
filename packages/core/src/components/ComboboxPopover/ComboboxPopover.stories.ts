@@ -113,6 +113,23 @@ export const Searching: StoryObj = {
   }
 }
 
+export const HeaderAndFooter: StoryObj = {
+  render: demoApp(SearchableDemo),
+  play: async ({ canvasElement }) => {
+    await userEvent.click(await within(canvasElement).findByRole("button", { name: "With a header" }))
+    const list = await listbox()
+    const header = await page.findByText("Frameworks")
+    const footer = page.getByText("4 frameworks")
+    await expect(header.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    await expect(footer.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy()
+    await expect(css(header).borderBottomWidth).toBe("1px")
+    await expect(css(header).borderBottomColor).toBe("rgb(233, 236, 239)")
+    await expect(css(footer).borderTopWidth).toBe("1px")
+    await expect(css(footer).paddingTop).toBe("6px")
+    await expect(within(list).queryByText("Frameworks")).toBeNull()
+  }
+}
+
 export const Limiting: StoryObj = {
   render: demoApp(SearchableDemo),
   play: async ({ canvasElement }) => {

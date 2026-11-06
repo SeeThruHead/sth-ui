@@ -6,9 +6,10 @@ import type { Child } from "../../content.ts"
 import { listOf, stylesApi, withDefaults } from "../../styles/StylesApi.ts"
 import type { ComponentConfig, StylesApiProps } from "../../styles/StylesApi.ts"
 import { palette } from "../../theme/palette.stylex.ts"
-import { listInputs } from "../Combobox/Combobox.ts"
+import { listInputs, optionPadding } from "../Combobox/Combobox.ts"
 import type { ComboboxData, ComboboxItem, ComboboxPart } from "../Combobox/Combobox.ts"
 import { Input } from "../Input/Input.ts"
+import { inputVars } from "../Input/Input.stylex.ts"
 import type { InputConfig, InputSize } from "../Input/Input.ts"
 import { Popover } from "../Popover/Popover.ts"
 import type { FloatingPosition, PopoverConfig, PopoverOptions } from "../Popover/Popover.ts"
@@ -18,7 +19,7 @@ import type { ComboboxPopoverValue, Model } from "./model.ts"
 export { init, Message, Model, OutMessage, update } from "./model.ts"
 export type { ComboboxPopoverContext, ComboboxPopoverValue, Result } from "./model.ts"
 
-export type ComboboxPopoverPart = ComboboxPart | "search" | "options"
+export type ComboboxPopoverPart = ComboboxPart | "search" | "options" | "header" | "footer"
 
 export type ComboboxPopoverOptions = {
   readonly size?: InputSize
@@ -46,12 +47,23 @@ export type ComboboxPopoverProps<M> = ComboboxPopoverOptions &
     readonly name?: string
     readonly form?: string
     readonly hiddenInputValuesDivider?: string
+    readonly header?: Child
+    readonly footer?: Child
   }
 
 export type ComboboxPopoverConfig = ComponentConfig<ComboboxPopoverOptions, ComboboxPopoverPart>
 
 const styles = stylex.create({
   dropdown: { paddingBlock: "4px", paddingInline: "4px" },
+  edge: {
+    fontSize: inputVars.fz,
+    marginInline: "-4px",
+    borderWidth: 0,
+    borderStyle: "solid",
+    borderColor: `light-dark(${palette.gray2}, ${palette.dark4})`
+  },
+  header: { borderBottomWidth: "1px", marginBottom: "4px", marginTop: "-4px" },
+  footer: { borderTopWidth: "1px", marginTop: "4px", marginBottom: "-4px" },
   options: { overflowY: "auto", outline: "none" },
   searchWrapper: { marginInline: "-4px", marginTop: "-4px", marginBottom: "4px", position: "relative" },
   search: {
@@ -160,6 +172,12 @@ export const ComboboxPopover =
       onKeyDown: keys,
       styles: { wrapper: [styles.searchWrapper], input: [styles.search, ...listOf(props.styles?.search)] }
     })
+    const edge = (part: "header" | "footer", content: Child | undefined): ReadonlyArray<Html> =>
+      Option.toArray(
+        Option.map(Option.fromNullishOr(content), (shown) =>
+          h.div(getStyles(part, styles.edge, styles[part], optionPadding[props.size ?? "sm"]), [shown])
+        )
+      )
     const options = h.div(
       [
         ...getStyles("options", styles.options),
@@ -187,7 +205,12 @@ export const ComboboxPopover =
           focusSelector: searchable ? `#${id}-search` : `#${id}-options`,
           styles: { dropdown: [styles.dropdown, ...listOf(props.styles?.dropdown)] },
           target: (bind) => props.target([...bind, ...childAttributes([h.AriaHasPopup("listbox")])]),
-          children: [...(searchable ? [search] : []), options]
+          children: [
+            ...edge("header", props.header),
+            ...(searchable ? [search] : []),
+            options,
+            ...edge("footer", props.footer)
+          ]
         }),
         ...(props.name === undefined
           ? []

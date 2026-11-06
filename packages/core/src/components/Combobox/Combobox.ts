@@ -86,7 +86,7 @@ export type ComboboxProps<M> = ComboboxOptions &
 
 export type ComboboxConfig = ComponentConfig<ComboboxOptions, ComboboxPart>
 
-const optionPadding = stylex.create({
+export const optionPadding = stylex.create({
   xs: { paddingBlock: "4px", paddingInline: "8px" },
   sm: { paddingBlock: "6px", paddingInline: "10px" },
   md: { paddingBlock: "8px", paddingInline: "12px" },

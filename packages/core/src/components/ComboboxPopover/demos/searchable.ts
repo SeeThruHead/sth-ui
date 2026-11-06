@@ -9,7 +9,8 @@ const largeData = Array.from({ length: 100 }, (_, index) => `Option ${index + 1}
 
 const demo = popoversDemo({
   searchable: { data: ["React", "Angular", "Vue", "Svelte"], searchable: true },
-  limited: { data: largeData, searchable: true, limit: 5 }
+  limited: { data: largeData, searchable: true, limit: 5 },
+  framed: { data: ["React", "Angular", "Vue", "Svelte"] }
 })
 
 export const { init, update } = demo
@@ -35,6 +36,15 @@ export const view = (model: Model, h: HtmlBuilder<Message>, ui: Ui): Html =>
         (bind, value) =>
           ui.Button(h, { bind, variant: "default", miw: 200, children: [shown(value, "Select option")] }),
         { nothingFoundMessage: "Nothing found..." }
+      ),
+      demo.popover(
+        h,
+        ui,
+        model,
+        "framed",
+        (bind, value) =>
+          ui.Button(h, { bind, variant: "default", miw: 200, children: [shown(value, "With a header")] }),
+        { header: "Frameworks", footer: "4 frameworks" }
       )
     ]
   })
