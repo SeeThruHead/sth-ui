@@ -18,6 +18,7 @@ import type { RenderRoot } from "../Button/Button.ts"
 import { CheckboxIcon } from "../Checkbox/Checkbox.ts"
 import { arrowStyles, arrowVars } from "../Floating/FloatingArrow.ts"
 import { Input } from "../Input/Input.ts"
+import { CaretRightIcon } from "@sth-ui/icons/icons/CaretRightIcon.ts"
 import { dropdownStyles, dropdownWidth } from "../Popover/Popover.ts"
 import { RadioIcon } from "../Radio/Radio.ts"
 import { popoverVars } from "../Popover/Popover.stylex.ts"
@@ -60,7 +61,7 @@ export type MenuItem = {
   readonly disabled?: boolean
   readonly group?: string
   readonly searchText?: string
-  readonly kind?: "checkbox" | "radio"
+  readonly kind?: "checkbox" | "radio" | "submenu"
   readonly checked?: boolean
   readonly closeMenuOnClick?: boolean
 }
@@ -85,9 +86,17 @@ const keptOpen = (model: Model, index: number, value: string): UpdateResult => (
   outMessage: OutMessage.Selected({ value, index })
 })
 
+const ownsFocus = (selection: MenuSelection): boolean =>
+  selection.search === true || selection.items?.some((item) => item.kind === "submenu") === true
+
+const withoutItemsFocus = (result: UpdateResult, selection: MenuSelection): UpdateResult =>
+  selection.search === true
+    ? { ...result, commands: (result.commands ?? []).filter((command) => command.name !== "FocusItems") }
+    : result
+
 export const update = (model: Model, message: Message, selection: MenuSelection = {}): UpdateResult => {
-  if (message._tag === "BlurredItems" && selection.search === true) return { model }
-  if (message._tag !== "SelectedItem") return bundle.update(model, message)
+  if (message._tag === "BlurredItems" && ownsFocus(selection)) return { model }
+  if (message._tag !== "SelectedItem") return withoutItemsFocus(bundle.update(model, message), selection)
   const item = selection.items?.find((candidate) => candidate.value === message.item)
   if (closesOnClick(item, selection.closeOnItemClick ?? true)) return bundle.update(model, message)
 
@@ -106,35 +115,109 @@ const navigationKeys = ["ArrowDown", "ArrowUp", "Home", "End", "Enter", "Escape"
 
 const keep = (event: KeyboardEvent) => (navigationKeys.includes(event.key) ? undefined : event.stopPropagation())
 
-const movedOut = (target: EventTarget | null, id: string): boolean => {
-  if (!(target instanceof Node)) return false
+const searchEvents = (field: HTMLInputElement): Stream.Stream<typeof Message.Closed.Type> => {
+  return Stream.callback<typeof Message.Closed.Type>((queue) => {
+    const tabbed = (event: KeyboardEvent) =>
+      event.key === "Tab" ? Queue.offerUnsafe(queue, Message.Closed()) : undefined
 
-  return !isInside(target, [`${id}-items`])
-}
-
-const searchEvents = (field: HTMLInputElement, id: string): Stream.Stream<typeof Message.Closed.Type> =>
-  Stream.callback<typeof Message.Closed.Type>((queue) =>
-    Effect.acquireRelease(
+    return Effect.acquireRelease(
       Effect.sync(() => {
-        const dropdown = Option.fromNullishOr(document.getElementById(`${id}-items`))
-        const focusField = () => field.focus()
-        const left = (event: FocusEvent) =>
-          movedOut(event.relatedTarget, id) ? Queue.offerUnsafe(queue, Message.Closed()) : undefined
         field.addEventListener("keydown", keep)
         field.addEventListener("keyup", keep)
-        field.addEventListener("focusout", left)
-        Option.map(dropdown, (element) => element.addEventListener("focus", focusField))
+        field.addEventListener("keydown", tabbed)
         field.focus()
-
-        return () => {
+      }),
+      () =>
+        Effect.sync(() => {
           field.removeEventListener("keydown", keep)
           field.removeEventListener("keyup", keep)
-          field.removeEventListener("focusout", left)
-          Option.map(dropdown, (element) => element.removeEventListener("focus", focusField))
-        }
-      }),
-      (stop) => Effect.sync(stop)
+          field.removeEventListener("keydown", tabbed)
+        })
     ).pipe(Effect.flatMap(() => Effect.never))
+  })
+}
+
+const itemElementId = (id: string, index: number) => `${id}-item-${index}`
+
+const listening = <A>(target: EventTarget, type: string, toMessage: (event: Event) => Option.Option<A>) =>
+  Stream.callback<A>((queue) => {
+    const listener = (event: Event) => Option.map(toMessage(event), (message) => Queue.offerUnsafe(queue, message))
+
+    return Effect.acquireRelease(
+      Effect.sync(() => target.addEventListener(type, listener)),
+      () => Effect.sync(() => target.removeEventListener(type, listener))
+    ).pipe(Effect.flatMap(() => Effect.never))
+  })
+
+const isKey = (event: Event, key: string): boolean => event instanceof KeyboardEvent && event.key === key
+
+const opensSubmenu = (event: Event, parentId: string, index: number): boolean => {
+  if (!isKey(event, "ArrowRight")) return false
+
+  return document.getElementById(itemElementId(parentId, index))?.hasAttribute("data-active") === true
+}
+
+const closesSubmenu = (event: Event, subId: string): boolean =>
+  isKey(event, "ArrowLeft") && isInside(event.target, [`${subId}-items`])
+
+const returnFocus = (event: Event, subId: string, parentId: string): Option.Option<never> => {
+  if (event.target !== document.getElementById(buttonId(subId))) return Option.none()
+  Option.map(Option.fromNullishOr(document.getElementById(`${parentId}-items`)), (items) => items.focus())
+
+  return Option.none()
+}
+
+const firstItem = () => Message.Opened({ maybeActiveItemIndex: Option.some(0) })
+
+const SubmenuTrigger = Mount.defineStream("MenuSubmenuTrigger", {
+  args: { parentId: Schema.String, subId: Schema.String, index: Schema.Finite },
+  messages: [Message.Opened, Message.Closed],
+  execute: ({ parentId, subId, index }) =>
+    Stream.mergeAll(
+      [
+        hovering([itemElementId(parentId, index), `${subId}-items`]).pipe(
+          Stream.changes,
+          Stream.switchMap((hovered) =>
+            Stream.fromEffect(
+              Effect.sleep(Duration.millis(hovered ? 0 : 150)).pipe(
+                Effect.as(hovered ? Message.Opened({ maybeActiveItemIndex: Option.none() }) : Message.Closed())
+              )
+            )
+          )
+        ),
+        listening(document, "click", (event) =>
+          Option.liftPredicate(firstItem(), () => isInside(event.target, [itemElementId(parentId, index)]))
+        ),
+        listening(document, "keydown", (event) =>
+          Option.liftPredicate(firstItem(), () => opensSubmenu(event, parentId, index))
+        ),
+        listening(document, "keydown", (event) =>
+          Option.liftPredicate(Message.Closed(), () => closesSubmenu(event, subId))
+        ),
+        listening(document, "focusin", (event) => returnFocus(event, subId, parentId))
+      ],
+      { concurrency: "unbounded" }
+    )
+})
+
+const leftMenu = (event: Event, ids: ReadonlyArray<string>): boolean =>
+  !(event instanceof FocusEvent) || !isInside(event.relatedTarget, ids)
+
+const FocusGuard = Mount.defineStream("MenuFocusGuard", {
+  args: { ids: Schema.Array(Schema.String) },
+  messages: [Message.Closed],
+  execute: ({ element, ids }) =>
+    listening(element, "focusout", (event) => Option.liftPredicate(Message.Closed(), () => leftMenu(event, ids)))
+})
+
+const focusFieldFrom = (event: Event, field: HTMLInputElement, id: string): Option.Option<never> =>
+  Option.flatMap(
+    Option.liftPredicate(event.target, (target) => target === document.getElementById(`${id}-items`)),
+    () => {
+      field.focus()
+
+      return Option.none()
+    }
   )
 
 const isField = (element: Element): element is HTMLInputElement => element instanceof HTMLInputElement
@@ -144,7 +227,12 @@ const SearchField = Mount.defineStream("MenuSearchField", {
   messages: [Message.Closed],
   execute: ({ element, id }) =>
     Stream.fromIterable(Option.toArray(Option.liftPredicate(element, isField))).pipe(
-      Stream.flatMap((field) => searchEvents(field, id))
+      Stream.flatMap((field) =>
+        Stream.merge(
+          searchEvents(field),
+          listening(document, "focusin", (event) => focusFieldFrom(event, field, id))
+        )
+      )
     )
 })
 
@@ -262,26 +350,23 @@ export type MenuOptions = {
 
 type ViewInputs = Parameters<typeof bundle.view>[1]
 
-type Selectable = { readonly role: string; readonly checked: boolean }
+type ItemAttributes = Readonly<Record<string, string>>
 
 type Node = NonNullable<Html>
 
-const roleOf = (item: MenuItem): Option.Option<Selectable> =>
-  Option.map(Option.fromNullishOr(item.kind), (kind) => ({
+const selectableKind = (item: MenuItem): Option.Option<"checkbox" | "radio"> =>
+  Option.filter(Option.fromNullishOr(item.kind), (kind) => kind !== "submenu")
+
+const roleOf = (item: MenuItem): Option.Option<ItemAttributes> =>
+  Option.map(selectableKind(item), (kind) => ({
     role: kind === "checkbox" ? "menuitemcheckbox" : "menuitemradio",
-    checked: item.checked === true
+    "aria-checked": String(item.checked === true)
   }))
 
-const withRole = (node: Node, selectable: Selectable): Node => {
+const withAttributes = (node: Node, attributes: ItemAttributes): Node => {
   const data = { ...node.data }
 
-  return {
-    ...node,
-    data: {
-      ...data,
-      attrs: Object.assign({}, data.attrs, { role: selectable.role, "aria-checked": String(selectable.checked) })
-    }
-  }
+  return { ...node, data: { ...data, attrs: Object.assign({}, data.attrs, attributes) } }
 }
 
 const isNode = (child: Node | string): child is Node => !Predicate.isString(child)
@@ -317,13 +402,17 @@ const surrounded =
 const rewritesOf = (
   id: string,
   items: ReadonlyArray<MenuItem>,
+  attributesOf: (item: MenuItem) => Option.Option<ItemAttributes>,
   before: ReadonlyArray<Node>,
   after: ReadonlyArray<Node>
 ): Rewrites =>
   new Map([
     ...items.flatMap((item, index) =>
       Option.toArray(
-        Option.map(roleOf(item), (role) => [`${id}-item-${index}`, (node: Node) => withRole(node, role)] as const)
+        Option.map(
+          attributesOf(item),
+          (attributes) => [itemElementId(id, index), (node: Node) => withAttributes(node, attributes)] as const
+        )
       )
     ),
     [`${id}-items-container`, surrounded(before, after)] as const
@@ -355,7 +444,16 @@ export type MenuProps<M> = MenuOptions &
     readonly disabled?: boolean
     readonly ariaLabel?: string
     readonly search?: MenuSearch<M>
+    readonly submenus?: { readonly [value: string]: MenuSubmenu<M> }
   }
+
+export type MenuSubmenu<M> = {
+  readonly model: Model
+  readonly toParentMessage: (message: Message) => M
+  readonly items: ReadonlyArray<MenuItem>
+  readonly labels?: { readonly [group: string]: Child }
+  readonly width?: MenuOptions["width"]
+}
 
 export type MenuConfig = ComponentConfig<MenuOptions, MenuPart>
 
@@ -415,6 +513,10 @@ const styles = stylex.create({
     borderColor: `light-dark(${palette.gray2}, ${palette.dark4})`
   },
   radioIcon: { display: "flex", width: "5px" },
+  submenuItem: { position: "relative" },
+  submenuCorner: { position: "absolute", top: 0, insetInlineEnd: 0, width: 0, height: 0 },
+  submenuAnchor: { display: "block", width: 0, height: 0, padding: 0, borderWidth: 0, overflow: "hidden", opacity: 0 },
+  chevron: { display: "flex", width: "14px", height: "14px" },
   itemSection: { display: "flex", justifyContent: "center", alignItems: "center" },
   sectionLeft: { marginInlineEnd: space.xs },
   sectionRight: { marginInlineStart: space.xs },
@@ -459,6 +561,7 @@ export const Menu =
     )
     const itemAt = (index: number): MenuItem => Option.getOrThrow(Arr.get(items, index))
     const itemOf = (value: string): MenuItem => Option.getOrThrow(Arr.findFirst(items, (item) => item.value === value))
+    const indexOf = (value: string): number => items.findIndex((item) => item.value === value)
     const section = (side: "left" | "right", content: Child | undefined): ReadonlyArray<Html> =>
       content === undefined
         ? []
@@ -469,12 +572,53 @@ export const Menu =
             )
           ]
     const alignment = props.alignItemsLabels ?? "with-indicators"
+    const submenus = props.submenus ?? {}
+    const submenuOf = (item: MenuItem): Option.Option<MenuSubmenu<M>> =>
+      Option.filter(Option.fromNullishOr(submenus[item.value]), () => item.kind === "submenu")
+    const attributesOf = (item: MenuItem): Option.Option<ItemAttributes> =>
+      Option.orElse(
+        Option.map(submenuOf(item), (submenu) => ({
+          "aria-haspopup": "menu",
+          "aria-expanded": String(submenu.model.isOpen)
+        })),
+        () => roleOf(item)
+      )
+    const submenuParts = (item: MenuItem, index: number): ReadonlyArray<Child> =>
+      Option.toArray(submenuOf(item)).flatMap((submenu) => [
+        ...(item.rightSection === undefined
+          ? section("right", h.span(sx(h, styles.chevron), [CaretRightIcon(h, { size: 14 })]))
+          : []),
+        h.span(sx(h, styles.submenuCorner), [
+          Menu(config)(h, {
+            model: submenu.model,
+            toParentMessage: submenu.toParentMessage,
+            items: submenu.items,
+            position: "right-start",
+            offset: 8,
+            ...(submenu.labels === undefined ? {} : { labels: submenu.labels }),
+            ...(submenu.width === undefined ? {} : { width: submenu.width }),
+            target: (renderRoot) => renderRoot(childAttributes([...sx(h, styles.submenuAnchor), h.Tabindex(-1)]), [])
+          })
+        ]),
+        h.span(
+          [
+            ...sx(h, styles.contents),
+            h.OnMount(
+              Mount.mapMessage(
+                SubmenuTrigger({ parentId: props.model.id, subId: submenu.model.id, index }),
+                submenu.toParentMessage
+              )
+            )
+          ],
+          []
+        )
+      ])
     const defaultIcon = (kind: "checkbox" | "radio"): Child =>
       kind === "checkbox"
         ? h.span(sx(h, styles.checkIcon), [CheckboxIcon(h, false)])
         : h.span(sx(h, styles.radioIcon), [RadioIcon(h)])
     const indicatorShown = (item: MenuItem): boolean =>
-      item.kind === undefined ? alignment === "all" : alignment !== "none" || item.checked === true
+      Option.isNone(selectableKind(item)) ? alignment === "all" : alignment !== "none" || item.checked === true
     const indicator = (item: MenuItem): ReadonlyArray<Html> =>
       indicatorShown(item)
         ? [
@@ -483,11 +627,13 @@ export const Menu =
                 ...getStyles("itemIndicator", styles.itemIndicator),
                 ...(item.checked === true ? [h.DataAttribute("checked", "")] : [])
               ],
-              item.kind !== undefined && item.checked === true ? [props.checkIcon ?? defaultIcon(item.kind)] : []
+              Option.toArray(Option.filter(selectableKind(item), () => item.checked === true)).map(
+                (kind) => props.checkIcon ?? defaultIcon(kind)
+              )
             )
           ]
         : []
-    const itemView = (item: MenuItem, active: boolean): Html =>
+    const itemView = (item: MenuItem, index: number, active: boolean): Html =>
       h.div(
         [
           ...getStyles(
@@ -495,6 +641,7 @@ export const Menu =
             styles.itemRoot,
             item.color === undefined ? null : itemColor(item.color),
             styles.item,
+            item.kind === "submenu" && styles.submenuItem,
             item.disabled === true && styles.disabled
           ),
           ...(active ? [h.DataAttribute("menu-active", "")] : []),
@@ -504,7 +651,8 @@ export const Menu =
           ...indicator(item),
           ...section("left", item.leftSection),
           h.div(getStyles("itemLabel", styles.itemLabel), [item.label]),
-          ...section("right", item.rightSection)
+          ...section("right", item.rightSection),
+          ...submenuParts(item, index)
         ]
       )
     const labels = props.labels ?? {}
@@ -547,6 +695,19 @@ export const Menu =
         )
       )
     )
+    const submenuIds = items.flatMap((item) =>
+      Option.toArray(submenuOf(item)).map((submenu) => `${submenu.model.id}-items`)
+    )
+    const focusGuard = Arr.isReadonlyArrayNonEmpty(submenuIds)
+      ? childAttributes([
+          h.OnMount(
+            Mount.mapMessage(
+              FocusGuard({ ids: [`${props.model.id}-items`, buttonId(props.model.id), ...submenuIds] }),
+              props.toParentMessage
+            )
+          )
+        ])
+      : []
     const values = items.map((item) => item.value)
     const renderRoot: RenderRoot = (attributes, children) =>
       h.submodel({
@@ -556,8 +717,10 @@ export const Menu =
         toParentMessage: props.toParentMessage,
         viewInputs: {
           items: values,
-          rewrites: rewritesOf(props.model.id, items, searchField, Option.toArray(arrow)),
-          itemToConfig: (value, context) => ({ content: itemView(itemOf(value), context.isActive) }),
+          rewrites: rewritesOf(props.model.id, items, attributesOf, searchField, Option.toArray(arrow)),
+          itemToConfig: (value, context) => ({
+            content: itemView(itemOf(value), indexOf(value), context.isActive)
+          }),
           isItemDisabled: (_value, index) => itemAt(index).disabled === true,
           itemToSearchText: (value, index) => itemAt(index).searchText ?? value,
           isButtonDisabled: props.disabled === true,
@@ -580,7 +743,7 @@ export const Menu =
                   )
                 ])
           ]),
-          itemsAttributes: dropdownAttributes,
+          itemsAttributes: [...dropdownAttributes, ...focusGuard],
           ...(grouped
             ? {
                 itemGroupKey: (_value: string, index: number) => itemAt(index).group ?? "",

@@ -61,6 +61,17 @@ radio items, `all` on every item, and `none` shows it only on checked items.
 
 <Example height={300} story="overlays-menu--selectable-items" caption="Open View, Sort and Density" />
 
+## Submenus
+
+Give an item `kind: "submenu"` and pass `submenus: { [value]: { model, toParentMessage, items, labels, width } }`:
+the item gets a chevron, `aria-haspopup="menu"` and `aria-expanded`, and its submenu opens to the right when the
+pointer rests on the item, when it is clicked, or with Arrow Right or Enter while it is active. Arrow Left or Escape
+closes the submenu and returns to the item. Each submenu is a menu with its own model in yours, as in Mantine's
+`Menu.Sub`; pass the parent's `items` to `Menu.update` so it stays open while focus is in a submenu. Close the
+parent when a submenu item is chosen, and reset the submenus when the parent closes.
+
+<Example height={360} story="overlays-menu--submenus" caption="Open File, then Share or Export" />
+
 ## Search
 
 `search: { value, onChange, placeholder }` puts a search field at the top of the dropdown, as Mantine's
@@ -124,5 +135,5 @@ target, the target has `aria-haspopup="menu"`, `aria-expanded` and, while open, 
   their groups: your model holds what is checked. `closeOnItemClick` and the items are also passed to
   `Menu.update`, which decides whether the menu closes.
 - `Menu.Search` is the `search` prop; your update filters the items and clears the value on close.
-- Submenus are not ported: `@foldkit/ui`'s menu has no nested menus, and a menu inside an item closes with its
-  parent when focus moves into it.
+- `Menu.Sub` is an item with `kind: "submenu"` and an entry in `submenus`; each submenu's model lives in yours, and
+  your update closes the parent when a submenu item is chosen.

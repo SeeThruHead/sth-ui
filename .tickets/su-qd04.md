@@ -1,6 +1,6 @@
 ---
 id: su-qd04
-status: open
+status: closed
 deps: []
 links: []
 created: 2026-11-04T04:22:20Z
@@ -44,3 +44,7 @@ Long press (longPressDelay, touch events) and the dropdown arrow (withArrow, arr
 **2026-11-06T06:22:46Z**
 
 Menu.Search done as the search prop: an Input prepended to foldkit's items container by the rewrite; a Mount on the field stops non-navigation keys at the field (so foldkit's typeahead and Space selection don't fire), lets arrows/Home/End/Enter/Escape bubble to foldkit's handler, refocuses the field when foldkit focuses the container, and sends Closed when focus moves to an element outside the dropdown. Menu.update takes search: true to ignore BlurredItems. Only submenus remain.
+
+**2026-11-06T06:49:09Z**
+
+Submenus done: items with kind submenu plus a submenus prop (model, toParentMessage, items, labels, width). The submenu is a nested Menu whose hidden target sits in a zero-size corner span at the item's right edge (foldkit puts an inline position: relative on its button, so the corner is a wrapper). A SubmenuTrigger Mount opens it on hover (150ms close delay), click (document-level, since foldkit's Enter clicks the item element) and ArrowRight on the active item, closes it on ArrowLeft in the submenu, and returns focus to the parent dropdown when foldkit focuses the submenu's hidden button. The parent ignores BlurredItems when it has submenus and closes through a FocusGuard Mount on focusout. Search now drops foldkit's FocusItems command so the field keeps focus. Every part of Mantine's Menu is ported.

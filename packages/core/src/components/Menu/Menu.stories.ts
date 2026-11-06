@@ -9,6 +9,7 @@ import * as ContextMenuDemo from "./demos/context-menu.ts"
 import * as ArrowDemo from "./demos/arrow.ts"
 import * as HoverDemo from "./demos/hover.ts"
 import * as SearchDemo from "./demos/search.ts"
+import * as SubmenusDemo from "./demos/submenus.ts"
 import * as SelectableDemo from "./demos/selectable.ts"
 import * as UsageDemo from "./demos/usage.ts"
 
@@ -392,8 +393,65 @@ export const Searching: StoryObj = {
     await waitFor(() => expect(again).toHaveFocus())
     await userEvent.click(screen.getByRole("menuitem", { name: "Cherry" }))
     await expect(await canvas.findByText("Chose cherry")).toBeVisible()
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull(), { timeout: 3000 })
     await userEvent.click(canvas.getByRole("button", { name: "Pick a fruit" }))
     await waitFor(() => expect(screen.getByRole("textbox", { name: "Search fruit" })).toHaveFocus())
+    await userEvent.tab()
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull(), { timeout: 3000 })
+  }
+}
+
+export const Submenus: StoryObj = {
+  render: demoApp(SubmenusDemo, { centered: "spacious" }),
+  play: async ({ canvasElement }) => {
+    await expect(await within(canvasElement).findByRole("button", { name: "File" })).toBeVisible()
+  }
+}
+
+export const OpeningSubmenus: StoryObj = {
+  render: demoApp(SubmenusDemo, { centered: "spacious" }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(await canvas.findByRole("button", { name: "File" }))
+    const share = await screen.findByRole("menuitem", { name: "Share" })
+    await waitFor(() => expect(screen.getByRole("menu")).toBeVisible())
+    await expect(share).toHaveAttribute("aria-haspopup", "menu")
+    await expect(share).toHaveAttribute("aria-expanded", "false")
+    await userEvent.keyboard("{ArrowDown}{ArrowDown}")
+    await waitFor(() => expect(screen.getByRole("menuitem", { name: "Share" })).toHaveAttribute("data-active"))
+    await userEvent.keyboard("{ArrowRight}")
+    await waitFor(() => expect(screen.getAllByRole("menu")).toHaveLength(2))
+    await waitFor(() =>
+      expect(screen.getByRole("menuitem", { name: "Share" })).toHaveAttribute("aria-expanded", "true")
+    )
+    const submenu = present(screen.getAllByRole("menu").find((menu) => within(menu).queryByText("Email") !== null))
+    await waitFor(() => expect(submenu).toBeVisible())
+    await waitFor(() =>
+      expect(submenu.getBoundingClientRect().left).toBeGreaterThanOrEqual(share.getBoundingClientRect().right)
+    )
+    await expect(Math.round(submenu.getBoundingClientRect().top)).toBe(Math.round(share.getBoundingClientRect().top))
+    await userEvent.keyboard("{ArrowLeft}")
+    await waitFor(() => expect(screen.getAllByRole("menu")).toHaveLength(1), { timeout: 3000 })
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("menu")))
+    await userEvent.keyboard("{ArrowDown}")
+    await waitFor(() => expect(screen.getByRole("menuitem", { name: /Export/ })).toHaveAttribute("data-active"))
+    await userEvent.keyboard("{Enter}")
+    const png = await screen.findByRole("menuitem", { name: "PNG" })
+    await waitFor(() => expect(screen.getByText("Formats")).toBeVisible())
+    await userEvent.click(png)
+    await expect(await canvas.findByText("Chose png")).toBeVisible()
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull(), { timeout: 3000 })
+    await userEvent.click(canvas.getByRole("button", { name: "File" }))
+    await userEvent.hover(await screen.findByRole("menuitem", { name: "Share" }))
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Copy link" }))
+    await expect(await canvas.findByText("Chose link")).toBeVisible()
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull(), { timeout: 3000 })
+    await userEvent.click(canvas.getByRole("button", { name: "File" }))
+    await userEvent.click(await screen.findByRole("menuitem", { name: "New file" }))
+    await expect(await canvas.findByText("Chose new")).toBeVisible()
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull(), { timeout: 3000 })
+    await userEvent.click(canvas.getByRole("button", { name: "File" }))
+    await waitFor(() => expect(screen.getByRole("menu")).toBeVisible())
     await userEvent.tab()
     await waitFor(() => expect(screen.queryByRole("menu")).toBeNull(), { timeout: 3000 })
   }
