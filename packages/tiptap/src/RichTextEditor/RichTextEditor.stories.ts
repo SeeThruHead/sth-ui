@@ -6,6 +6,7 @@ import * as ColorsDemo from "./demos/colors.ts"
 import * as ContentDemo from "./demos/content.ts"
 import * as ExtrasDemo from "./demos/extras.ts"
 import * as ImagesDemo from "./demos/images.ts"
+import * as StylesDemo from "./demos/styles.ts"
 import * as TablesDemo from "./demos/tables.ts"
 import * as UsageDemo from "./demos/usage.ts"
 import * as VariantsDemo from "./demos/variants.ts"
@@ -257,6 +258,12 @@ const transfer = (files: ReadonlyArray<File>) => {
   return data
 }
 
+const withText = (data: DataTransfer, text: string) => {
+  data.setData("text/plain", text)
+
+  return data
+}
+
 export const Images: StoryObj = {
   render: demoApp(ImagesDemo),
   play: async ({ canvasElement }) => {
@@ -281,7 +288,7 @@ export const Images: StoryObj = {
       new ClipboardEvent("paste", {
         bubbles: true,
         cancelable: true,
-        clipboardData: transfer([new File(["x"], "a.txt")])
+        clipboardData: withText(transfer([new File(["x"], "a.txt")]), "x")
       })
     )
     content.dispatchEvent(
@@ -310,5 +317,45 @@ export const Images: StoryObj = {
     const plainInput = present(plainControl.closest("div")?.querySelector<HTMLInputElement>("input[type=file]"))
     await userEvent.upload(plainInput, [new File(["png"], "photo.png", { type: "image/png" })])
     await expect(plain.querySelector("img")).toBeNull()
+  }
+}
+
+const spanWith = (root: Element, text: string) =>
+  present(Array.from(root.querySelectorAll("span")).find((span) => span.textContent === text))
+
+export const Styles: StoryObj = {
+  render: demoApp(StylesDemo),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await waitFor(() => expect(canvas.getAllByRole("textbox")).toHaveLength(3))
+    const [highlighted, unhighlighted, bare] = canvas.getAllByRole("textbox")
+    const block = present(present(highlighted).querySelector("pre"))
+    await waitFor(() =>
+      expect(getComputedStyle(spanWith(block, "// Greets everyone")).color).toBe("rgb(173, 181, 189)")
+    )
+    await expect(getComputedStyle(spanWith(block, "const")).color).toBe("rgb(112, 72, 232)")
+    await expect(getComputedStyle(spanWith(block, "42")).color).toBe("rgb(28, 126, 214)")
+    const sql = present(present(highlighted).querySelectorAll("pre")[1])
+    await expect(getComputedStyle(spanWith(sql, "1")).color).toBe("rgb(28, 126, 214)")
+    const plainBlock = present(present(unhighlighted).querySelector("pre"))
+    await expect(getComputedStyle(plainBlock).backgroundColor).toBe("rgb(248, 249, 250)")
+    await expect(getComputedStyle(spanWith(plainBlock, "const")).color).toBe(getComputedStyle(plainBlock).color)
+    const title = within(present(bare)).getByRole("heading", { level: 2 })
+    await expect(getComputedStyle(title).fontSize).toBe("24px")
+    await expect(getComputedStyle(within(present(bare)).getByText("inline code")).backgroundColor).toBe(
+      "rgba(0, 0, 0, 0)"
+    )
+  }
+}
+
+export const StylesDark: StoryObj = {
+  globals: { scheme: "dark" },
+  render: demoApp(StylesDemo),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await waitFor(() => expect(canvas.getAllByRole("textbox")).toHaveLength(3))
+    const block = present(present(canvas.getAllByRole("textbox")[0]).querySelector("pre"))
+    await waitFor(() => expect(getComputedStyle(spanWith(block, "const")).color).toBe("rgb(177, 151, 252)"))
+    await expect(getComputedStyle(spanWith(block, "// Greets everyone")).color).toBe("rgb(130, 130, 130)")
   }
 }

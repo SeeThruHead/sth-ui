@@ -7,6 +7,7 @@ import { Decoration, DecorationSet } from "@tiptap/pm/view"
 import { stylexClass } from "@sth-ui/core/styles/stylexClass.ts"
 import { palette } from "@sth-ui/core/theme/palette.stylex.ts"
 import { colors, font, fontSize, heading, lineHeight, radius, space } from "@sth-ui/core/theme/tokens.stylex.ts"
+import { tokenDecorations } from "./highlight.ts"
 
 const styles = stylex.create({
   editor: {
@@ -129,7 +130,17 @@ export const editorClass = className(styles.editor)
 
 const headings = [styles.h1, styles.h2, styles.h3, styles.h4, styles.h5, styles.h6] as const
 
-type Place = { readonly node: ProseNode; readonly parent: ProseNode; readonly last: boolean; readonly doc: ProseNode }
+export type Switches = { readonly typography: boolean; readonly highlighter: Option.Option<object> }
+
+type Place = {
+  readonly node: ProseNode
+  readonly parent: ProseNode
+  readonly last: boolean
+  readonly doc: ProseNode
+  readonly typography: boolean
+}
+
+const typographic = <S>(place: Place, style: S): S | null => (place.typography ? style : null)
 
 const endOf = (place: Place) => (place.last && place.parent === place.doc ? styles.last : null)
 
@@ -137,29 +148,32 @@ const inListItem = (place: Place): boolean =>
   place.parent.type.name.endsWith("istItem") || place.parent.type.name === "taskItem"
 
 const paragraphClass = (place: Place): string => {
-  if (inListItem(place)) return className(styles.listParagraph)
+  if (inListItem(place)) return className(typographic(place, styles.listParagraph))
   const placeholder = place.doc.childCount === 1 && place.node.childCount === 0 ? styles.placeholder : null
 
-  return className(styles.paragraph, placeholder, endOf(place))
+  return className(typographic(place, styles.paragraph), placeholder, typographic(place, endOf(place)))
 }
 
 const headingOf = (level: unknown) => Option.getOrNull(Arr.get(headings, Number(level) - 1))
 
 const blockClasses: Readonly<Record<string, (place: Place) => string>> = {
   paragraph: paragraphClass,
-  heading: (place) => className(styles.heading, headingOf(place.node.attrs["level"]), endOf(place)),
-  bulletList: (place) => className(styles.list, endOf(place)),
-  orderedList: (place) => className(styles.list, endOf(place)),
-  listItem: () => className(styles.listItem),
-  blockquote: (place) => className(styles.blockquote, endOf(place)),
+  heading: (place) =>
+    className(
+      ...[styles.heading, headingOf(place.node.attrs["level"]), endOf(place)].map((style) => typographic(place, style))
+    ),
+  bulletList: (place) => className(typographic(place, styles.list), typographic(place, endOf(place))),
+  orderedList: (place) => className(typographic(place, styles.list), typographic(place, endOf(place))),
+  listItem: (place) => className(typographic(place, styles.listItem)),
+  blockquote: (place) => className(typographic(place, styles.blockquote), typographic(place, endOf(place))),
   codeBlock: (place) => className(styles.codeBlock, endOf(place)),
-  horizontalRule: () => className(styles.rule),
+  horizontalRule: (place) => className(typographic(place, styles.rule)),
   details: (place) => className(styles.details, endOf(place)),
   detailsSummary: () => className(styles.detailsSummary),
   table: () => className(styles.table),
   image: (place) =>
     className(
-      styles.image,
+      typographic(place, styles.image),
       place.node.attrs["uploading"] === true ? styles.uploading : null,
       place.node.attrs["uploadError"] === true ? styles.uploadError : null
     ),
@@ -179,38 +193,62 @@ const markClasses: Readonly<Record<string, string>> = {
   highlight: className(styles.highlight)
 }
 
-const textDecorations = (node: ProseNode, from: number): ReadonlyArray<Decoration> =>
+const textDecorations = (node: ProseNode, from: number, switches: Switches): ReadonlyArray<Decoration> =>
   node.marks.flatMap((mark) => {
-    const found = markClasses[mark.type.name]
+    const found = switches.typography ? markClasses[mark.type.name] : undefined
     return found === undefined ? [] : [Decoration.inline(from, from + node.nodeSize, { class: found })]
   })
 
 const childrenOf = (node: ProseNode): ReadonlyArray<ProseNode> =>
   Array.from({ length: node.childCount }, (_, index) => node.child(index))
 
-const decorationsIn = (parent: ProseNode, start: number, doc: ProseNode): ReadonlyArray<Decoration> =>
+const tokensIn = (node: ProseNode, at: number, switches: Switches): ReadonlyArray<Decoration> =>
+  node.type.name === "codeBlock"
+    ? Option.toArray(switches.highlighter).flatMap((highlighter) => tokenDecorations(highlighter, node, at + 1))
+    : []
+
+const ownDecorations = (place: Place, at: number): ReadonlyArray<Decoration> =>
+  [blockClass(place)]
+    .filter((name) => name !== "")
+    .map((name) => Decoration.node(at, at + place.node.nodeSize, { class: name }))
+
+const decorationsIn = (
+  parent: ProseNode,
+  start: number,
+  doc: ProseNode,
+  switches: Switches
+): ReadonlyArray<Decoration> =>
   childrenOf(parent).reduce<{ readonly at: number; readonly found: ReadonlyArray<Decoration> }>(
     (state, node, index) => {
-      const own = node.isText
-        ? textDecorations(node, state.at)
-        : [blockClass({ node, parent, last: index === parent.childCount - 1, doc })]
-            .filter((name) => name !== "")
-            .map((name) => Decoration.node(state.at, state.at + node.nodeSize, { class: name }))
-      const inner = node.isText ? [] : decorationsIn(node, state.at + 1, doc)
+      const place = { node, parent, last: index === parent.childCount - 1, doc, typography: switches.typography }
+      const own = node.isText ? textDecorations(node, state.at, switches) : ownDecorations(place, state.at)
+      const inner = node.isText ? [] : decorationsIn(node, state.at + 1, doc, switches)
 
-      return { at: state.at + node.nodeSize, found: [...state.found, ...own, ...inner] }
+      return {
+        at: state.at + node.nodeSize,
+        found: [...state.found, ...own, ...tokensIn(node, state.at, switches), ...inner]
+      }
     },
     { at: start, found: [] }
   ).found
 
-export const decorate = (doc: ProseNode): DecorationSet => DecorationSet.create(doc, [...decorationsIn(doc, 0, doc)])
+export const decorate = (doc: ProseNode, switches: Switches): DecorationSet =>
+  DecorationSet.create(doc, [...decorationsIn(doc, 0, doc, switches)])
 
-export const ContentStyles = Extension.create({
-  name: "sthContentStyles",
-  addProseMirrorPlugins: () => [
-    new Plugin({
-      key: new PluginKey("sthContentStyles"),
-      props: { decorations: (state) => decorate(state.doc) }
-    })
-  ]
-})
+const contentStylesKey = new PluginKey<DecorationSet>("sthContentStyles")
+
+export const contentStyles = (switches: Switches) =>
+  Extension.create({
+    name: "sthContentStyles",
+    addProseMirrorPlugins: () => [
+      new Plugin({
+        key: contentStylesKey,
+        state: {
+          init: (_, state) => decorate(state.doc, switches),
+          apply: (transaction, previous, _, state) =>
+            transaction.docChanged ? decorate(state.doc, switches) : previous
+        },
+        props: { decorations: (state) => contentStylesKey.getState(state) }
+      })
+    ]
+  })

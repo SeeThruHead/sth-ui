@@ -1,6 +1,6 @@
 ---
 id: su-3zmn
-status: in_progress
+status: closed
 deps: [su-h3dq, su-m6hw]
 links: []
 created: 2026-11-03T03:50:39Z
@@ -28,3 +28,7 @@ Built so far (pushed): @sth-ui/tiptap package, RichTextEditor with create()/init
 **2026-11-05T23:47:42Z**
 
 Image upload done: ImageUploads extension (options onImageUpload/onImageUploadError, upload attributes on image nodes), ImageUpload control via FileButton, UploadImages Command (placeholders from blob URLs, Effect.tryPromise, error outline then removal after 3s, ids from Effect Random). Paste and drop: the extension's ProseMirror plugin dispatches a DOM CustomEvent that the content Mount turns into DroppedImageFiles, so no Effect runs outside Foldkit. Only withTypographyStyles / withCodeHighlightStyles remain, waiting on su-6kic.
+
+**2026-11-06T05:38:53Z**
+
+Style switches done: withTypographyStyles and withCodeHighlightStyles are RichTextEditor.create options. Code blocks from CodeBlockLowlight get Mantine's token colors: the content plugin finds the lowlight instance in the extensions' options, re-highlights each code block (registered language or highlightAuto), decodes the hast tree with Schema and adds inline decorations with StyleX classes. Decorations are now cached in plugin state and rebuilt only when the document changes. Mantine never reads withCodeHighlightStyles; here false turns the colors off. Every part of Mantine's RichTextEditor is now ported.

@@ -4,7 +4,8 @@ import { Effect, Option, Predicate, Queue, Schema, Stream } from "effect"
 import * as Command from "foldkit/command"
 import { defineMessageUnion } from "foldkit/message"
 import * as Mount from "foldkit/mount"
-import { ContentStyles, editorClass } from "../content.ts"
+import { contentStyles, editorClass } from "../content.ts"
+import { highlighterIn } from "../highlight.ts"
 import { controlNames } from "../controls.ts"
 import * as ColorPicker from "@sth-ui/core/components/ColorPicker/ColorPicker.ts"
 import * as FileInput from "@sth-ui/core/components/FileInput/FileInput.ts"
@@ -423,7 +424,15 @@ const isDetail = (value: unknown): value is ImageFilesDetail =>
 const detailOf = (event: Event): Option.Option<ImageFilesDetail> =>
   event instanceof CustomEvent ? Option.liftPredicate(event.detail, isDetail) : Option.none()
 
-export type EditorConfig = { readonly extensions: ReadonlyArray<AnyExtension>; readonly editable?: boolean }
+export type EditorConfig = {
+  readonly extensions: ReadonlyArray<AnyExtension>
+  readonly editable?: boolean
+  readonly withTypographyStyles?: boolean
+  readonly withCodeHighlightStyles?: boolean
+}
+
+const highlighterFor = (config: EditorConfig): Option.Option<object> =>
+  config.withCodeHighlightStyles === false ? Option.none() : highlighterIn(config.extensions)
 
 export const create = (config: EditorConfig) => ({
   config,
@@ -448,7 +457,10 @@ export const create = (config: EditorConfig) => ({
             return new Editor({
               element,
               content,
-              extensions: [...config.extensions, ContentStyles],
+              extensions: [
+                ...config.extensions,
+                contentStyles({ typography: config.withTypographyStyles ?? true, highlighter: highlighterFor(config) })
+              ],
               editable: config.editable ?? true,
               injectCSS: false,
               editorProps: { attributes: { class: editorClass, role: "textbox", "aria-multiline": "true" } },
