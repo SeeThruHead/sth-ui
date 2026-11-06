@@ -2,8 +2,16 @@ import { BunRuntime, BunServices } from "@effect/platform-bun"
 import { Effect, FileSystem, Path, Schema } from "effect"
 import { Command, Flag } from "effect/cli"
 import { ChildProcess, ChildProcessSpawner } from "effect/process"
-import { canaryVersion, distTag, Manifest, npmrc, publishedManifest, releaseVersion } from "../src/Manifest.ts"
-import type { Release } from "../src/Manifest.ts"
+import {
+  canaryVersion,
+  combinedManifest,
+  distTag,
+  Manifest,
+  npmrc,
+  packageName,
+  publishedImports,
+  releaseVersion
+} from "../src/Manifest.ts"
 
 const order = ["icons", "core", "charts", "hooks", "dates", "code-highlight", "form", "schedule", "tiptap"] as const
 
@@ -33,54 +41,59 @@ const run = Effect.fn("publish.run")(function* (
   if (exitCode !== 0) return yield* new StepFailed({ step, exitCode })
 })
 
-const publishOne = Effect.fn("publish.package")(function* (
-  name: string,
-  root: string,
-  release: Release,
-  dryRun: boolean
-) {
+const rewritable = /(?:\.(?:js|ts|map|md)|NOTICE)$/u
+
+const stagePart = Effect.fn("publish.stage")(function* (root: string, stage: string, folder: string) {
   const fs = yield* FileSystem.FileSystem
   const path = yield* Path.Path
-  const home = path.join(root, "packages", name)
-  const stage = path.join(root, ".publish", name)
+  const home = path.join(root, "packages", folder)
   const manifest = yield* Effect.flatMap(
     fs.readFileString(path.join(home, "package.json")),
     Schema.decodeEffect(manifestJson)
   )
-  const published = yield* Effect.fromResult(publishedManifest(manifest, release))
-  yield* run(`build ${name}`, home, "bun", ["run", "build"])
+  yield* run(`build ${folder}`, home, "bun", ["run", "build"])
+  yield* fs.copy(path.join(home, "lib"), path.join(stage, folder, "lib"))
+  yield* fs.copy(path.join(home, "src"), path.join(stage, folder, "src"))
+
+  return { folder, manifest }
+})
+
+const rewriteImports = Effect.fn("publish.rewrite")(function* (stage: string) {
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const files = yield* fs.readDirectory(stage, { recursive: true })
+  yield* Effect.forEach(
+    files.filter((file) => rewritable.test(file)),
+    (file) =>
+      Effect.flatMap(fs.readFileString(path.join(stage, file)), (text) =>
+        fs.writeFileString(path.join(stage, file), publishedImports(text, order))
+      ),
+    { concurrency: 16, discard: true }
+  )
+})
+
+const publishAll = Effect.fn("publish.all")(function* (version: string, registry: string, dryRun: boolean) {
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const root = path.join(import.meta.dirname, "../../..")
+  const stage = path.join(root, ".publish", packageName)
+  const release = { version, registry, repository: "https://gitea.sthloc.vip/sth/sth-ui" }
   yield* fs.remove(stage, { recursive: true, force: true })
   yield* fs.makeDirectory(stage, { recursive: true })
-  yield* fs.copy(path.join(home, "lib"), path.join(stage, "lib"))
-  yield* fs.copy(path.join(home, "src"), path.join(stage, "src"))
+  const parts = yield* Effect.forEach(order, (folder) => stagePart(root, stage, folder))
+  const published = yield* Effect.fromResult(combinedManifest(parts, release))
   yield* fs.copyFile(path.join(root, "NOTICE"), path.join(stage, "NOTICE"))
   yield* fs.copyFile(path.join(root, "LLMS.md"), path.join(stage, "LLMS.md"))
+  yield* rewriteImports(stage)
   yield* fs.writeFileString(path.join(stage, "package.json"), `${yield* Schema.encodeEffect(prettyJson)(published)}\n`)
   yield* fs.writeFileString(path.join(stage, ".npmrc"), npmrc(release.registry, "NPM_PUBLISH_TOKEN"))
-  yield* run(`publish ${name}`, stage, "bun", [
-    "publish",
-    "--tag",
-    distTag(release.version),
-    ...(dryRun ? ["--dry-run"] : [])
-  ])
-  yield* Effect.logInfo(`${dryRun ? "Packed" : "Published"} @sth-ui/${name}@${release.version}`)
+  yield* run("publish", stage, "bun", ["publish", "--tag", distTag(release.version), ...(dryRun ? ["--dry-run"] : [])])
+  yield* Effect.logInfo(`${dryRun ? "Packed" : "Published"} ${packageName}@${release.version}`)
 })
 
 const registryFlag = Flag.String("registry").pipe(Flag.withDefault("https://gitea.sthloc.vip/api/packages/sth/npm/"))
 
 const dryRunFlag = Flag.Boolean("dry-run").pipe(Flag.withDefault(false))
-
-const publishAll = Effect.fn("publish.all")(function* (version: string, registry: string, dryRun: boolean) {
-  const path = yield* Path.Path
-  const root = path.join(import.meta.dirname, "../../..")
-  const release = {
-    version,
-    registry,
-    repository: "https://gitea.sthloc.vip/sth/sth-ui",
-    versions: Object.fromEntries(order.map((name) => [`@sth-ui/${name}`, version]))
-  }
-  yield* Effect.forEach(order, (name) => publishOne(name, root, release, dryRun))
-})
 
 const canary = Command.make(
   "canary",
@@ -91,7 +104,7 @@ const canary = Command.make(
     dryRun: dryRunFlag
   },
   ({ date, sha, registry, dryRun }) => publishAll(canaryVersion(date, sha), registry, dryRun)
-).pipe(Command.withDescription("Build and publish a canary of every consumable @sth-ui package"))
+).pipe(Command.withDescription("Build every part and publish them as a canary of the one sth-ui package"))
 
 const release = Command.make(
   "release",
@@ -104,7 +117,11 @@ const release = Command.make(
     const version = yield* Effect.fromResult(releaseVersion(tag))
     yield* publishAll(version, registry, dryRun)
   })
-).pipe(Command.withDescription("Build and publish a numbered release of every consumable @sth-ui package as latest"))
+).pipe(
+  Command.withDescription(
+    "Build every part and publish them as a numbered release of the one sth-ui package, as latest"
+  )
+)
 
 const publish = Command.make("publish").pipe(Command.withSubcommands([canary, release]))
 

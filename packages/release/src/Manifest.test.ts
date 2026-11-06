@@ -2,23 +2,39 @@ import { describe, expect, it } from "@effect/vitest"
 import { Result } from "effect"
 import {
   canaryVersion,
+  combinedExports,
+  combinedManifest,
+  ConflictingDependency,
   distTag,
   NotAReleaseTag,
   npmrc,
-  publishedExports,
-  publishedManifest,
+  publishedImports,
   releaseVersion,
   UnpublishedDependency
 } from "./Manifest.ts"
 
 const release = {
-  version: "0.0.0-canary.20261105110142.ae72433f",
+  version: "0.1.0",
   registry: "https://gitea.sthloc.vip/api/packages/sth/npm/",
-  repository: "https://gitea.sthloc.vip/sth/sth-ui",
-  versions: { "@sth-ui/core": "0.0.0-canary.20261105110142.ae72433f" }
+  repository: "https://gitea.sthloc.vip/sth/sth-ui"
 }
 
-describe("published manifests", () => {
+const icons = { folder: "icons", manifest: { name: "@sth-ui/icons", dependencies: { foldkit: "0.170.0" } } }
+
+const core = {
+  folder: "core",
+  manifest: {
+    name: "@sth-ui/core",
+    dependencies: { "@sth-ui/icons": "workspace:*", effect: "4.1.2", foldkit: "0.170.0" }
+  }
+}
+
+const tiptap = {
+  folder: "tiptap",
+  manifest: { name: "@sth-ui/tiptap", dependencies: { "@sth-ui/core": "workspace:*", "@tiptap/core": "3.33.0" } }
+}
+
+describe("versions", () => {
   it("names canaries by commit date and sha, keeping semver valid", () => {
     expect(canaryVersion("20261105110142", "ae72433f9d")).toBe("0.0.0-canary.20261105110142.ae72433f")
     expect(canaryVersion("20261105110142", "01234567")).toBe("0.0.0-canary.20261105110142.g01234567")
@@ -39,51 +55,94 @@ describe("published manifests", () => {
     expect(distTag("0.1.0")).toBe("latest")
     expect(distTag(canaryVersion("20261105110142", "ae72433f"))).toBe("canary")
   })
+})
 
-  it("points the same .ts paths the workspace uses at the built files", () => {
-    const manifest = Result.getOrThrow(
-      publishedManifest(
-        {
-          name: "@sth-ui/charts",
-          description: "Charts",
-          dependencies: { "@sth-ui/core": "workspace:*", effect: "4.1.2" }
-        },
-        release
-      )
-    )
-    expect(manifest).toEqual({
-      name: "@sth-ui/charts",
-      version: release.version,
-      description: "Charts",
+describe("the one published package", () => {
+  it("ships every part in its own folder of a single @sth/ui package, with the outside dependencies they share", () => {
+    expect(Result.getOrThrow(combinedManifest([icons, core, tiptap], release))).toEqual({
+      name: "@sth/ui",
+      version: "0.1.0",
+      description: "Mantine ported to Foldkit and Effect, in one package",
       license: "MIT",
       type: "module",
       repository: { type: "git", url: release.repository },
-      exports: publishedExports,
-      files: ["lib", "src", "!src/**/*.test.ts", "!src/**/*.stories.ts", "NOTICE", "LLMS.md"],
-      dependencies: { "@sth-ui/core": release.version, effect: "4.1.2" },
+      exports: combinedExports(["icons", "core", "tiptap"]),
+      files: [
+        "icons/lib",
+        "icons/src",
+        "core/lib",
+        "core/src",
+        "tiptap/lib",
+        "tiptap/src",
+        "!**/*.test.ts",
+        "!**/*.stories.ts",
+        "NOTICE",
+        "LLMS.md"
+      ],
+      dependencies: { "@tiptap/core": "3.33.0", effect: "4.1.2", foldkit: "0.170.0" },
       publishConfig: { registry: release.registry }
     })
-    expect(publishedExports["./*.ts"]).toEqual({ types: "./lib/*.d.ts", default: "./lib/*.js" })
   })
 
-  it("leaves out dependencies when there are none and keeps a stated licence", () => {
-    const manifest = Result.getOrThrow(publishedManifest({ name: "@sth-ui/icons", license: "ISC" }, release))
-    expect(manifest).not.toHaveProperty("dependencies")
-    expect(manifest).not.toHaveProperty("description")
-    expect(manifest).toMatchObject({ license: "ISC" })
+  it("points each part's .ts paths, as the workspace writes them, at its built files", () => {
+    const exports = combinedExports(["core"])
+    const built = { types: "./core/lib/*.d.ts", default: "./core/lib/*.js" }
+
+    expect(exports).toEqual({
+      "./package.json": "./package.json",
+      "./core/*.ts": built,
+      "./core/*.js": built,
+      "./core/*": built
+    })
+  })
+
+  it("leaves out dependencies when no part has any", () => {
+    expect(
+      Result.getOrThrow(combinedManifest([{ folder: "icons", manifest: { name: "@sth-ui/icons" } }], release))
+    ).not.toHaveProperty("dependencies")
   })
 
   it("refuses a workspace dependency that is not being published", () => {
-    const result = publishedManifest(
-      { name: "@sth-ui/core", dependencies: { "@sth-ui/testing": "workspace:*" } },
-      release
-    )
-    expect(result).toEqual(
+    const leaky = {
+      folder: "core",
+      manifest: { name: "@sth-ui/core", dependencies: { "@sth-ui/testing": "workspace:*" } }
+    }
+
+    expect(combinedManifest([leaky], release)).toEqual(
       Result.fail(new UnpublishedDependency({ from: "@sth-ui/core", dependency: "@sth-ui/testing" }))
     )
     expect(new UnpublishedDependency({ from: "a", dependency: "b" }).message).toBe(
       "a depends on b from the workspace, which is not published"
     )
+  })
+
+  it("refuses parts that ask for different versions of the same outside dependency", () => {
+    const older = { folder: "form", manifest: { name: "@sth-ui/form", dependencies: { effect: "4.1.1" } } }
+    const error = new ConflictingDependency({ dependency: "effect", ranges: ["4.1.2", "4.1.1"] })
+
+    expect(combinedManifest([icons, core, older], release)).toEqual(Result.fail(error))
+    expect(error.message).toBe(
+      "the packages ask for different versions of effect (4.1.2, 4.1.1); sth-ui ships them as one package, so they must agree"
+    )
+  })
+
+  it("rewrites imports between parts to the one package, and leaves everything else alone", () => {
+    const source = [
+      'import { Button } from "@sth-ui/core/components/Button/Button.ts"',
+      "export * from '@sth-ui/code-highlight/CodeHighlight.ts'",
+      'import "@sth-ui/testing/Suites.ts"',
+      "See `@sth-ui/core/src/components/Button/demos/usage.ts`, or @sth-ui/coreish."
+    ].join("\n")
+
+    expect(publishedImports(source, ["core", "code-highlight"])).toBe(
+      [
+        'import { Button } from "@sth/ui/core/components/Button/Button.ts"',
+        "export * from '@sth/ui/code-highlight/CodeHighlight.ts'",
+        'import "@sth-ui/testing/Suites.ts"',
+        "See `@sth/ui/core/src/components/Button/demos/usage.ts`, or @sth-ui/coreish."
+      ].join("\n")
+    )
+    expect(publishedImports(source, [])).toBe(source)
   })
 
   it("writes an .npmrc that reads the token from the environment", () => {
