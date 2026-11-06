@@ -1,6 +1,6 @@
 ---
 id: su-j2e8
-status: open
+status: closed
 deps: []
 links: []
 created: 2026-11-03T03:50:05Z
@@ -16,3 +16,9 @@ sth-ui: every Mantine 9.7.4 component, with Mantine's configurability (theme obj
 
 Every child ticket closed; Storybook and the docs site show every component with its props, variants and theming.
 
+
+## Notes
+
+**2026-11-06T06:54:01Z**
+
+All component tickets closed; every docs page is status built (232). Last pieces: Typography (option C, picked while Shane was away, overrulable), the rich text editor's typography and code highlight switches, Menu checkbox/radio items, keep-open, long press, arrow, search and submenus, ComboboxPopover header/footer. Remaining gaps are listed per page under Differences from Mantine.
