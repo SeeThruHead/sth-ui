@@ -35,7 +35,7 @@ describe("published manifests", () => {
       type: "module",
       repository: { type: "git", url: release.repository },
       exports: publishedExports,
-      files: ["lib", "src", "!src/**/*.test.ts", "!src/**/*.stories.ts", "NOTICE"],
+      files: ["lib", "src", "!src/**/*.test.ts", "!src/**/*.stories.ts", "NOTICE", "LLMS.md"],
       dependencies: { "@sth-ui/core": release.version, effect: "4.1.2" },
       publishConfig: { registry: release.registry }
     })

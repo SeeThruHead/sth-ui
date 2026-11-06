@@ -69,7 +69,7 @@ export const publishedManifest = (
     type: "module",
     repository: { type: "git", url: release.repository },
     exports: publishedExports,
-    files: ["lib", "src", "!src/**/*.test.ts", "!src/**/*.stories.ts", "NOTICE"],
+    files: ["lib", "src", "!src/**/*.test.ts", "!src/**/*.stories.ts", "NOTICE", "LLMS.md"],
     ...(Arr.isArrayNonEmpty(dependencies) ? { dependencies: Object.fromEntries(dependencies) } : {}),
     publishConfig: { registry: release.registry }
   }))

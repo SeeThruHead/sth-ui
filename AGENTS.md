@@ -9,6 +9,7 @@ differ only by theme. Built on `@foldkit/ui`'s accessible primitives where one e
 | --- | --- |
 | `packages/core` | `@sth-ui/core`: the theme, the Styles API and every Mantine core component |
 | `packages/lint`, `packages/testing` | the house lint rules (and the AI attribution hook) and shared vitest suites |
+| `LLMS.md` | the guide a model reads to use sth-ui in an app, shipped in every published package; keep it in step when a usage pattern changes |
 | `apps/docs` | the Docusaurus site: a page per component with live examples (the built Storybook in an iframe), props generated from source, and a status page for every component not built yet |
 
 ## Commands

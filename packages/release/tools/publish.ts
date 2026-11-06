@@ -54,6 +54,7 @@ const publishOne = Effect.fn("publish.package")(function* (
   yield* fs.copy(path.join(home, "lib"), path.join(stage, "lib"))
   yield* fs.copy(path.join(home, "src"), path.join(stage, "src"))
   yield* fs.copyFile(path.join(root, "NOTICE"), path.join(stage, "NOTICE"))
+  yield* fs.copyFile(path.join(root, "LLMS.md"), path.join(stage, "LLMS.md"))
   yield* fs.writeFileString(path.join(stage, "package.json"), `${yield* Schema.encodeEffect(prettyJson)(published)}\n`)
   yield* fs.writeFileString(path.join(stage, ".npmrc"), npmrc(release.registry, "NPM_PUBLISH_TOKEN"))
   yield* run(`publish ${name}`, stage, "bun", ["publish", "--tag", "canary", ...(dryRun ? ["--dry-run"] : [])])
