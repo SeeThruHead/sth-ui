@@ -1,55 +1,110 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Option } from "effect"
+import { Story } from "foldkit/test"
+import { listingOutMessages } from "@sth-ui/testing/Story.ts"
+import { CopyMessage, CopyText, ExpireCopy } from "../clipboard.ts"
 import { serializePath } from "./jsonValue.ts"
 import { allTarget, init, Message, OutMessage, setExpandedPaths, update } from "./model.ts"
+import type { Model } from "./model.ts"
+
+const { Command, expectNoOutMessage, expectOutMessage, given, message, model, story } = Story
 
 const value = { user: { name: "a", tags: ["x"] }, list: [1, 2] }
 
-const names = (commands: ReadonlyArray<unknown>) => commands.map((command) => Reflect.get(Object(command), "name"))
+const jsonViewer = listingOutMessages((current: Model, sent: Message) => update(current, sent))
+
+const allExpanded = listingOutMessages((current: Model, sent: Message) => update(current, sent, { allExpanded: true }))
+
+const fresh = init({ id: "j", value })
+
+const expanded = (expected: ReadonlyArray<string>) =>
+  model<Model>((current) => expect(current.expanded).toEqual(expected))
+
+const copied = (expected: Option.Option<string>) => model<Model>((current) => expect(current.copied).toEqual(expected))
 
 describe("json viewer state, as Mantine's JsonViewer", () => {
   it("expands to the default depth, or takes the given paths", () => {
-    expect(init({ id: "j", value }).expanded).toEqual([])
+    expect(fresh.expanded).toEqual([])
     expect(init({ id: "j", value, defaultExpandDepth: 2 }).expanded).toEqual(["user", "list"])
     expect(
       init({ id: "j", value: { list: [1, 2, 3] }, defaultExpandDepth: 3, groupArraysAfterLength: 2 }).expanded
     ).toEqual(["list", serializePath(["list", "[0...1]"]), serializePath(["list", "[2...2]"])])
     expect(init({ id: "j", value, expandedPaths: ["list"] }).expanded).toEqual(["list"])
+    expect(setExpandedPaths(fresh, ["list"]).expanded).toEqual(["list"])
   })
 
-  it("toggles paths and reports them, unless everything is expanded", () => {
-    const model = init({ id: "j", value })
-    const opened = update(model, Message.Toggled({ path: "user" }))
-    expect(opened.outMessages).toEqual([OutMessage.ExpandedPathsChanged({ paths: ["user"] })])
-    expect(update(opened.model, Message.Toggled({ path: "user" })).model.expanded).toEqual([])
-    expect(update(model, Message.Toggled({ path: "user" }), { allExpanded: true }).outMessages).toEqual([])
-    expect(update(model, Message.ExpandedAll({ paths: ["user", "list"] })).model.expanded).toEqual(["user", "list"])
-    expect(update(opened.model, Message.CollapsedAll()).outMessages).toEqual([
-      OutMessage.ExpandedPathsChanged({ paths: [] })
-    ])
-    expect(setExpandedPaths(model, ["list"]).expanded).toEqual(["list"])
+  it("toggles paths and reports them", () =>
+    story(
+      jsonViewer,
+      given(fresh),
+      message(Message.Toggled({ path: "user" })),
+      expectOutMessage([OutMessage.ExpandedPathsChanged({ paths: ["user"] })]),
+      message(Message.Toggled({ path: "user" })),
+      expanded([])
+    ))
+
+  it("reports nothing while everything is expanded", () =>
+    story(allExpanded, given(fresh), message(Message.Toggled({ path: "user" })), expectNoOutMessage()))
+
+  it("expands and collapses everything", () => {
+    story(
+      jsonViewer,
+      given(fresh),
+      message(Message.ExpandedAll({ paths: ["user", "list"] })),
+      expanded(["user", "list"])
+    )
+    story(
+      jsonViewer,
+      given({ ...fresh, expanded: ["user"] }),
+      message(Message.CollapsedAll()),
+      expectOutMessage([OutMessage.ExpandedPathsChanged({ paths: [] })])
+    )
   })
 
   it("shows more of a long string and reports selections", () => {
-    const model = init({ id: "j", value })
-    const longer = update(model, Message.ToggledString({ path: "user\u0000name" }))
-    expect(longer.model.strings).toEqual(["user\u0000name"])
-    expect(update(longer.model, Message.ToggledString({ path: "user\u0000name" })).model.strings).toEqual([])
-    expect(update(model, Message.Selected({ path: ["user", "name"] })).outMessages).toEqual([
-      OutMessage.ValueSelected({ path: ["user", "name"] })
-    ])
+    story(
+      jsonViewer,
+      given(fresh),
+      message(Message.ToggledString({ path: "user\u0000name" })),
+      model((current) => expect(current.strings).toEqual(["user\u0000name"])),
+      message(Message.ToggledString({ path: "user\u0000name" })),
+      model((current) => expect(current.strings).toEqual([]))
+    )
+    story(
+      jsonViewer,
+      given(fresh),
+      message(Message.Selected({ path: ["user", "name"] })),
+      expectOutMessage([OutMessage.ValueSelected({ path: ["user", "name"] })])
+    )
   })
 
-  it("copies, shows the copied state for a while, and ignores a failure", () => {
-    const model = init({ id: "j", value })
-    expect(names(update(model, Message.Copied({ target: allTarget, text: "{}", timeout: 2000 })).commands)).toEqual([
-      "CodeHighlightCopyText"
-    ])
-    const done = update(model, Message.CopyDone({ target: "user", timeout: 1000 }))
-    expect(done.model.copied).toEqual(Option.some("user"))
-    expect(names(done.commands)).toEqual(["CodeHighlightExpireCopy"])
-    expect(update(done.model, Message.CopyExpired({ target: "list" })).model.copied).toEqual(Option.some("user"))
-    expect(update(done.model, Message.CopyExpired({ target: "user" })).model.copied).toEqual(Option.none())
-    expect(update(model, Message.CopyFailed())).toEqual({ model, commands: [], outMessages: [] })
+  it("copies and shows the copied state for a while", () =>
+    story(
+      jsonViewer,
+      given(fresh),
+      message(Message.Copied({ target: allTarget, text: "{}", timeout: 2000 })),
+      Command.expectExact(CopyText),
+      Command.resolve(CopyText, CopyMessage.CopyDone({ target: "user", timeout: 1000 })),
+      copied(Option.some("user")),
+      Command.expectExact(ExpireCopy({ target: "user", timeout: 1000 })),
+      Command.resolve(ExpireCopy, CopyMessage.CopyExpired({ target: "user" })),
+      copied(Option.none())
+    ))
+
+  it("keeps the copied state when another target expires, and ignores a failure", () => {
+    story(
+      jsonViewer,
+      given({ ...fresh, copied: Option.some("user") }),
+      message(Message.CopyExpired({ target: "list" })),
+      copied(Option.some("user"))
+    )
+    story(
+      jsonViewer,
+      given(fresh),
+      message(Message.CopyFailed()),
+      model((current) => expect(current).toEqual(fresh)),
+      expectNoOutMessage(),
+      Command.expectNone()
+    )
   })
 })
