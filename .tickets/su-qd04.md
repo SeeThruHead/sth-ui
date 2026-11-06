@@ -40,3 +40,7 @@ Checkbox and radio items, closeOnItemClick, closeMenuOnClick, alignItemsLabels a
 **2026-11-06T06:02:55Z**
 
 Long press (longPressDelay, touch events) and the dropdown arrow (withArrow, arrowSize, arrowOffset, arrowRadius, arrowPosition with centre self) done. The arrow is appended to foldkit's items container through the same tree rewrite (keyed id-items-container), which is now a map from key to change. Left: submenus, Menu.Search.
+
+**2026-11-06T06:22:46Z**
+
+Menu.Search done as the search prop: an Input prepended to foldkit's items container by the rewrite; a Mount on the field stops non-navigation keys at the field (so foldkit's typeahead and Space selection don't fire), lets arrows/Home/End/Enter/Escape bubble to foldkit's handler, refocuses the field when foldkit focuses the container, and sends Closed when focus moves to an element outside the dropdown. Menu.update takes search: true to ignore BlurredItems. Only submenus remain.

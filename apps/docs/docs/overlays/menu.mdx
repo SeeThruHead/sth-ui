@@ -61,6 +61,16 @@ radio items, `all` on every item, and `none` shows it only on checked items.
 
 <Example height={300} story="overlays-menu--selectable-items" caption="Open View, Sort and Density" />
 
+## Search
+
+`search: { value, onChange, placeholder }` puts a search field at the top of the dropdown, as Mantine's
+`Menu.Search`. It takes focus when the menu opens; typing goes into the field, while Arrow Up and Down, Home, End,
+Enter and Escape still move through and choose the items. Filter `items` by the value yourself. Pass
+`search: true` to `Menu.update` too, so moving focus into the field doesn't close the menu; Tab still closes it.
+Clear the value when the menu closes if you want Mantine's `clearSearchOnClose`.
+
+<Example height={420} story="overlays-menu--search" caption="Open it and type" />
+
 ## Disabled items
 
 A `disabled` item stays in the list but can't be chosen, by pointer or keyboard; arrow keys skip it. Groups without
@@ -113,5 +123,6 @@ target, the target has `aria-haspopup="menu"`, `aria-expanded` and, while open, 
 - Checkbox and radio items are items with `kind` and `checked` instead of `Menu.CheckboxItem`, `Menu.RadioItem` and
   their groups: your model holds what is checked. `closeOnItemClick` and the items are also passed to
   `Menu.update`, which decides whether the menu closes.
-- Submenus and `Menu.Search` are not ported yet: `@foldkit/ui`'s menu has no nested menus and no input in its
-  dropdown. Typing a letter still jumps to the next matching item.
+- `Menu.Search` is the `search` prop; your update filters the items and clears the value on close.
+- Submenus are not ported: `@foldkit/ui`'s menu has no nested menus, and a menu inside an item closes with its
+  parent when focus moves into it.

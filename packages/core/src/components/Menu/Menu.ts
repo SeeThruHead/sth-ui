@@ -8,7 +8,7 @@ import type { Html, HtmlBuilder } from "foldkit/html"
 import type { Child } from "../../content.ts"
 import { radiusValue, shadowValue } from "../../styles/styleProps.ts"
 import type { StyleValue } from "../../styles/styleProps.ts"
-import { mapDefined, setDefinedStyle, setVars, stylesApi, sx, withDefaults } from "../../styles/StylesApi.ts"
+import { listOf, mapDefined, setDefinedStyle, setVars, stylesApi, sx, withDefaults } from "../../styles/StylesApi.ts"
 import type { ComponentConfig, StylesApiProps } from "../../styles/StylesApi.ts"
 import { themeColor } from "../../theme/accent.ts"
 import { palette } from "../../theme/palette.stylex.ts"
@@ -17,6 +17,7 @@ import type { FloatingPlacement } from "../Floating/FloatingArrow.ts"
 import type { RenderRoot } from "../Button/Button.ts"
 import { CheckboxIcon } from "../Checkbox/Checkbox.ts"
 import { arrowStyles, arrowVars } from "../Floating/FloatingArrow.ts"
+import { Input } from "../Input/Input.ts"
 import { dropdownStyles, dropdownWidth } from "../Popover/Popover.ts"
 import { RadioIcon } from "../Radio/Radio.ts"
 import { popoverVars } from "../Popover/Popover.stylex.ts"
@@ -42,6 +43,7 @@ export const init = (config: FoldkitMenu.InitConfig): Model =>
 export type MenuPart =
   | "dropdown"
   | "arrow"
+  | "search"
   | "item"
   | "itemLabel"
   | "itemSection"
@@ -66,6 +68,7 @@ export type MenuItem = {
 export type MenuSelection = {
   readonly items?: ReadonlyArray<MenuItem>
   readonly closeOnItemClick?: boolean
+  readonly search?: boolean
 }
 
 const closesOnClick = (item: MenuItem | undefined, closeOnItemClick: boolean): boolean => {
@@ -83,6 +86,7 @@ const keptOpen = (model: Model, index: number, value: string): UpdateResult => (
 })
 
 export const update = (model: Model, message: Message, selection: MenuSelection = {}): UpdateResult => {
+  if (message._tag === "BlurredItems" && selection.search === true) return { model }
   if (message._tag !== "SelectedItem") return bundle.update(model, message)
   const item = selection.items?.find((candidate) => candidate.value === message.item)
   if (closesOnClick(item, selection.closeOnItemClick ?? true)) return bundle.update(model, message)
@@ -91,6 +95,58 @@ export const update = (model: Model, message: Message, selection: MenuSelection 
 }
 
 export type MenuTrigger = "click" | "hover" | "click-hover"
+
+export type MenuSearch<M> = {
+  readonly value: string
+  readonly onChange: (value: string) => M
+  readonly placeholder: string
+}
+
+const navigationKeys = ["ArrowDown", "ArrowUp", "Home", "End", "Enter", "Escape"]
+
+const keep = (event: KeyboardEvent) => (navigationKeys.includes(event.key) ? undefined : event.stopPropagation())
+
+const movedOut = (target: EventTarget | null, id: string): boolean => {
+  if (!(target instanceof Node)) return false
+
+  return !isInside(target, [`${id}-items`])
+}
+
+const searchEvents = (field: HTMLInputElement, id: string): Stream.Stream<typeof Message.Closed.Type> =>
+  Stream.callback<typeof Message.Closed.Type>((queue) =>
+    Effect.acquireRelease(
+      Effect.sync(() => {
+        const dropdown = Option.fromNullishOr(document.getElementById(`${id}-items`))
+        const focusField = () => field.focus()
+        const left = (event: FocusEvent) =>
+          movedOut(event.relatedTarget, id) ? Queue.offerUnsafe(queue, Message.Closed()) : undefined
+        field.addEventListener("keydown", keep)
+        field.addEventListener("keyup", keep)
+        field.addEventListener("focusout", left)
+        Option.map(dropdown, (element) => element.addEventListener("focus", focusField))
+        field.focus()
+
+        return () => {
+          field.removeEventListener("keydown", keep)
+          field.removeEventListener("keyup", keep)
+          field.removeEventListener("focusout", left)
+          Option.map(dropdown, (element) => element.removeEventListener("focus", focusField))
+        }
+      }),
+      (stop) => Effect.sync(stop)
+    ).pipe(Effect.flatMap(() => Effect.never))
+  )
+
+const isField = (element: Element): element is HTMLInputElement => element instanceof HTMLInputElement
+
+const SearchField = Mount.defineStream("MenuSearchField", {
+  args: { id: Schema.String },
+  messages: [Message.Closed],
+  execute: ({ element, id }) =>
+    Stream.fromIterable(Option.toArray(Option.liftPredicate(element, isField))).pipe(
+      Stream.flatMap((field) => searchEvents(field, id))
+    )
+})
 
 const isInside = (target: EventTarget | null, ids: ReadonlyArray<string>): boolean =>
   target instanceof Node && ids.some((id) => document.getElementById(id)?.contains(target) === true)
@@ -251,18 +307,26 @@ const rewrite = (node: Node, rewrites: Rewrites): Node => {
   })
 }
 
-const appended =
-  (extra: Node): Rewrite =>
-  (node) => ({ ...node, children: [...Option.toArray(Option.fromNullishOr(node.children)).flat(), extra] })
+const surrounded =
+  (before: ReadonlyArray<Node>, after: ReadonlyArray<Node>): Rewrite =>
+  (node) => ({
+    ...node,
+    children: [...before, ...Option.toArray(Option.fromNullishOr(node.children)).flat(), ...after]
+  })
 
-const rewritesOf = (id: string, items: ReadonlyArray<MenuItem>, arrow: Option.Option<Node>): Rewrites =>
+const rewritesOf = (
+  id: string,
+  items: ReadonlyArray<MenuItem>,
+  before: ReadonlyArray<Node>,
+  after: ReadonlyArray<Node>
+): Rewrites =>
   new Map([
     ...items.flatMap((item, index) =>
       Option.toArray(
         Option.map(roleOf(item), (role) => [`${id}-item-${index}`, (node: Node) => withRole(node, role)] as const)
       )
     ),
-    ...Option.toArray(Option.map(arrow, (node) => [`${id}-items-container`, appended(node)] as const))
+    [`${id}-items-container`, surrounded(before, after)] as const
   ])
 
 const rewrittenView = defineView<Model, Message, ViewInputs & { readonly rewrites: Rewrites }>((model, inputs, h) =>
@@ -290,6 +354,7 @@ export type MenuProps<M> = MenuOptions &
     readonly labels?: { readonly [group: string]: Child }
     readonly disabled?: boolean
     readonly ariaLabel?: string
+    readonly search?: MenuSearch<M>
   }
 
 export type MenuConfig = ComponentConfig<MenuOptions, MenuPart>
@@ -341,6 +406,14 @@ const styles = stylex.create({
     marginInlineEnd: "8px"
   },
   checkIcon: { display: "flex", width: "10px" },
+  searchWrapper: { marginInline: "-4px", marginTop: "-4px", marginBottom: "4px" },
+  search: {
+    borderTopWidth: 0,
+    borderInlineWidth: 0,
+    borderEndStartRadius: 0,
+    borderEndEndRadius: 0,
+    borderColor: `light-dark(${palette.gray2}, ${palette.dark4})`
+  },
   radioIcon: { display: "flex", width: "5px" },
   itemSection: { display: "flex", justifyContent: "center", alignItems: "center" },
   sectionLeft: { marginInlineEnd: space.xs },
@@ -457,6 +530,23 @@ export const Menu =
         )
       )
     ])
+    const searchField = Option.toArray(
+      Option.flatMap(Option.fromNullishOr(props.search), (search) =>
+        Option.fromNullishOr(
+          Input({})(h, {
+            value: search.value,
+            placeholder: search.placeholder,
+            size: "sm",
+            onInput: search.onChange,
+            fieldBind: childAttributes([
+              h.AriaLabel(search.placeholder),
+              h.OnMount(Mount.mapMessage(SearchField({ id: props.model.id }), props.toParentMessage))
+            ]),
+            styles: { wrapper: [styles.searchWrapper], input: [styles.search, ...listOf(props.styles?.search)] }
+          })
+        )
+      )
+    )
     const values = items.map((item) => item.value)
     const renderRoot: RenderRoot = (attributes, children) =>
       h.submodel({
@@ -466,7 +556,7 @@ export const Menu =
         toParentMessage: props.toParentMessage,
         viewInputs: {
           items: values,
-          rewrites: rewritesOf(props.model.id, items, arrow),
+          rewrites: rewritesOf(props.model.id, items, searchField, Option.toArray(arrow)),
           itemToConfig: (value, context) => ({ content: itemView(itemOf(value), context.isActive) }),
           isItemDisabled: (_value, index) => itemAt(index).disabled === true,
           itemToSearchText: (value, index) => itemAt(index).searchText ?? value,

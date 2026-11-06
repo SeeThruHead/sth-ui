@@ -8,6 +8,7 @@ import * as PositionDemo from "./demos/position.ts"
 import * as ContextMenuDemo from "./demos/context-menu.ts"
 import * as ArrowDemo from "./demos/arrow.ts"
 import * as HoverDemo from "./demos/hover.ts"
+import * as SearchDemo from "./demos/search.ts"
 import * as SelectableDemo from "./demos/selectable.ts"
 import * as UsageDemo from "./demos/usage.ts"
 
@@ -353,5 +354,47 @@ export const OpeningArrow: StoryObj = {
     await expect(getComputedStyle(arrow).width).toBe("10px")
     await expect(arrow.offsetLeft).toBe(12)
     await expect(getComputedStyle(arrow).borderTopLeftRadius).toBe("2px")
+  }
+}
+
+export const Search: StoryObj = {
+  render: demoApp(SearchDemo, { centered: "spacious" }),
+  play: async ({ canvasElement }) => {
+    await expect(await within(canvasElement).findByRole("button", { name: "Pick a fruit" })).toBeVisible()
+  }
+}
+
+export const Searching: StoryObj = {
+  render: demoApp(SearchDemo, { centered: "spacious" }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(await canvas.findByRole("button", { name: "Pick a fruit" }))
+    const field = await screen.findByRole("textbox", { name: "Search fruit" })
+    await waitFor(() => expect(field).toHaveFocus())
+    await waitFor(() => expect(screen.getByRole("menu")).toBeVisible())
+    await expect(getComputedStyle(field).borderTopWidth).toBe("0px")
+    await userEvent.keyboard("an")
+    await waitFor(() => expect(screen.getAllByRole("menuitem")).toHaveLength(3))
+    await userEvent.keyboard(" ")
+    await expect(field).toHaveValue("an ")
+    await userEvent.keyboard("{Backspace}")
+    await waitFor(() => expect(screen.getAllByRole("menuitem")).toHaveLength(3))
+    await userEvent.keyboard("{ArrowDown}")
+    await userEvent.keyboard("{ArrowDown}")
+    await expect(field).toHaveFocus()
+    await waitFor(() => expect(screen.getByRole("menuitem", { name: "Mango" })).toHaveAttribute("data-active"))
+    await userEvent.keyboard("{Enter}")
+    await expect(await canvas.findByText("Chose mango")).toBeVisible()
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull(), { timeout: 3000 })
+    await userEvent.click(canvas.getByRole("button", { name: "Pick a fruit" }))
+    const again = await screen.findByRole("textbox", { name: "Search fruit" })
+    await expect(again).toHaveValue("")
+    await waitFor(() => expect(again).toHaveFocus())
+    await userEvent.click(screen.getByRole("menuitem", { name: "Cherry" }))
+    await expect(await canvas.findByText("Chose cherry")).toBeVisible()
+    await userEvent.click(canvas.getByRole("button", { name: "Pick a fruit" }))
+    await waitFor(() => expect(screen.getByRole("textbox", { name: "Search fruit" })).toHaveFocus())
+    await userEvent.tab()
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull(), { timeout: 3000 })
   }
 }
