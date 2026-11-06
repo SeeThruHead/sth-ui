@@ -12,17 +12,31 @@ export const quarantineFile = new URL("../../../ci/quarantine.json", import.meta
 export const readQuarantine = (file: URL = quarantineFile): QuarantineList =>
   decodeQuarantine(readFileSync(file, "utf8"))
 
-const reporters = (environment: Environment, app: string, task: string, suite: string) => {
+type Reporters = NonNullable<NonNullable<Config["test"]>["reporters"]>
+
+type ReporterEntry = Extract<Reporters, ReadonlyArray<unknown>>[number]
+
+export const reportersOf = (config: Config): ReadonlyArray<ReporterEntry> => {
+  const existing = config.test?.reporters
+  if (existing === undefined) return ["default"]
+
+  return Array.isArray(existing) ? existing : [existing]
+}
+
+const reporters = (config: Config, environment: Environment, app: string, task: string, suite: string) => {
   const folder = environment["CI_REPORTS"]
   if (!folder) return {}
   return {
-    reporters: ["default", ciReporter(`${folder}/vitest/${app}.${task}.${suite}.json`, { app, task, suite })]
+    reporters: [
+      ...reportersOf(config),
+      ciReporter(`${folder}/vitest/${app}.${task}.${suite}.json`, { app, task, suite })
+    ]
   }
 }
 
 const skipping = (pattern: RegExp | undefined) => (pattern ? { testNamePattern: pattern } : {})
 
-const suiteName = (name: string | { readonly label: string } | undefined): string =>
+export const suiteName = (name: string | { readonly label: string } | undefined): string =>
   typeof name === "object" ? name.label : (name ?? "test")
 
 export const withCi = (
@@ -40,7 +54,7 @@ export const withCi = (
       ...config.test,
       retry: 2,
       ...skipping(skipPattern(quarantinedIn(quarantine(), app))),
-      ...reporters(environment, app, task, suite)
+      ...reporters(config, environment, app, task, suite)
     }
   }
 }

@@ -1,6 +1,6 @@
 import { packageSuite } from "@sth-ui/testing/Suites.ts"
 
-const suite = await packageSuite({
+export default await packageSuite({
   name: "charts-logic",
   include: ["src/**/*.test.ts"],
   covered: [
@@ -19,10 +19,6 @@ const suite = await packageSuite({
     "src/SunburstChart/sunburst.ts",
     "src/CandlestickChart/candles.ts",
     "src/SankeyChart/sankey.ts"
-  ]
+  ],
+  reportsDirectory: "coverage/logic"
 })
-
-export default {
-  ...suite,
-  test: { ...suite.test, coverage: { ...suite.test?.coverage, reportsDirectory: "coverage/logic" } }
-}

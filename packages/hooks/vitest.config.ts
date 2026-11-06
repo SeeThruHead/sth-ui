@@ -1,6 +1,6 @@
 import { packageSuite } from "@sth-ui/testing/Suites.ts"
 
-const suite = await packageSuite({
+export default await packageSuite({
   name: "hooks-logic",
   include: ["src/**/*.test.ts"],
   covered: [
@@ -31,10 +31,6 @@ const suite = await packageSuite({
     "src/useRovingIndex/roving.ts",
     "src/useScrollIntoView/scrollMath.ts",
     "src/useCollapse/collapse.ts"
-  ]
+  ],
+  reportsDirectory: "coverage/logic"
 })
-
-export default {
-  ...suite,
-  test: { ...suite.test, coverage: { ...suite.test?.coverage, reportsDirectory: "coverage/logic" } }
-}

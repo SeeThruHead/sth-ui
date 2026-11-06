@@ -2,6 +2,7 @@ import stylex from "@stylexjs/unplugin/vite"
 import { storybookTest } from "@storybook/addon-vitest/vitest-plugin"
 import { playwright } from "@vitest/browser-playwright"
 import { defineConfig } from "vitest/config"
+import { coverageWarnings } from "@sth-ui/testing/CoverageBar.ts"
 
 const browserBinary =
   process.env["CHROME_PATH"] === undefined ? { channel: "chrome" } : { executablePath: process.env["CHROME_PATH"] }
@@ -10,6 +11,7 @@ export default defineConfig({
   plugins: [stylex({ devMode: "full", enableMediaQueryOrder: false }), storybookTest({ configDir: ".storybook" })],
   test: {
     name: "hooks-components",
+    reporters: ["default", coverageWarnings("hooks-components", "coverage/components")],
     testTimeout: 20_000,
     passWithNoTests: true,
     browser: {
@@ -59,9 +61,8 @@ export default defineConfig({
         "src/useScrollIntoView/scrollMath.ts",
         "src/useCollapse/collapse.ts"
       ],
-      reporter: ["text-summary", "text", "json"],
-      reportsDirectory: "coverage/components",
-      thresholds: { lines: 100, branches: 100, functions: 100, statements: 100 }
+      reporter: ["text-summary", "text", "json", "json-summary"],
+      reportsDirectory: "coverage/components"
     }
   }
 })

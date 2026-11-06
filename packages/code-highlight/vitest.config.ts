@@ -1,6 +1,6 @@
 import { packageSuite } from "@sth-ui/testing/Suites.ts"
 
-const suite = await packageSuite({
+export default await packageSuite({
   name: "code-highlight-logic",
   include: ["src/**/*.test.ts"],
   covered: [
@@ -8,10 +8,6 @@ const suite = await packageSuite({
     "src/JsonViewer/model.ts",
     "src/highlighter.ts",
     "src/CodeHighlight/model.ts"
-  ]
+  ],
+  reportsDirectory: "coverage/logic"
 })
-
-export default {
-  ...suite,
-  test: { ...suite.test, coverage: { ...suite.test?.coverage, reportsDirectory: "coverage/logic" } }
-}

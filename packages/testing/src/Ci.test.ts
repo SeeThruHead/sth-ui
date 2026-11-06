@@ -29,6 +29,15 @@ describe("withCi", () => {
     expect(test?.reporters).toEqual(["default", expect.objectContaining({ onTestRunEnd: expect.any(Function) })])
   })
 
+  it("keeps the reporters a suite already has", () => {
+    const reports = { CI: "true", CI_REPORTS: "/r" }
+    expect(withCi({ test: { reporters: ["dot", "json"] } }, reports, none).test?.reporters).toHaveLength(3)
+    expect(withCi({ test: { reporters: "dot" } }, reports, none).test?.reporters).toEqual([
+      "dot",
+      expect.objectContaining({ onTestRunEnd: expect.any(Function) })
+    ])
+  })
+
   it("names the suite from a labelled project name or falls back to test", () => {
     expect(
       withCi({ test: { name: { label: "server", color: "red" } } }, { CI: "true", CI_REPORTS: "/r" }, none).test

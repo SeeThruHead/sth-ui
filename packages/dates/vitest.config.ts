@@ -1,6 +1,6 @@
 import { packageSuite } from "@sth-ui/testing/Suites.ts"
 
-const suite = await packageSuite({
+export default await packageSuite({
   name: "dates-logic",
   include: ["src/**/*.test.ts"],
   covered: [
@@ -22,10 +22,6 @@ const suite = await packageSuite({
     "src/InlineDateTimePicker/model.ts",
     "src/DateTimePicker/model.ts",
     "src/time/grid.ts"
-  ]
+  ],
+  reportsDirectory: "coverage/logic"
 })
-
-export default {
-  ...suite,
-  test: { ...suite.test, coverage: { ...suite.test?.coverage, reportsDirectory: "coverage/logic" } }
-}

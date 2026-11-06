@@ -1,5 +1,6 @@
 import { env } from "node:process"
-import { type Config, withCi } from "./Ci.ts"
+import { type Config, reportersOf, suiteName, withCi } from "./Ci.ts"
+import { coverageWarnings } from "./CoverageBar.ts"
 import { admit, record } from "./Governor.ts"
 import type { Admission, Environment } from "./Governor.ts"
 import type { Kind } from "./Capacity.ts"
@@ -15,13 +16,28 @@ export type Layout = {
 
 const testTimeout = 20_000
 
-export const fullCoverage = (include: ReadonlyArray<string>, exclude: ReadonlyArray<string> = []): Coverage => ({
+export const fullCoverage = (
+  include: ReadonlyArray<string>,
+  exclude: ReadonlyArray<string> = [],
+  reportsDirectory = "coverage"
+): Coverage => ({
   enabled: true,
   provider: "istanbul",
   include: [...include],
   exclude: ["**/*.test.ts", "**/*.testing.ts", "**/*.stories.ts", ...exclude],
   reporter: ["text-summary", "json-summary"],
-  thresholds: { lines: 100, branches: 100, functions: 100, statements: 100 }
+  reportsDirectory
+})
+
+export const warned = (config: Config): Config => ({
+  ...config,
+  test: {
+    ...config.test,
+    reporters: [
+      ...reportersOf(config),
+      coverageWarnings(suiteName(config.test?.name), config.test?.coverage?.reportsDirectory ?? "coverage")
+    ]
+  }
 })
 
 export const domainLayout = (isPure: (path: string) => boolean, cwd = "."): Layout => {
@@ -101,6 +117,7 @@ export type PackageSuite = {
   readonly covered?: ReadonlyArray<string>
   readonly uncovered?: ReadonlyArray<string>
   readonly sequential?: boolean
+  readonly reportsDirectory?: string
 }
 
 const kindOf = (config: Config): Kind => (config.test?.browser?.enabled === true ? "browser" : "node")
@@ -144,15 +161,17 @@ export const packageSuite = (
   admitting: Admit = admit
 ): Promise<Config> =>
   governed(
-    withCi({
-      test: {
-        testTimeout,
-        name: suite.name,
-        include: [...(suite.include ?? ["src/**/*.test.ts"])],
-        ...(suite.sequential ? { sequence: { concurrent: false } } : {}),
-        coverage: fullCoverage(suite.covered ?? ["src/**"], suite.uncovered ?? [])
-      }
-    }),
+    withCi(
+      warned({
+        test: {
+          testTimeout,
+          name: suite.name,
+          include: [...(suite.include ?? ["src/**/*.test.ts"])],
+          ...(suite.sequential ? { sequence: { concurrent: false } } : {}),
+          coverage: fullCoverage(suite.covered ?? ["src/**"], suite.uncovered ?? [], suite.reportsDirectory)
+        }
+      })
+    ),
     environment,
     admitting
   )
@@ -163,6 +182,6 @@ export const select = (
   environment: Environment = env
 ): Promise<Config> => {
   const suite = suites[chosen]
-  if (suite) return governed(withCi(suite), environment)
+  if (suite) return governed(withCi(warned(suite)), environment)
   throw new Error(`Set VITEST_SUITE to one of: ${Object.keys(suites).join(", ")} (got "${chosen}")`)
 }

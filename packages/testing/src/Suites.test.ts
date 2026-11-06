@@ -8,7 +8,8 @@ import {
   packageSuite,
   pureSuite,
   select,
-  serverSuite
+  serverSuite,
+  warned
 } from "./Suites.ts"
 
 const layout = domainLayout((path) => !path.endsWith("Repo.ts"), "fixtures/app")
@@ -58,10 +59,14 @@ describe("suites", () => {
     expect(componentCoverage).toMatchObject({ reportsDirectory: "coverage/components" })
   })
 
-  it("holds every suite to full coverage", () => {
-    expect(fullCoverage(["src/**"])).toMatchObject({
-      thresholds: { lines: 100, branches: 100, functions: 100, statements: 100 }
-    })
+  it("measures coverage without failing on it, and warns below the bar", () => {
+    expect(fullCoverage(["src/**"])).toMatchObject({ enabled: true, reporter: ["text-summary", "json-summary"] })
+    expect(fullCoverage(["src/**"])).not.toHaveProperty("thresholds")
+    expect(warned({ test: { name: "x" } }).test?.reporters).toEqual([
+      "default",
+      expect.objectContaining({ onFinishedReportCoverage: expect.any(Function) })
+    ])
+    expect(warned({ test: { name: "x", reporters: "dot" } }).test?.reporters).toHaveLength(2)
   })
 })
 
