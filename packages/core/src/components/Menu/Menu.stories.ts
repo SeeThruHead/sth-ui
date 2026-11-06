@@ -5,6 +5,7 @@ import { demoApp } from "../../stories/harness.ts"
 import * as DisabledDemo from "./demos/disabled.ts"
 import * as OptionsDemo from "./demos/options.ts"
 import * as PositionDemo from "./demos/position.ts"
+import * as ContextMenuDemo from "./demos/context-menu.ts"
 import * as HoverDemo from "./demos/hover.ts"
 import * as UsageDemo from "./demos/usage.ts"
 
@@ -225,5 +226,32 @@ export const Hover: StoryObj = {
     await expect(await screen.findByRole("menu")).toBeInTheDocument()
     document.body.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, clientX: 1, clientY: 1 }))
     await waitFor(() => expect(screen.queryByRole("menu")).toBeNull(), { timeout: 3000 })
+  }
+}
+
+export const ContextMenu: StoryObj = {
+  render: demoApp(ContextMenuDemo, { centered: "spacious" }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const mouse = await canvas.findByText("Right-click anywhere in this box")
+    const rect = mouse.getBoundingClientRect()
+    const click = new MouseEvent("contextmenu", {
+      bubbles: true,
+      cancelable: true,
+      clientX: rect.left + 20,
+      clientY: rect.top + 10
+    })
+    mouse.dispatchEvent(click)
+    await expect(click.defaultPrevented).toBe(true)
+    const menu = await screen.findByRole("menu")
+    await waitFor(() => expect(Math.round(menu.getBoundingClientRect().left)).toBe(Math.round(rect.left + 20)))
+    await userEvent.click(within(menu).getByRole("menuitem", { name: "Paste" }))
+    await expect(await canvas.findByText("Chose paste")).toBeVisible()
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull(), { timeout: 3000 })
+    const off = new MouseEvent("contextmenu", { bubbles: true, cancelable: true })
+    canvas.getByText("The browser's own menu here").dispatchEvent(off)
+    await expect(off.defaultPrevented).toBe(false)
+    await userEvent.click(canvas.getByRole("button", { name: "Hide regions" }))
+    await waitFor(() => expect(canvas.queryByText("Right-click anywhere in this box")).toBeNull())
   }
 }

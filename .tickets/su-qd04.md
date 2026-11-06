@@ -28,3 +28,7 @@ When alignItemsLabels lands, add Menu's configurator (demos/configurator.ts with
 **2026-11-05T23:58:42Z**
 
 Hover trigger done: trigger hover/click-hover with openDelay/closeDelay, via a Mount that watches pointermove over the button and the portaled dropdown and emits FoldkitMenu Opened/Closed after the delay (switchMap cancels a pending one); Menu.Model unchanged so Menubar is untouched. Still blocked: checkbox/radio items, closeOnItemClick false, submenus, search, arrow (no hooks in @foldkit/ui menu); Menu.ContextMenu needs anchoring at the pointer, which @foldkit/ui's anchor (button-based) doesn't offer.
+
+**2026-11-06T00:10:59Z**
+
+Context menu done (right-click) as the contextMenu prop: the menu's target becomes a zero-size anchor moved to the pointer before opening, so foldkit's anchor places the dropdown there. Long press (longPressDelay) was built and dropped: after another menu has opened and closed, a programmatic open following touch input leaves foldkit's open animation stuck at data-enter/opacity 0 (right-click opens fine in the same state); needs a look inside foldkit's animation.

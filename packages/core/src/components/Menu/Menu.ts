@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex"
 import * as FoldkitMenu from "@foldkit/ui/menu"
-import { Array as Arr, Duration, Effect, Option, Schema, Stream } from "effect"
+import { Array as Arr, Duration, Effect, Option, Queue, Schema, Stream } from "effect"
 import * as Mount from "foldkit/mount"
 import { childAttributes } from "foldkit/html"
 import type { Html, HtmlBuilder } from "foldkit/html"
@@ -74,6 +74,42 @@ const MenuHover = Mount.defineStream("MenuHover", {
     )
 })
 
+type Point = { readonly clientX: number; readonly clientY: number }
+
+const placeAt = (region: Element, id: string, event: Point) => {
+  const box = region.getBoundingClientRect()
+  const anchor = document.getElementById(buttonId(id))
+  anchor?.style.setProperty("left", `${event.clientX - box.left}px`)
+  anchor?.style.setProperty("top", `${event.clientY - box.top}px`)
+}
+
+const opened = () => Message.Opened({ maybeActiveItemIndex: Option.none() })
+
+const rightClicks = (region: Element, id: string): Stream.Stream<typeof Message.Opened.Type> =>
+  Stream.callback<typeof Message.Opened.Type>((queue) =>
+    Effect.acquireRelease(
+      Effect.sync(() => {
+        const clicked = (event: Event) => {
+          event.preventDefault()
+          Option.map(Option.liftPredicate(event, isMouse), (mouse) => placeAt(region, id, mouse))
+          Queue.offerUnsafe(queue, opened())
+        }
+        region.addEventListener("contextmenu", clicked)
+
+        return () => region.removeEventListener("contextmenu", clicked)
+      }),
+      (stop) => Effect.sync(stop)
+    ).pipe(Effect.flatMap(() => Effect.never))
+  )
+
+const isMouse = (event: Event): event is MouseEvent => event instanceof MouseEvent
+
+const ContextMenuTrigger = Mount.defineStream("MenuContextMenu", {
+  args: { id: Schema.String },
+  messages: [Message.Opened],
+  execute: ({ element, id }) => rightClicks(element, id)
+})
+
 export type MenuOptions = {
   readonly trigger?: MenuTrigger
   readonly openDelay?: number
@@ -87,11 +123,20 @@ export type MenuOptions = {
   readonly shadow?: string
 }
 
+export type MenuContextMenu = {
+  readonly children: ReadonlyArray<Child>
+  readonly disabled?: boolean
+}
+
+export type MenuTarget =
+  | { readonly target: (renderRoot: RenderRoot) => Html; readonly contextMenu?: never }
+  | { readonly contextMenu: MenuContextMenu; readonly target?: never }
+
 export type MenuProps<M> = MenuOptions &
-  StylesApiProps<MenuPart> & {
+  StylesApiProps<MenuPart> &
+  MenuTarget & {
     readonly model: Model
     readonly toParentMessage: (message: Message) => M
-    readonly target: (renderRoot: RenderRoot) => Html
     readonly items: ReadonlyArray<MenuItem>
     readonly labels?: { readonly [group: string]: Child }
     readonly disabled?: boolean
@@ -101,6 +146,18 @@ export type MenuProps<M> = MenuOptions &
 export type MenuConfig = ComponentConfig<MenuOptions, MenuPart>
 
 const styles = stylex.create({
+  region: { position: "relative" },
+  anchor: {
+    position: "absolute",
+    left: 0,
+    top: 0,
+    width: 0,
+    height: 0,
+    padding: 0,
+    borderWidth: 0,
+    overflow: "hidden",
+    opacity: 0
+  },
   contents: { display: "contents" },
   dropdown: { paddingBlock: "4px", paddingInline: "4px" },
   item: {
@@ -256,5 +313,16 @@ export const Menu =
         }
       })
 
-    return props.target(renderRoot)
+    if (props.contextMenu === undefined) return props.target(renderRoot)
+    const contextMenu = props.contextMenu
+
+    return h.div(
+      [
+        ...sx(h, styles.region),
+        ...(contextMenu.disabled === true
+          ? []
+          : [h.OnMount(Mount.mapMessage(ContextMenuTrigger({ id: props.model.id }), props.toParentMessage))])
+      ],
+      [...contextMenu.children, renderRoot(childAttributes(sx(h, styles.anchor)), [])]
+    )
   }
