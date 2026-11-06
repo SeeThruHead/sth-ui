@@ -95,6 +95,8 @@ import { JsonInput } from "./components/JsonInput/JsonInput.ts"
 import type { JsonInputConfig } from "./components/JsonInput/JsonInput.ts"
 import { Kbd } from "./components/Kbd/Kbd.ts"
 import type { KbdConfig } from "./components/Kbd/Kbd.ts"
+import { Typography } from "./components/Typography/Typography.ts"
+import type { TypographyConfig } from "./components/Typography/Typography.ts"
 import { Loader } from "./components/Loader/Loader.ts"
 import type { LoaderConfig } from "./components/Loader/Loader.ts"
 import { LoadingOverlay } from "./components/LoadingOverlay/LoadingOverlay.ts"
@@ -324,6 +326,7 @@ export type Components = {
   readonly InputBase?: InputBaseConfig
   readonly JsonInput?: JsonInputConfig
   readonly Kbd?: KbdConfig
+  readonly Typography?: TypographyConfig
   readonly TextInput?: InputBaseConfig
   readonly Textarea?: InputBaseConfig
   readonly PasswordInput?: PasswordInputConfig
@@ -483,6 +486,7 @@ export const createUi = (config: UiConfig = {}) => {
     InputBase: InputBase(components),
     JsonInput: JsonInput(components),
     Kbd: Kbd(components),
+    Typography: Typography(components),
     TextInput: TextInput(components),
     Textarea: Textarea(components),
     PasswordInput: PasswordInput(components),

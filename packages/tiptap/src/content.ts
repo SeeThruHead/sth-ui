@@ -119,7 +119,7 @@ const styles = stylex.create({
   link: { color: colors.anchor, textDecoration: { default: "none", ":hover": "underline" } },
   highlight: {
     backgroundColor: `light-dark(${palette.yellow2}, ${palette.yellow5})`,
-    color: `light-dark(inherit, ${palette.black})`
+    color: `light-dark(currentColor, ${palette.black})`
   }
 })
 
