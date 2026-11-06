@@ -1,5 +1,7 @@
 import { Option, Predicate, Schema } from "effect"
+import * as Command from "foldkit/command"
 import { defineMessageUnion } from "foldkit/message"
+import { FocusNode } from "./focus.ts"
 
 export type TreeNodeShape = {
   readonly value: string
@@ -351,21 +353,21 @@ export type TreeContext = {
   readonly loadChildren?: boolean
 }
 
-export type Result = {
+type Step = {
   readonly model: Model
   readonly focus: Option.Option<string>
   readonly outMessages: ReadonlyArray<OutMessage>
 }
 
-const done = (model: Model, outMessages: ReadonlyArray<OutMessage> = []): Result => ({
+const done = (model: Model, outMessages: ReadonlyArray<OutMessage> = []): Step => ({
   model,
   focus: Option.none(),
   outMessages
 })
 
-const focusing = (model: Model, value: Option.Option<string>): Result => ({ model, focus: value, outMessages: [] })
+const focusing = (model: Model, value: Option.Option<string>): Step => ({ model, focus: value, outMessages: [] })
 
-const setExpanded = (model: Model, value: string, open: boolean): Result => {
+const setExpanded = (model: Model, value: string, open: boolean): Step => {
   const changed = (model.expanded[value] === true) !== open
   const outMessages = changed ? [open ? OutMessage.NodeExpanded({ value }) : OutMessage.NodeCollapsed({ value })] : []
 
@@ -407,7 +409,7 @@ export const nodeIndeterminate = (model: Model, value: string, data: ReadonlyArr
 const toggleChecked = (model: Model, value: string, data: ReadonlyArray<TreeNodeShape>): Model =>
   nodeChecked(model, value, data) ? uncheck(model, value, data) : check(model, value, data)
 
-const clicked = (model: Model, value: string, shift: boolean, context: TreeContext): Result => {
+const clicked = (model: Model, value: string, shift: boolean, context: TreeContext): Step => {
   if (context.allowRangeSelection !== false && shift && model.anchor !== null)
     return focusing(
       { ...model, selected: valuesRange(model.anchor, value, flatValues(context.data)) },
@@ -420,7 +422,7 @@ const clicked = (model: Model, value: string, shift: boolean, context: TreeConte
   return { model: chosen, focus: Option.some(value), outMessages: expanded.outMessages }
 }
 
-const vertical = (model: Model, value: string, step: number, shift: boolean, context: TreeContext): Result => {
+const vertical = (model: Model, value: string, step: number, shift: boolean, context: TreeContext): Step => {
   const visible = visibleValues(context.data, model.expanded)
   const target = Option.fromNullishOr(visible[visible.indexOf(value) + step])
   const ranged = Option.match(target, {
@@ -432,7 +434,7 @@ const vertical = (model: Model, value: string, step: number, shift: boolean, con
   return focusing(ranged, target)
 }
 
-const right = (model: Model, value: string, context: TreeContext): Result => {
+const right = (model: Model, value: string, context: TreeContext): Step => {
   if (model.expanded[value] !== true) return setExpanded(model, value, true)
   const node = findTreeNode(value, context.data)
 
@@ -442,14 +444,14 @@ const right = (model: Model, value: string, context: TreeContext): Result => {
   )
 }
 
-const left = (model: Model, value: string, context: TreeContext): Result => {
+const left = (model: Model, value: string, context: TreeContext): Step => {
   const node = findTreeNode(value, context.data)
   if (model.expanded[value] === true && Option.exists(node, nodeHasChildren)) return setExpanded(model, value, false)
 
   return focusing(model, parentOf(value, context.data))
 }
 
-const space = (model: Model, value: string, context: TreeContext): Result => {
+const space = (model: Model, value: string, context: TreeContext): Step => {
   const expanded =
     context.expandOnSpace === false ? done(model) : setExpanded(model, value, model.expanded[value] !== true)
   const checked = context.checkOnSpace === true ? toggleChecked(expanded.model, value, context.data) : expanded.model
@@ -457,7 +459,7 @@ const space = (model: Model, value: string, context: TreeContext): Result => {
   return { ...expanded, model: checked }
 }
 
-const pressed = (model: Model, value: string, key: string, shift: boolean, context: TreeContext): Result => {
+const pressed = (model: Model, value: string, key: string, shift: boolean, context: TreeContext): Step => {
   if (key === "ArrowDown") return vertical(model, value, 1, shift, context)
   if (key === "ArrowUp") return vertical(model, value, -1, shift, context)
   if (key === "ArrowRight") return right(model, value, context)
@@ -478,7 +480,7 @@ const draggedOver = (model: Model, target: string, position: TreeDragDropPositio
   return { ...model, drag: { ...model.drag, over } }
 }
 
-const dropped = (model: Model, context: TreeContext): Result => {
+const dropped = (model: Model, context: TreeContext): Step => {
   const over = model.drag?.over ?? null
   if (model.drag === null || over === null) return done({ ...model, drag: null })
   const payload = { draggedNode: model.drag.dragged, targetNode: over.target, position: over.position }
@@ -488,8 +490,8 @@ const dropped = (model: Model, context: TreeContext): Result => {
 
 export const handledKeys: ReadonlySet<string> = new Set(["ArrowDown", "ArrowUp", "ArrowRight", "ArrowLeft", " "])
 
-const handle = (model: Model, message: Message, context: TreeContext): Result =>
-  Message.match<Result>(message, {
+const handle = (model: Model, message: Message, context: TreeContext): Step =>
+  Message.match<Step>(message, {
     Clicked: ({ value, shift }) => clicked(model, value, shift, context),
     PressedKey: ({ value, key, shift }) => pressed(model, value, key, shift, context),
     FocusedNode: ({ value, visible }) => done({ ...model, focus: { value, visible } }),
@@ -547,7 +549,7 @@ const needsLoad = (model: Model, value: string, context: TreeContext): boolean =
   return Option.exists(findTreeNode(value, context.data), unloaded)
 }
 
-const startLoad = (result: Result, value: string, context: TreeContext): Result => {
+const startLoad = (result: Step, value: string, context: TreeContext): Step => {
   if (!needsLoad(result.model, value, context)) return result
   const { [value]: _cleared, ...loadErrors } = result.model.loadErrors
 
@@ -558,13 +560,26 @@ const startLoad = (result: Result, value: string, context: TreeContext): Result 
   }
 }
 
-const expandedValues = (result: Result): ReadonlyArray<string> =>
+const expandedValues = (result: Step): ReadonlyArray<string> =>
   result.outMessages.flatMap((out) => (out._tag === "NodeExpanded" ? [out.value] : []))
 
-export const update = (model: Model, message: Message, context: TreeContext): Result => {
-  const result = handle(model, message, context)
+export type Result = {
+  readonly model: Model
+  readonly commands: ReadonlyArray<Command.Command<Message>>
+  readonly outMessages: ReadonlyArray<OutMessage>
+}
 
-  return expandedValues(result).reduce((state, value) => startLoad(state, value, context), result)
+const focusCommands = (tree: string, focus: Option.Option<string>): ReadonlyArray<Command.Command<Message>> =>
+  Option.match(focus, {
+    onNone: () => [],
+    onSome: (value) => [Command.mapMessage(FocusNode({ tree, value }), () => Message.CompletedFocus())]
+  })
+
+export const update = (model: Model, message: Message, context: TreeContext): Result => {
+  const handled = handle(model, message, context)
+  const loaded = expandedValues(handled).reduce((state, value) => startLoad(state, value, context), handled)
+
+  return { model: loaded.model, commands: focusCommands(model.id, loaded.focus), outMessages: loaded.outMessages }
 }
 
 export const mergeAsyncChildren = <Node extends Branch<Node> & { readonly hasChildren?: boolean | undefined }>(

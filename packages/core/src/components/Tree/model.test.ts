@@ -1,5 +1,8 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Option } from "effect"
+import { Story } from "foldkit/test"
+import { listingOutMessages, modelAfter } from "@sth-ui/testing/Story.ts"
+import { FocusMessage, FocusNode } from "./focus.ts"
 import {
   flattenTreeData,
   defaultTreeNodeFilter,
@@ -27,6 +30,7 @@ import {
   update,
   valuesRange
 } from "./model.ts"
+import type { Model, TreeContext } from "./model.ts"
 
 const data = [
   {
@@ -40,7 +44,53 @@ const data = [
   { value: "lazy", hasChildren: true }
 ]
 
-const context = { data }
+const context: TreeContext = { data }
+
+const { Command, expectNoOutMessage, expectOutMessage, given, message, model, story } = Story
+
+type Step = Parameters<typeof story<Model, Message, ReadonlyArray<OutMessage>>>[1]
+
+const tree = (options: TreeContext = context) =>
+  listingOutMessages((current: Model, sent: Message) => update(current, sent, options))
+
+const fresh = () => init({ id: "tree", data })
+
+const after = (messages: ReadonlyArray<Message>, from: Model = fresh(), options: TreeContext = context) =>
+  modelAfter((current: Model, sent: Message) => update(current, sent, options), from, messages)
+
+const step = (from: Model, sent: Message, options: TreeContext, ...steps: ReadonlyArray<Step>) =>
+  story(tree(options), given(from), message(sent), ...steps)
+
+const unchanged = (from: Model, sent: Message, options: TreeContext = context) =>
+  step(
+    from,
+    sent,
+    options,
+    model((current) => expect(current).toEqual(from)),
+    expectNoOutMessage(),
+    Command.expectNone()
+  )
+
+const has = (expected: object) => model<Model>((current) => expect(current).toMatchObject(expected))
+
+const selected = (expected: ReadonlyArray<string>) =>
+  model<Model>((current) => expect(current.selected).toEqual(expected))
+
+const checked = (expected: ReadonlyArray<string>) =>
+  model<Model>((current) => expect(current.checked).toEqual(expected))
+
+const expanded = (value: string, expected: boolean) =>
+  model<Model>((current) => expect(current.expanded[value] === true).toBe(expected))
+
+const focusedOn = (treeId: string, value: string) =>
+  [
+    Command.expectExact(FocusNode({ tree: treeId, value })),
+    Command.resolve(FocusNode({ tree: treeId, value }), FocusMessage.Focused())
+  ] as const
+
+const noFocus = Command.expectNone()
+
+const key = (value: string, pressedKey: string, shift = false) => Message.PressedKey({ value, key: pressedKey, shift })
 
 describe("Tree helpers", () => {
   it("walks, finds and flattens nodes", () => {
@@ -97,137 +147,174 @@ describe("Tree helpers", () => {
 
 describe("Tree model", () => {
   it("starts from the initial states", () => {
-    const model = init({
+    const started = init({
       id: "tree",
       data,
       initialExpandedState: { src: true },
       initialCheckedState: ["src/components"]
     })
-    expect(model.expanded["src"]).toBe(true)
-    expect(model.expanded["package.json"]).toBe(false)
-    expect(model.checked).toEqual(["src/a.tsx", "src/b.tsx"])
+    expect(started.expanded["src"]).toBe(true)
+    expect(started.expanded["package.json"]).toBe(false)
+    expect(started.checked).toEqual(["src/a.tsx", "src/b.tsx"])
     expect(init({ id: "tree", checkStrictly: true, initialCheckedState: ["src"] }).checked).toEqual(["src"])
     expect(init({ id: "tree" }).expanded).toEqual({})
   })
 
-  it("expands and collapses, reporting real changes only", () => {
-    const model = init({ id: "tree", data })
-    const opened = update(model, Message.ToggledExpanded({ value: "src" }), context)
-    expect(opened.outMessages).toEqual([OutMessage.NodeExpanded({ value: "src" })])
-    expect(update(opened.model, Message.Expanded({ value: "src" }), context).outMessages).toEqual([])
-    expect(update(opened.model, Message.Collapsed({ value: "src" }), context).outMessages).toEqual([
-      OutMessage.NodeCollapsed({ value: "src" })
-    ])
-    expect(Object.values(update(model, Message.ExpandedAll(), context).model.expanded).every(Boolean)).toBe(true)
-    expect(Object.values(update(opened.model, Message.CollapsedAll(), context).model.expanded).some(Boolean)).toBe(
-      false
+  it("expands and collapses, reporting real changes only", () =>
+    story(
+      tree(),
+      given(fresh()),
+      message(Message.ToggledExpanded({ value: "src" })),
+      expectOutMessage([OutMessage.NodeExpanded({ value: "src" })]),
+      message(Message.Expanded({ value: "src" })),
+      expectNoOutMessage(),
+      message(Message.Collapsed({ value: "src" })),
+      expectOutMessage([OutMessage.NodeCollapsed({ value: "src" })])
+    ))
+
+  it("expands and collapses everything, or sets the state", () => {
+    step(
+      fresh(),
+      Message.ExpandedAll(),
+      context,
+      model((current) => expect(Object.values(current.expanded).every(Boolean)).toBe(true))
     )
-    expect(update(model, Message.SetExpanded({ state: { lazy: true } }), context).model.expanded).toEqual({
-      lazy: true
-    })
+    step(
+      after([Message.ToggledExpanded({ value: "src" })]),
+      Message.CollapsedAll(),
+      context,
+      model((current) => expect(Object.values(current.expanded).some(Boolean)).toBe(false))
+    )
+    step(
+      fresh(),
+      Message.SetExpanded({ state: { lazy: true } }),
+      context,
+      model((current) => expect(current.expanded).toEqual({ lazy: true }))
+    )
   })
 
-  it("clicks to expand, select and select a range", () => {
-    const model = init({ id: "tree", data })
-    const clicked = update(model, Message.Clicked({ value: "src", shift: false }), { ...context, selectOnClick: true })
-    expect(clicked.model.expanded["src"]).toBe(true)
-    expect(clicked.model.selected).toEqual(["src"])
-    expect(clicked.focus).toEqual(Option.some("src"))
-    const ranged = update(clicked.model, Message.Clicked({ value: "src/a.tsx", shift: true }), context)
-    expect(ranged.model.selected).toEqual(["src", "src/components", "src/a.tsx"])
-    const plain = update(model, Message.Clicked({ value: "src", shift: true }), { ...context, expandOnClick: false })
-    expect(plain.model.expanded["src"]).toBe(false)
-    expect(plain.model.selected).toEqual([])
-    const noRange = update(clicked.model, Message.Clicked({ value: "package.json", shift: true }), {
-      ...context,
-      allowRangeSelection: false
-    })
-    expect(noRange.model.selected).toEqual(["src"])
+  it("clicks to expand, select and select a range", () =>
+    story(
+      tree({ ...context, selectOnClick: true }),
+      given(fresh()),
+      message(Message.Clicked({ value: "src", shift: false })),
+      expanded("src", true),
+      selected(["src"]),
+      ...focusedOn("tree", "src"),
+      message(Message.Clicked({ value: "src/a.tsx", shift: true })),
+      selected(["src", "src/components", "src/a.tsx"]),
+      ...focusedOn("tree", "src/a.tsx")
+    ))
+
+  it("clicks without expanding, or without range selection", () => {
+    step(
+      fresh(),
+      Message.Clicked({ value: "src", shift: true }),
+      { ...context, expandOnClick: false },
+      expanded("src", false),
+      selected([]),
+      ...focusedOn("tree", "src")
+    )
+    step(
+      after([Message.Clicked({ value: "src", shift: false })], fresh(), { ...context, selectOnClick: true }),
+      Message.Clicked({ value: "package.json", shift: true }),
+      { ...context, allowRangeSelection: false },
+      selected(["src"]),
+      ...focusedOn("tree", "package.json")
+    )
   })
 
-  it("selects one or many", () => {
-    const single = init({ id: "tree", data })
-    const picked = update(single, Message.Selected({ value: "src" }), context).model
-    expect(update(picked, Message.Selected({ value: "package.json" }), context).model.selected).toEqual([
-      "package.json"
-    ])
-    expect(update(picked, Message.ToggledSelected({ value: "src" }), context).model).toMatchObject({
-      selected: [],
-      anchor: null
-    })
-    expect(update(single, Message.ToggledSelected({ value: "src" }), context).model.selected).toEqual(["src"])
-    const many = update(init({ id: "tree", multiple: true }), Message.Selected({ value: "src" }), context).model
-    const both = update(many, Message.Selected({ value: "lazy" }), context).model
+  it("selects one at a time", () => {
+    const picked = after([Message.Selected({ value: "src" })])
+    step(picked, Message.Selected({ value: "package.json" }), context, selected(["package.json"]))
+    step(picked, Message.ToggledSelected({ value: "src" }), context, has({ selected: [], anchor: null }))
+    step(fresh(), Message.ToggledSelected({ value: "src" }), context, selected(["src"]))
+  })
+
+  it("selects many", () => {
+    const both = after(
+      [Message.Selected({ value: "src" }), Message.Selected({ value: "lazy" })],
+      init({ id: "tree", multiple: true })
+    )
     expect(both.selected).toEqual(["src", "lazy"])
-    expect(update(both, Message.Selected({ value: "lazy" }), context).model.selected).toEqual(["src", "lazy"])
-    expect(update(both, Message.Deselected({ value: "lazy" }), context).model).toMatchObject({
-      selected: ["src"],
-      anchor: null
-    })
-    expect(update(both, Message.Deselected({ value: "src" }), context).model.anchor).toBe("lazy")
-    expect(update(both, Message.ClearedSelection(), context).model.selected).toEqual([])
-    expect(update(both, Message.SetSelected({ values: ["x"] }), context).model.selected).toEqual(["x"])
-    expect(update(both, Message.ClickedOutside(), context).model).toBe(both)
-    expect(
-      update(both, Message.ClickedOutside(), { ...context, clearSelectionOnOutsideClick: true }).model.selected
-    ).toEqual([])
+    step(both, Message.Selected({ value: "lazy" }), context, selected(["src", "lazy"]))
+    step(both, Message.Deselected({ value: "lazy" }), context, has({ selected: ["src"], anchor: null }))
+    step(both, Message.Deselected({ value: "src" }), context, has({ anchor: "lazy" }))
+    step(both, Message.ClearedSelection(), context, selected([]))
+    step(both, Message.SetSelected({ values: ["x"] }), context, selected(["x"]))
+    unchanged(both, Message.ClickedOutside())
+    step(both, Message.ClickedOutside(), { ...context, clearSelectionOnOutsideClick: true }, selected([]))
   })
 
-  it("checks with children or strictly", () => {
-    const model = init({ id: "tree", data })
-    const checked = update(model, Message.Checked({ value: "src/components" }), context).model
-    expect(checked.checked).toEqual(["src/a.tsx", "src/b.tsx"])
-    expect(nodeChecked(checked, "src/components", data)).toBe(true)
-    expect(nodeIndeterminate(checked, "src", data)).toBe(true)
-    expect(update(checked, Message.Unchecked({ value: "src" }), context).model.checked).toEqual([])
-    expect(update(checked, Message.ToggledChecked({ value: "src/components" }), context).model.checked).toEqual([])
-    expect(update(model, Message.ToggledChecked({ value: "package.json" }), context).model.checked).toEqual([
-      "package.json"
-    ])
-    expect(update(model, Message.CheckedAll(), context).model.checked).toEqual(getAllChildrenNodes(data))
-    expect(update(checked, Message.UncheckedAll(), context).model.checked).toEqual([])
-    expect(update(model, Message.SetChecked({ values: ["lazy"] }), context).model.checked).toEqual(["lazy"])
+  it("checks with children", () => {
+    const withComponents = after([Message.Checked({ value: "src/components" })])
+    expect(withComponents.checked).toEqual(["src/a.tsx", "src/b.tsx"])
+    expect(nodeChecked(withComponents, "src/components", data)).toBe(true)
+    expect(nodeIndeterminate(withComponents, "src", data)).toBe(true)
+    step(withComponents, Message.Unchecked({ value: "src" }), context, checked([]))
+    step(withComponents, Message.ToggledChecked({ value: "src/components" }), context, checked([]))
+    step(fresh(), Message.ToggledChecked({ value: "package.json" }), context, checked(["package.json"]))
+    step(fresh(), Message.CheckedAll(), context, checked(getAllChildrenNodes(data)))
+    step(withComponents, Message.UncheckedAll(), context, checked([]))
+    step(fresh(), Message.SetChecked({ values: ["lazy"] }), context, checked(["lazy"]))
+  })
+
+  it("checks strictly", () => {
     const strict = init({ id: "tree", checkStrictly: true })
-    const strictChecked = update(strict, Message.Checked({ value: "src" }), context).model
+    const strictChecked = after([Message.Checked({ value: "src" })], strict)
     expect(strictChecked.checked).toEqual(["src"])
     expect(nodeChecked(strictChecked, "src", data)).toBe(true)
     expect(nodeIndeterminate(strictChecked, "src", data)).toBe(false)
-    expect(update(strictChecked, Message.Unchecked({ value: "src" }), context).model.checked).toEqual([])
-    expect(update(strict, Message.CheckedAll(), context).model.checked).toEqual(flatValues(data))
+    step(strictChecked, Message.Unchecked({ value: "src" }), context, checked([]))
+    step(strict, Message.CheckedAll(), context, checked(flatValues(data)))
   })
 
-  it("moves focus and changes nodes from the keyboard", () => {
-    const model = init({ id: "tree", data })
-    const key = (from: typeof model, value: string, pressedKey: string, shift = false, extra = {}) =>
-      update(from, Message.PressedKey({ value, key: pressedKey, shift }), { ...context, ...extra })
-    expect(key(model, "src", "ArrowDown").focus).toEqual(Option.some("package.json"))
-    expect(key(model, "lazy", "ArrowDown").focus).toEqual(Option.none())
-    expect(key(model, "package.json", "ArrowUp").focus).toEqual(Option.some("src"))
-    const opened = key(model, "src", "ArrowRight")
-    expect(opened.model.expanded["src"]).toBe(true)
-    expect(key(opened.model, "src", "ArrowRight").focus).toEqual(Option.some("src/components"))
-    expect(key(opened.model, "src", "ArrowDown").focus).toEqual(Option.some("src/components"))
-    expect(key(opened.model, "src/index.ts", "ArrowLeft").focus).toEqual(Option.some("src"))
-    expect(key(opened.model, "src", "ArrowLeft").model.expanded["src"]).toBe(false)
-    expect(key(model, "package.json", "ArrowLeft").focus).toEqual(Option.none())
-    const leafOpen = key(model, "package.json", "ArrowRight").model
-    expect(key(leafOpen, "package.json", "ArrowRight").focus).toEqual(Option.none())
-    const anchored = update(opened.model, Message.Selected({ value: "src" }), context).model
-    expect(key(anchored, "src", "ArrowDown", true).model.selected).toEqual(["src", "src/components"])
-    expect(key(anchored, "lazy", "ArrowDown", true).model.selected).toEqual(["src"])
-    expect(key(model, "src", " ").model.expanded["src"]).toBe(true)
-    const spaced = key(model, "package.json", " ", false, { expandOnSpace: false, checkOnSpace: true })
-    expect(spaced.model.checked).toEqual(["package.json"])
-    expect(key(model, "src", "Enter").model).toBe(model)
+  it("moves focus from the keyboard", () => {
+    const opened = after([key("src", "ArrowRight")])
+    step(fresh(), key("src", "ArrowDown"), context, ...focusedOn("tree", "package.json"))
+    step(fresh(), key("lazy", "ArrowDown"), context, noFocus)
+    step(fresh(), key("package.json", "ArrowUp"), context, ...focusedOn("tree", "src"))
+    step(opened, key("src", "ArrowRight"), context, ...focusedOn("tree", "src/components"))
+    step(opened, key("src", "ArrowDown"), context, ...focusedOn("tree", "src/components"))
+    step(opened, key("src/index.ts", "ArrowLeft"), context, ...focusedOn("tree", "src"))
+    step(fresh(), key("package.json", "ArrowLeft"), context, noFocus)
+    step(after([key("package.json", "ArrowRight")]), key("package.json", "ArrowRight"), context, noFocus)
+  })
+
+  it("expands, collapses, selects and checks from the keyboard", () => {
+    const opened = after([key("src", "ArrowRight")])
+    step(fresh(), key("src", "ArrowRight"), context, expanded("src", true))
+    step(opened, key("src", "ArrowLeft"), context, expanded("src", false))
+    const anchored = after([Message.Selected({ value: "src" })], opened)
+    step(
+      anchored,
+      key("src", "ArrowDown", true),
+      context,
+      selected(["src", "src/components"]),
+      ...focusedOn("tree", "src/components")
+    )
+    step(anchored, key("lazy", "ArrowDown", true), context, selected(["src"]))
+    step(fresh(), key("src", " "), context, expanded("src", true))
+    step(
+      fresh(),
+      key("package.json", " "),
+      { ...context, expandOnSpace: false, checkOnSpace: true },
+      checked(["package.json"])
+    )
+    unchanged(fresh(), key("src", "Enter"))
   })
 
   it("tracks focus", () => {
-    const model = init({ id: "tree", data })
-    const focused = update(model, Message.FocusedNode({ value: "src", visible: true }), context).model
+    const focused = after([Message.FocusedNode({ value: "src", visible: true })])
     expect(focused.focus).toEqual({ value: "src", visible: true })
-    expect(update(focused, Message.BlurredNode({ value: "lazy" }), context).model).toBe(focused)
-    expect(update(focused, Message.BlurredNode({ value: "src" }), context).model.focus).toBeNull()
-    expect(update(model, Message.CompletedFocus(), context).model).toBe(model)
+    unchanged(focused, Message.BlurredNode({ value: "lazy" }))
+    step(
+      focused,
+      Message.BlurredNode({ value: "src" }),
+      context,
+      model((current) => expect(current.focus).toBeNull())
+    )
+    unchanged(fresh(), Message.CompletedFocus())
   })
 })
 
@@ -237,11 +324,15 @@ const allowDrop = ({ targetNode }: { readonly targetNode: string }) => targetNod
 
 describe("Tree hover", () => {
   it("remembers the hovered node", () => {
-    const model = init({ id: "tree", data })
-    const hovered = update(model, Message.HoveredNode({ value: "src" }), context).model
+    const hovered = after([Message.HoveredNode({ value: "src" })])
     expect(hovered.hovered).toBe("src")
-    expect(update(hovered, Message.HoveredNode({ value: "src" }), context).model).toBe(hovered)
-    expect(update(hovered, Message.HoveredNode({ value: null }), context).model.hovered).toBeNull()
+    unchanged(hovered, Message.HoveredNode({ value: "src" }))
+    step(
+      hovered,
+      Message.HoveredNode({ value: null }),
+      context,
+      model((current) => expect(current.hovered).toBeNull())
+    )
   })
 })
 
@@ -285,31 +376,49 @@ describe("Tree drag and drop", () => {
   })
 
   it("tracks a drag and reports allowed drops", () => {
-    const model = init({ id: "tree", data })
     const rules = { ...context, allowDrop }
-    expect(update(model, Message.DraggedOver({ target: "src", position: "inside" }), rules).model).toBe(model)
-    const started = update(model, Message.DragStarted({ value: "package.json" }), rules).model
+    unchanged(fresh(), Message.DraggedOver({ target: "src", position: "inside" }), rules)
+    const started = after([Message.DragStarted({ value: "package.json" })], fresh(), rules)
     expect(started.drag).toEqual({ dragged: "package.json", over: null })
-    const over = update(started, Message.DraggedOver({ target: "src", position: "inside" }), rules).model
+    const over = after([Message.DraggedOver({ target: "src", position: "inside" })], started, rules)
     expect(over.drag?.over).toEqual({ target: "src", position: "inside" })
-    expect(update(over, Message.DraggedOver({ target: "lazy", position: "before" }), rules).model.drag?.over).toBeNull()
-    expect(update(over, Message.DragLeft({ target: "lazy" }), rules).model).toBe(over)
-    expect(update(over, Message.DragLeft({ target: "src" }), rules).model.drag?.over).toBeNull()
-    const result = update(over, Message.Dropped(), rules)
-    expect(result.outMessages).toEqual([
-      OutMessage.DragDropped({ draggedNode: "package.json", targetNode: "src", position: "inside" })
-    ])
-    expect(result.model.drag).toBeNull()
-    expect(update(over, Message.Dropped(), { ...context, allowDrop: () => false }).outMessages).toEqual([])
-    expect(update(started, Message.Dropped(), rules).outMessages).toEqual([])
-    expect(update(model, Message.Dropped(), rules).outMessages).toEqual([])
-    expect(update(over, Message.DragEnded(), rules).model.drag).toBeNull()
-    expect(
-      update(started, Message.DraggedOver({ target: "src", position: "after" }), context).model.drag?.over
-    ).toEqual({
-      target: "src",
-      position: "after"
-    })
+    step(
+      over,
+      Message.DraggedOver({ target: "lazy", position: "before" }),
+      rules,
+      model((current) => expect(current.drag?.over).toBeNull())
+    )
+    unchanged(over, Message.DragLeft({ target: "lazy" }), rules)
+    step(
+      over,
+      Message.DragLeft({ target: "src" }),
+      rules,
+      model((current) => expect(current.drag?.over).toBeNull())
+    )
+    step(
+      over,
+      Message.Dropped(),
+      rules,
+      expectOutMessage([
+        OutMessage.DragDropped({ draggedNode: "package.json", targetNode: "src", position: "inside" })
+      ]),
+      model((current) => expect(current.drag).toBeNull())
+    )
+    step(over, Message.Dropped(), { ...context, allowDrop: () => false }, expectNoOutMessage())
+    step(started, Message.Dropped(), rules, expectNoOutMessage())
+    step(fresh(), Message.Dropped(), rules, expectNoOutMessage())
+    step(
+      over,
+      Message.DragEnded(),
+      rules,
+      model((current) => expect(current.drag).toBeNull())
+    )
+    step(
+      started,
+      Message.DraggedOver({ target: "src", position: "after" }),
+      context,
+      model((current) => expect(current.drag?.over).toEqual({ target: "src", position: "after" }))
+    )
   })
 })
 
@@ -349,41 +458,43 @@ describe("Tree async children", () => {
     { value: "readme" }
   ]
   const loading = { data: folders, loadChildren: true }
+  const freshFolders = () => init({ id: "async", data: folders })
 
-  it("asks for children the first time an unloaded node is expanded", () => {
-    const model = init({ id: "async", data: folders })
-    const expanded = update(model, Message.ToggledExpanded({ value: "documents" }), loading)
-    expect(expanded.model.loading).toEqual(["documents"])
-    expect(expanded.outMessages).toEqual([
-      OutMessage.NodeExpanded({ value: "documents" }),
-      OutMessage.LoadChildren({ value: "documents" })
-    ])
-    const collapsed = update(expanded.model, Message.ToggledExpanded({ value: "documents" }), loading)
-    const again = update(collapsed.model, Message.ToggledExpanded({ value: "documents" }), loading)
-    expect(again.outMessages).toEqual([OutMessage.NodeExpanded({ value: "documents" })])
-    const loaded = update(again.model, Message.ChildrenLoaded({ value: "documents" }), loading)
-    expect(loaded.model.loading).toEqual([])
-    expect(loaded.model.loaded).toEqual(["documents"])
-    const closed = update(loaded.model, Message.Collapsed({ value: "documents" }), loading)
-    expect(update(closed.model, Message.Expanded({ value: "documents" }), loading).outMessages).toEqual([
-      OutMessage.NodeExpanded({ value: "documents" })
-    ])
-  })
+  it("asks for children the first time an unloaded node is expanded", () =>
+    story(
+      tree(loading),
+      given(freshFolders()),
+      message(Message.ToggledExpanded({ value: "documents" })),
+      has({ loading: ["documents"] }),
+      expectOutMessage([
+        OutMessage.NodeExpanded({ value: "documents" }),
+        OutMessage.LoadChildren({ value: "documents" })
+      ]),
+      message(Message.ToggledExpanded({ value: "documents" })),
+      message(Message.ToggledExpanded({ value: "documents" })),
+      expectOutMessage([OutMessage.NodeExpanded({ value: "documents" })]),
+      message(Message.ChildrenLoaded({ value: "documents" })),
+      has({ loading: [], loaded: ["documents"] }),
+      message(Message.Collapsed({ value: "documents" })),
+      message(Message.Expanded({ value: "documents" })),
+      expectOutMessage([OutMessage.NodeExpanded({ value: "documents" })])
+    ))
 
-  it("keeps load errors until the node is loaded again", () => {
-    const model = init({ id: "async", data: folders })
-    const failed = update(
-      update(model, Message.LoadNode({ value: "photos" }), loading).model,
-      Message.ChildrenLoadFailed({ value: "photos", error: "Offline" }),
-      loading
-    )
-    expect(failed.model.loadErrors).toEqual({ photos: "Offline" })
-    expect(failed.model.loading).toEqual([])
-    const retried = update(failed.model, Message.LoadNode({ value: "photos" }), loading)
-    expect(retried.model.loadErrors).toEqual({})
-    expect(retried.outMessages).toEqual([OutMessage.LoadChildren({ value: "photos" })])
-    expect(update(model, Message.LoadNode({ value: "readme" }), loading).outMessages).toEqual([])
-    expect(update(model, Message.LoadNode({ value: "photos" }), { data: folders }).outMessages).toEqual([])
+  it("keeps load errors until the node is loaded again", () =>
+    story(
+      tree(loading),
+      given(freshFolders()),
+      message(Message.LoadNode({ value: "photos" })),
+      message(Message.ChildrenLoadFailed({ value: "photos", error: "Offline" })),
+      has({ loadErrors: { photos: "Offline" }, loading: [] }),
+      message(Message.LoadNode({ value: "photos" })),
+      has({ loadErrors: {} }),
+      expectOutMessage([OutMessage.LoadChildren({ value: "photos" })])
+    ))
+
+  it("loads nothing for a leaf, or without loadChildren", () => {
+    step(freshFolders(), Message.LoadNode({ value: "readme" }), loading, expectNoOutMessage())
+    step(freshFolders(), Message.LoadNode({ value: "photos" }), { data: folders }, expectNoOutMessage())
   })
 
   it("merges loaded children under their parent", () => {

@@ -184,7 +184,7 @@ export type TreeSelectContext = {
   readonly filter?: TreeNodeFilter<TreeSelectNode>
 }
 
-export type Result = {
+type Step = {
   readonly model: Model
   readonly commands: ReadonlyArray<Command.Command<FoldkitCombobox.Message>>
   readonly outMessages: ReadonlyArray<OutMessage>
@@ -197,7 +197,7 @@ const modeOf = (context: TreeSelectContext): TreeSelectMode => context.mode ?? "
 
 const isMulti = (context: TreeSelectContext) => modeOf(context) !== "single"
 
-const done = (model: Model, outMessages: ReadonlyArray<OutMessage> = []): Result => ({
+const done = (model: Model, outMessages: ReadonlyArray<OutMessage> = []): Step => ({
   model,
   commands: [],
   outMessages
@@ -232,7 +232,7 @@ const expandedValues = (expanded: TreeExpandedState) =>
     .filter(([, open]) => open)
     .map(([value]) => value)
 
-const toggleExpand = (model: Model, value: string): Result => {
+const toggleExpand = (model: Model, value: string): Step => {
   const expanded = { ...model.expanded, [value]: model.expanded[value] !== true }
 
   return done({ ...model, expanded }, [OutMessage.ExpandedChanged({ values: expandedValues(expanded) })])
@@ -246,7 +246,7 @@ const withSearch = (model: Model, inputValue: string): Model => ({
 const clearedSearch = (model: Model, context: TreeSelectContext) =>
   context.clearSearchOnChange === false ? model : withSearch(model, "")
 
-const appendTo = (result: Result, outMessages: ReadonlyArray<OutMessage>): Result => ({
+const appendTo = (result: Step, outMessages: ReadonlyArray<OutMessage>): Step => ({
   ...result,
   outMessages: [...result.outMessages, ...outMessages]
 })
@@ -254,7 +254,7 @@ const appendTo = (result: Result, outMessages: ReadonlyArray<OutMessage>): Resul
 const expandsInstead = (value: string, context: TreeSelectContext) =>
   context.expandOnClick === true && hasLoadedChildren(value, context.data)
 
-const submitSingle = (model: Model, value: string, context: TreeSelectContext): Result => {
+const submitSingle = (model: Model, value: string, context: TreeSelectContext): Step => {
   if (expandsInstead(value, context)) return toggleExpand(model, value)
   const next = context.allowDeselect !== false && context.value[0] === value ? null : value
   const closed = bundle.close(model.combobox)
@@ -271,7 +271,7 @@ const submitSingle = (model: Model, value: string, context: TreeSelectContext): 
   }
 }
 
-const submitMultiple = (model: Model, value: string, context: TreeSelectContext): Result => {
+const submitMultiple = (model: Model, value: string, context: TreeSelectContext): Step => {
   if (expandsInstead(value, context)) return toggleExpand(model, value)
   if (context.value.includes(value)) {
     return done(clearedSearch(model, context), [
@@ -292,7 +292,7 @@ const nextChecked = (value: string, context: TreeSelectContext, wasChecked: bool
   return [...new Set([...checked, ...leaves])]
 }
 
-const submitCheckbox = (model: Model, value: string, context: TreeSelectContext): Result => {
+const submitCheckbox = (model: Model, value: string, context: TreeSelectContext): Step => {
   const wasChecked = nodeState(value, context).checked
   const next = checkedToValue(nextChecked(value, context, wasChecked), context.data, context.checkedStrategy ?? "child")
   if (!wasChecked && next.length > (context.maxValues ?? Infinity)) return done(model)
@@ -304,14 +304,14 @@ const submitCheckbox = (model: Model, value: string, context: TreeSelectContext)
   return { ...opened, outMessages: [...result.outMessages, ...opened.outMessages] }
 }
 
-const submit = (model: Model, value: string, context: TreeSelectContext): Result => {
+const submit = (model: Model, value: string, context: TreeSelectContext): Step => {
   const mode = modeOf(context)
   if (mode === "single") return submitSingle(model, value, context)
 
   return mode === "multiple" ? submitMultiple(model, value, context) : submitCheckbox(model, value, context)
 }
 
-const removeValue = (model: Model, value: string, context: TreeSelectContext): Result => {
+const removeValue = (model: Model, value: string, context: TreeSelectContext): Step => {
   const values =
     modeOf(context) === "checkbox"
       ? checkedToValue(nextChecked(value, context, true), context.data, context.checkedStrategy ?? "child")
@@ -358,7 +358,7 @@ const openings = (before: Model, after: Model): ReadonlyArray<OutMessage> => {
 const selectedOf = (outMessage: FoldkitCombobox.OutMessage | undefined): Option.Option<string> =>
   Option.filter(Option.fromNullishOr(outMessage), (out) => out._tag === "Selected").pipe(Option.map((out) => out.value))
 
-const gotCombobox = (model: Model, inner: FoldkitCombobox.Message, context: TreeSelectContext): Result => {
+const gotCombobox = (model: Model, inner: FoldkitCombobox.Message, context: TreeSelectContext): Step => {
   const result = bundle.update(model.combobox, inner)
   const moved = { ...model, combobox: result.model, skip: null }
   const opened = !model.combobox.isOpen && result.model.isOpen && context.searchable === true
@@ -380,7 +380,7 @@ const activeNode = (model: Model, context: TreeSelectContext) =>
     (index) => Option.fromNullishOr(visibleNodes(model, context)[index])
   )
 
-const pressedArrow = (model: Model, key: string, context: TreeSelectContext): Result =>
+const pressedArrow = (model: Model, key: string, context: TreeSelectContext): Step =>
   Option.match(activeNode(model, context), {
     onNone: () => done(model),
     onSome: (current) => {
@@ -403,7 +403,7 @@ const pressedArrow = (model: Model, key: string, context: TreeSelectContext): Re
     }
   })
 
-const pressedKey = (model: Model, key: string, context: TreeSelectContext): Result => {
+const pressedKey = (model: Model, key: string, context: TreeSelectContext): Step => {
   if (key === " " && context.searchable !== true && isMulti(context)) return gotCombobox(model, toggleMessage, context)
   if (key === "ArrowRight" || key === "ArrowLeft") return pressedArrow(model, key, context)
   if (key !== "Backspace" || model.combobox.inputValue !== "" || !isMulti(context)) return done(model)
@@ -414,7 +414,7 @@ const pressedKey = (model: Model, key: string, context: TreeSelectContext): Resu
   })
 }
 
-export const update = (model: Model, message: Message, context: TreeSelectContext): Result =>
+const handle = (model: Model, message: Message, context: TreeSelectContext): Step =>
   Message.match(message, {
     GotCombobox: ({ message: inner }) => gotCombobox(model, inner, context),
     PressedChevron: ({ value }) => toggleExpand({ ...model, skip: value }, value),
@@ -429,3 +429,20 @@ export const update = (model: Model, message: Message, context: TreeSelectContex
     Cleared: () => done(withSearch(model, ""), [changed([]), OutMessage.Cleared()]),
     SyncedOptions: () => done(model)
   })
+
+export type Result = {
+  readonly model: Model
+  readonly commands: ReadonlyArray<Command.Command<Message>>
+  readonly outMessages: ReadonlyArray<OutMessage>
+}
+
+export const update = (model: Model, message: Message, context: TreeSelectContext): Result => {
+  const result = handle(model, message, context)
+
+  return {
+    ...result,
+    commands: result.commands.map((command) =>
+      Command.mapMessage(command, (inner) => Message.GotCombobox({ message: inner }))
+    )
+  }
+}

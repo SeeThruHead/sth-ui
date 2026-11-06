@@ -1,7 +1,6 @@
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Option, Predicate, Schema, Struct } from "effect"
 import { identity } from "effect/Function"
-import * as Command from "foldkit/command"
 import { childAttributes } from "foldkit/html"
 import type { Html, HtmlBuilder } from "foldkit/html"
 import * as Mount from "foldkit/mount"
@@ -24,11 +23,10 @@ import { Pill } from "../Pill/Pill.ts"
 import { popoverVars } from "../Popover/Popover.stylex.ts"
 import { findNode } from "../Tree/model.ts"
 import type { TreeNodeData } from "../Tree/Tree.ts"
-import { labelOf, Message, nodeState, update as updateModel, visibleNodes } from "./model.ts"
+import { labelOf, Message, nodeState, update, visibleNodes } from "./model.ts"
 import type {
   CheckedStrategy,
   Model,
-  OutMessage,
   TreeSelectContext,
   TreeSelectFlatNode,
   TreeSelectMode,
@@ -134,24 +132,7 @@ export const contextProps = <Setup extends Partial<Pick<TreeSelectContext, (type
   setup: Setup
 ) => Struct.pick(setup, contextKeys)
 
-export const update = (
-  model: Model,
-  message: Message,
-  context: TreeSelectContext
-): {
-  readonly model: Model
-  readonly commands: ReadonlyArray<Command.Command<Message>>
-  readonly outMessages: ReadonlyArray<OutMessage>
-} => {
-  const result = updateModel(model, message, context)
-
-  return {
-    ...result,
-    commands: result.commands.map((command) =>
-      Command.mapMessage(command, (inner) => Message.GotCombobox({ message: inner }))
-    )
-  }
-}
+export { update }
 
 const levelOffset = 20
 

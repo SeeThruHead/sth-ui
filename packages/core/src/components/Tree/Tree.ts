@@ -1,7 +1,6 @@
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Option, Queue, Schema, Stream } from "effect"
 import type { Cause } from "effect"
-import * as Command from "foldkit/command"
 import { childAttributes } from "foldkit/html"
 import type { ChildAttribute, Html, HtmlBuilder } from "foldkit/html"
 import * as Mount from "foldkit/mount"
@@ -12,16 +11,8 @@ import { listOf, mapDefined, setDefinedVars, setVars, stylesApi, sx, withDefault
 import type { ComponentConfig, StylesApiProps, Sx } from "../../styles/StylesApi.ts"
 import { palette } from "../../theme/palette.stylex.ts"
 import { accent, colors, space } from "../../theme/tokens.stylex.ts"
-import {
-  dropPosition,
-  handledKeys,
-  Message,
-  nodeChecked,
-  nodeHasChildren,
-  nodeIndeterminate,
-  update as updateModel
-} from "./model.ts"
-import type { FlattenedTreeNode, Model, OutMessage, TreeAllowDrop, TreeContext } from "./model.ts"
+import { dropPosition, handledKeys, Message, nodeChecked, nodeHasChildren, nodeIndeterminate, update } from "./model.ts"
+import type { FlattenedTreeNode, Model, TreeAllowDrop, TreeContext } from "./model.ts"
 import { treeVars } from "./Tree.stylex.ts"
 import { Loader } from "../Loader/Loader.ts"
 import type { LoaderConfig } from "../Loader/Loader.ts"
@@ -135,41 +126,7 @@ export const treeContext = <M>(props: Pick<TreeProps<M>, "data" | "allowDrop"> &
     : { clearSelectionOnOutsideClick: props.clearSelectionOnOutsideClick })
 })
 
-const FocusNode = Command.define("TreeFocusNode", {
-  args: { tree: Schema.String, value: Schema.String },
-  messages: [Message.CompletedFocus],
-  execute: ({ tree, value }) =>
-    Effect.sync(() => {
-      Option.fromNullishOr(
-        document.querySelector<HTMLElement>(
-          `[data-tree-id="${CSS.escape(tree)}"] [role="treeitem"][data-value="${CSS.escape(value)}"]`
-        )
-      ).pipe(Option.map((node) => node.focus()))
-
-      return Message.CompletedFocus()
-    })
-})
-
-export const update = (
-  model: Model,
-  message: Message,
-  context: TreeContext
-): {
-  readonly model: Model
-  readonly commands: ReadonlyArray<Command.Command<Message>>
-  readonly outMessages: ReadonlyArray<OutMessage>
-} => {
-  const result = updateModel(model, message, context)
-
-  return {
-    model: result.model,
-    commands: Option.match(result.focus, {
-      onNone: () => [],
-      onSome: (value) => [FocusNode({ tree: model.id, value })]
-    }),
-    outMessages: result.outMessages
-  }
-}
+export { update }
 
 const TreeEvent = Schema.Union([
   Message.Clicked,

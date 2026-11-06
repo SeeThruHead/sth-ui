@@ -1,6 +1,9 @@
 import * as FoldkitCombobox from "@foldkit/ui/combobox"
 import { describe, expect, it } from "@effect/vitest"
 import { Option } from "effect"
+import { Story } from "foldkit/test"
+import { listingOutMessages, modelAfter } from "@sth-ui/testing/Story.ts"
+import { comboboxClosed, comboboxMoved, comboboxOpened } from "../../testing/combobox.ts"
 import {
   ancestorsOf,
   checkedToValue,
@@ -57,18 +60,49 @@ const toggle = Message.GotCombobox({
   message: Combo.PressedToggleButton({ restingInputValue: "", isClearable: false })
 })
 
-const opened = (model: Model, context: TreeSelectContext) => update(model, toggle, context).model
+const { expectNoOutMessage, expectOutMessage, given, message, model, story } = Story
 
-const activate = (model: Model, index: number, context: TreeSelectContext) =>
-  update(
-    model,
-    Message.GotCombobox({
-      message: Combo.ActivatedItem({ index, activationTrigger: "Keyboard", maybeImmediateSelection: Option.none() })
-    }),
-    context
-  ).model
+type Step = Parameters<typeof story<Model, Message, ReadonlyArray<OutMessage>>>[1]
 
-const typed = (model: Model, value: string): Model => ({ ...model, combobox: { ...model.combobox, inputValue: value } })
+const treeSelect = (context: TreeSelectContext) =>
+  listingOutMessages((current: Model, sent: Message) => update(current, sent, context))
+
+const after = (from: Model, messages: ReadonlyArray<Message>, context: TreeSelectContext) =>
+  modelAfter((current: Model, sent: Message) => update(current, sent, context), from, messages)
+
+const step = (from: Model, sent: Message, context: TreeSelectContext, ...steps: ReadonlyArray<Step>) =>
+  story(treeSelect(context), given(from), message(sent), ...steps)
+
+const unchanged = (from: Model, sent: Message, context: TreeSelectContext) =>
+  step(
+    from,
+    sent,
+    context,
+    model((current) => expect(current).toEqual(from)),
+    expectNoOutMessage()
+  )
+
+const opened = (from: Model, context: TreeSelectContext) => after(from, [toggle], context)
+
+const activated = (index: number) =>
+  Message.GotCombobox({
+    message: Combo.ActivatedItem({ index, activationTrigger: "Keyboard", maybeImmediateSelection: Option.none() })
+  })
+
+const activate = (from: Model, index: number, context: TreeSelectContext) => after(from, [activated(index)], context)
+
+const isOpen = (expected: boolean) => model<Model>((current) => expect(current.combobox.isOpen).toBe(expected))
+
+const inputValue = (expected: string) => model<Model>((current) => expect(current.combobox.inputValue).toBe(expected))
+
+const expanded = (value: string, expected: boolean) =>
+  model<Model>((current) => expect(current.expanded[value] === true).toBe(expected))
+
+const changed = (value: string | null, chosen: ReadonlyArray<string>) => OutMessage.Changed({ value, values: chosen })
+
+const press = (key: string) => Message.PressedKey({ key })
+
+const typed = (state: Model, value: string): Model => ({ ...state, combobox: { ...state.combobox, inputValue: value } })
 
 describe("TreeSelect helpers", () => {
   it("flattens the visible nodes with line guides", () => {
@@ -125,197 +159,265 @@ describe("TreeSelect helpers", () => {
 
 describe("TreeSelect single mode", () => {
   const context = { data, value: [] }
+  const open = () => opened(init({ id: "t", data }), context)
 
-  it("selects, closes and shows the label", () => {
-    const open = opened(init({ id: "t", data }), context)
-    expect(open.combobox.isOpen).toBe(true)
-    const result = update(open, select("apple"), context)
-    expect(result.outMessages).toEqual([
-      OutMessage.Changed({ value: "apple", values: ["apple"] }),
-      OutMessage.DropdownClosed()
-    ])
-    expect(result.model.combobox.isOpen).toBe(false)
-    expect(result.model.combobox.inputValue).toBe("Apple")
-    const again = update(opened(result.model, context), select("apple"), { data, value: ["apple"] })
-    expect(again.outMessages[0]).toEqual(OutMessage.Changed({ value: null, values: [] }))
-    expect(again.model.combobox.inputValue).toBe("")
-    const kept = update(open, select("apple"), {
-      data,
-      value: ["apple"],
-      allowDeselect: false,
-      clearSearchOnChange: false
-    })
-    expect(kept.outMessages[0]).toEqual(OutMessage.Changed({ value: "apple", values: ["apple"] }))
-    expect(kept.model.combobox.inputValue).toBe("")
+  it("opens", () => step(init({ id: "t", data }), toggle, context, isOpen(true), comboboxOpened()))
+
+  it("selects, closes and shows the label", () =>
+    step(
+      open(),
+      select("apple"),
+      context,
+      expectOutMessage([changed("apple", ["apple"]), OutMessage.DropdownClosed()]),
+      isOpen(false),
+      inputValue("Apple"),
+      comboboxClosed()
+    ))
+
+  it("deselects the selected value, unless told not to", () => {
+    step(
+      open(),
+      select("apple"),
+      { data, value: ["apple"] },
+      expectOutMessage([changed(null, []), OutMessage.DropdownClosed()]),
+      inputValue(""),
+      comboboxClosed()
+    )
+    step(
+      open(),
+      select("apple"),
+      { data, value: ["apple"], allowDeselect: false, clearSearchOnChange: false },
+      expectOutMessage([changed("apple", ["apple"]), OutMessage.DropdownClosed()]),
+      inputValue(""),
+      comboboxClosed()
+    )
   })
 
   it("expands parents instead of selecting them with expandOnClick", () => {
-    const open = opened(init({ id: "t", data }), context)
-    const result = update(open, select("fruits"), { ...context, expandOnClick: true })
-    expect(result.model.expanded["fruits"]).toBe(true)
-    expect(result.outMessages).toEqual([OutMessage.ExpandedChanged({ values: ["fruits"] })])
-    expect(update(open, select("bread"), { ...context, expandOnClick: true }).outMessages[0]?._tag).toBe("Changed")
+    step(
+      open(),
+      select("fruits"),
+      { ...context, expandOnClick: true },
+      expanded("fruits", true),
+      expectOutMessage([OutMessage.ExpandedChanged({ values: ["fruits"] })])
+    )
+    step(
+      open(),
+      select("bread"),
+      { ...context, expandOnClick: true },
+      expectOutMessage([changed("bread", ["bread"]), OutMessage.DropdownClosed()]),
+      comboboxClosed()
+    )
   })
 
-  it("ignores the selection a chevron press causes", () => {
-    const open = opened(init({ id: "t", data }), context)
-    const pressed = update(open, Message.PressedChevron({ value: "veg" }), context)
-    expect(pressed.model.expanded["veg"]).toBe(true)
-    expect(pressed.model.skip).toBe("veg")
-    const ignored = update(pressed.model, select("veg"), context)
-    expect(ignored.outMessages).toEqual([])
-    expect(ignored.model.skip).toBeNull()
-    expect(ignored.model.combobox.isOpen).toBe(true)
-  })
+  it("ignores the selection a chevron press causes", () =>
+    story(
+      treeSelect(context),
+      given(open()),
+      message(Message.PressedChevron({ value: "veg" })),
+      expanded("veg", true),
+      model((current) => expect(current.skip).toBe("veg")),
+      message(select("veg")),
+      expectNoOutMessage(),
+      model((current) => expect(current.skip).toBeNull()),
+      isOpen(true)
+    ))
 
   it("filters while searching but not on the selected label", () => {
     const searchable = { data, value: ["kale"], searchable: true }
-    const model = init({ id: "t", data, value: ["kale"] })
-    expect(values(visibleNodes(model, searchable))).toEqual(["fruits", "veg", "lazy", "bread"])
-    expect(values(visibleNodes(typed(model, "spin"), searchable))).toEqual(["veg", "greens", "spinach"])
-    expect(values(visibleNodes(typed(model, "spin"), { data, value: [] }))).toEqual(["fruits", "veg", "lazy", "bread"])
-    expect(values(visibleNodes(typed(model, ""), { data, value: [], searchable: true }))).toEqual([
+    const closed = init({ id: "t", data, value: ["kale"] })
+    expect(values(visibleNodes(closed, searchable))).toEqual(["fruits", "veg", "lazy", "bread"])
+    expect(values(visibleNodes(typed(closed, "spin"), searchable))).toEqual(["veg", "greens", "spinach"])
+    expect(values(visibleNodes(typed(closed, "spin"), { data, value: [] }))).toEqual(["fruits", "veg", "lazy", "bread"])
+    expect(values(visibleNodes(typed(closed, ""), { data, value: [], searchable: true }))).toEqual([
       "fruits",
       "veg",
       "lazy",
       "bread"
     ])
-    const open = update(model, toggle, searchable)
-    expect(open.model.expanded["greens"]).toBe(true)
-    expect(open.outMessages).toEqual([OutMessage.DropdownOpened()])
-    expect(
-      update(init({ id: "t", data }), toggle, { data, value: ["missing"], searchable: true }).model.expanded["veg"]
-    ).toBe(false)
   })
 
-  it("moves through the tree with the arrow keys", () => {
-    const open = opened(init({ id: "t", data, defaultExpandedValues: ["veg"] }), context)
-    const press = (model: Model, key: string) => update(model, Message.PressedKey({ key }), context)
-    expect(press(open, "ArrowRight").model).toBe(open)
-    const onVeg = activate(open, 1, context)
-    expect(press(onVeg, "ArrowRight").model).toBe(onVeg)
-    expect(press(onVeg, "ArrowLeft").model.expanded["veg"]).toBe(false)
+  it("expands down to the selected value when it opens", () => {
+    step(
+      init({ id: "t", data, value: ["kale"] }),
+      toggle,
+      { data, value: ["kale"], searchable: true },
+      expanded("greens", true),
+      expectOutMessage([OutMessage.DropdownOpened()]),
+      comboboxOpened()
+    )
+    step(
+      init({ id: "t", data }),
+      toggle,
+      { data, value: ["missing"], searchable: true },
+      expanded("veg", false),
+      comboboxOpened()
+    )
+  })
+
+  it("expands and collapses with the arrow keys", () => {
+    const tree = opened(init({ id: "t", data, defaultExpandedValues: ["veg"] }), context)
+    const onVeg = activate(tree, 1, context)
+    unchanged(tree, press("ArrowRight"), context)
+    unchanged(onVeg, press("ArrowRight"), context)
+    step(onVeg, press("ArrowLeft"), context, expanded("veg", false))
+    step(activate(onVeg, 2, context), press("ArrowRight"), context, expanded("greens", true))
+  })
+
+  it("moves to the parent with ArrowLeft", () => {
+    const onVeg = activate(opened(init({ id: "t", data, defaultExpandedValues: ["veg"] }), context), 1, context)
     const onGreens = activate(onVeg, 2, context)
-    expect(press(onGreens, "ArrowRight").model.expanded["greens"]).toBe(true)
-    const toParent = press(onGreens, "ArrowLeft").model
-    expect(toParent.combobox.maybeActiveItemIndex).toEqual(Option.some(1))
-    const onFruits = activate(onVeg, 0, context)
-    expect(press(onFruits, "ArrowLeft").model).toBe(onFruits)
-    expect(
-      press({ ...onGreens, combobox: { ...onGreens.combobox, isOpen: false } }, "ArrowLeft").model.expanded["veg"]
-    ).toBe(true)
+    step(
+      onGreens,
+      press("ArrowLeft"),
+      context,
+      model((current) => expect(current.combobox.maybeActiveItemIndex).toEqual(Option.some(1))),
+      comboboxMoved()
+    )
+    unchanged(activate(onVeg, 0, context), press("ArrowLeft"), context)
+    step(
+      { ...onGreens, combobox: { ...onGreens.combobox, isOpen: false } },
+      press("ArrowLeft"),
+      context,
+      expanded("veg", true)
+    )
+  })
+
+  it("leaves a filtered node whose parent is not shown alone", () => {
     const searching = { ...context, value: [], searchable: true }
-    const filtered = activate(typed(open, "kale"), 2, searching)
-    expect(
-      update(filtered, Message.PressedKey({ key: "ArrowLeft" }), { ...searching, data: data.slice(0, 1) }).model
-    ).toBe(filtered)
+    const tree = opened(init({ id: "t", data, defaultExpandedValues: ["veg"] }), context)
+    const filtered = activate(typed(tree, "kale"), 2, searching)
+    unchanged(filtered, press("ArrowLeft"), { ...searching, data: data.slice(0, 1) })
   })
 
   it("clears", () => {
-    const synced = init({ id: "t", data })
-    expect(update(synced, Message.SyncedOptions(), context).model).toBe(synced)
-    const result = update(typed(init({ id: "t", data }), "Kale"), Message.Cleared(), context)
-    expect(result.model.combobox.inputValue).toBe("")
-    expect(result.outMessages).toEqual([OutMessage.Changed({ value: null, values: [] }), OutMessage.Cleared()])
+    unchanged(init({ id: "t", data }), Message.SyncedOptions(), context)
+    step(
+      typed(init({ id: "t", data }), "Kale"),
+      Message.Cleared(),
+      context,
+      inputValue(""),
+      expectOutMessage([changed(null, []), OutMessage.Cleared()])
+    )
   })
 })
 
 describe("TreeSelect multiple mode", () => {
   const context = { data, value: ["apple"], mode: "multiple" as const }
+  const open = () => typed(opened(init({ id: "t", data }), context), "a")
 
-  it("toggles values up to maxValues", () => {
-    const open = typed(opened(init({ id: "t", data }), context), "a")
-    const added = update(open, select("banana"), context)
-    expect(added.outMessages).toEqual([OutMessage.Changed({ value: "apple", values: ["apple", "banana"] })])
-    expect(added.model.combobox.isOpen).toBe(true)
-    expect(added.model.combobox.inputValue).toBe("")
-    const removed = update(open, select("apple"), { ...context, clearSearchOnChange: false })
-    expect(removed.outMessages).toEqual([
-      OutMessage.Changed({ value: null, values: [] }),
-      OutMessage.Removed({ value: "apple" })
-    ])
-    expect(removed.model.combobox.inputValue).toBe("a")
-    expect(update(open, select("banana"), { ...context, maxValues: 1 }).outMessages).toEqual([])
-    expect(update(open, select("fruits"), { ...context, expandOnClick: true }).model.expanded["fruits"]).toBe(true)
+  it("toggles values and stays open", () => {
+    step(
+      open(),
+      select("banana"),
+      context,
+      expectOutMessage([changed("apple", ["apple", "banana"])]),
+      isOpen(true),
+      inputValue("")
+    )
+    step(
+      open(),
+      select("apple"),
+      { ...context, clearSearchOnChange: false },
+      expectOutMessage([changed(null, []), OutMessage.Removed({ value: "apple" })]),
+      inputValue("a")
+    )
   })
 
-  it("removes pills, clears the last value with Backspace and opens with Space", () => {
-    const model = init({ id: "t", data })
-    const pill = update(model, Message.RemovedPill({ value: "apple" }), context)
-    expect(pill.outMessages).toEqual([
-      OutMessage.Changed({ value: null, values: [] }),
-      OutMessage.Removed({ value: "apple" })
-    ])
-    expect(pill.model.ignoreClick).toBe(true)
-    const click = update(pill.model, Message.ClickedBox(), context)
-    expect(click.model.ignoreClick).toBe(false)
-    expect(click.model.combobox.isOpen).toBe(false)
-    expect(update(click.model, Message.ClickedBox(), context).model.combobox.isOpen).toBe(true)
-    const back = update(model, Message.PressedKey({ key: "Backspace" }), { ...context, value: ["apple", "kale"] })
-    expect(back.outMessages).toEqual([
-      OutMessage.Changed({ value: "apple", values: ["apple"] }),
-      OutMessage.Removed({ value: "kale" })
-    ])
-    expect(update(model, Message.PressedKey({ key: "Backspace" }), { ...context, value: [] }).outMessages).toEqual([])
-    expect(update(typed(model, "x"), Message.PressedKey({ key: "Backspace" }), context).outMessages).toEqual([])
-    expect(update(model, Message.PressedKey({ key: "Backspace" }), { data, value: ["apple"] }).outMessages).toEqual([])
-    expect(update(model, Message.PressedKey({ key: "Enter" }), context).model).toBe(model)
-    expect(update(model, Message.PressedKey({ key: " " }), context).model.combobox.isOpen).toBe(true)
-    expect(update(model, Message.PressedKey({ key: " " }), { ...context, searchable: true }).model).toBe(model)
-    expect(update(model, Message.PressedKey({ key: " " }), { data, value: [] }).model).toBe(model)
+  it("stops at maxValues and expands parents with expandOnClick", () => {
+    step(open(), select("banana"), { ...context, maxValues: 1 }, expectNoOutMessage())
+    step(open(), select("fruits"), { ...context, expandOnClick: true }, expanded("fruits", true))
+  })
+
+  it("removes a pill and ignores the click that follows", () =>
+    story(
+      treeSelect(context),
+      given(init({ id: "t", data })),
+      message(Message.RemovedPill({ value: "apple" })),
+      expectOutMessage([changed(null, []), OutMessage.Removed({ value: "apple" })]),
+      model((current) => expect(current.ignoreClick).toBe(true)),
+      message(Message.ClickedBox()),
+      model((current) => expect(current.ignoreClick).toBe(false)),
+      isOpen(false),
+      message(Message.ClickedBox()),
+      isOpen(true),
+      comboboxOpened()
+    ))
+
+  it("clears the last value with Backspace", () => {
+    const fresh = init({ id: "t", data })
+    step(
+      fresh,
+      press("Backspace"),
+      { ...context, value: ["apple", "kale"] },
+      expectOutMessage([changed("apple", ["apple"]), OutMessage.Removed({ value: "kale" })])
+    )
+    step(fresh, press("Backspace"), { ...context, value: [] }, expectNoOutMessage())
+    step(typed(fresh, "x"), press("Backspace"), context, expectNoOutMessage())
+    step(fresh, press("Backspace"), { data, value: ["apple"] }, expectNoOutMessage())
+  })
+
+  it("opens with Space, unless searchable or single", () => {
+    const fresh = init({ id: "t", data })
+    unchanged(fresh, press("Enter"), context)
+    step(fresh, press(" "), context, isOpen(true), comboboxOpened())
+    unchanged(fresh, press(" "), { ...context, searchable: true })
+    unchanged(fresh, press(" "), { data, value: [] })
     const searching = { ...context, searchable: true }
-    const open = opened(model, searching)
-    expect(update(open, Message.ClickedBox(), searching).model).toBe(open)
+    unchanged(opened(fresh, searching), Message.ClickedBox(), searching)
   })
 })
 
 describe("TreeSelect checkbox mode", () => {
   const context = { data, value: ["apple"], mode: "checkbox" as const }
+  const open = () => opened(init({ id: "t", data }), context)
 
   it("checks parents with their children", () => {
-    const open = opened(init({ id: "t", data }), context)
-    expect(update(open, select("fruits"), context).outMessages).toEqual([
-      OutMessage.Changed({ value: "apple", values: ["apple", "banana"] })
-    ])
-    expect(update(open, select("fruits"), { ...context, value: ["fruits"] }).outMessages).toEqual([
-      OutMessage.Changed({ value: null, values: [] })
-    ])
-    expect(update(open, select("greens"), { ...context, checkedStrategy: "parent" }).outMessages).toEqual([
-      OutMessage.Changed({ value: "apple", values: ["apple", "greens"] })
-    ])
-    expect(update(open, select("greens"), { ...context, maxValues: 2 }).outMessages).toEqual([])
-    expect(update(open, select("apple"), { ...context, maxValues: 1 }).outMessages[0]?._tag).toBe("Changed")
+    step(open(), select("fruits"), context, expectOutMessage([changed("apple", ["apple", "banana"])]))
+    step(open(), select("fruits"), { ...context, value: ["fruits"] }, expectOutMessage([changed(null, [])]))
+    step(
+      open(),
+      select("greens"),
+      { ...context, checkedStrategy: "parent" },
+      expectOutMessage([changed("apple", ["apple", "greens"])])
+    )
+    step(open(), select("greens"), { ...context, maxValues: 2 }, expectNoOutMessage())
+    step(open(), select("apple"), { ...context, maxValues: 1 }, expectOutMessage([changed(null, [])]))
   })
 
   it("checks one node at a time with checkStrictly", () => {
     const strict = { ...context, checkStrictly: true }
-    const open = opened(init({ id: "t", data }), strict)
-    expect(update(open, select("fruits"), strict).outMessages).toEqual([
-      OutMessage.Changed({ value: "apple", values: ["apple", "fruits"] })
-    ])
-    expect(update(open, select("apple"), strict).outMessages).toEqual([OutMessage.Changed({ value: null, values: [] })])
-    expect(update(open, Message.RemovedPill({ value: "apple" }), strict).outMessages[0]).toEqual(
-      OutMessage.Changed({ value: null, values: [] })
+    step(open(), select("fruits"), strict, expectOutMessage([changed("apple", ["apple", "fruits"])]))
+    step(open(), select("apple"), strict, expectOutMessage([changed(null, [])]))
+    step(
+      open(),
+      Message.RemovedPill({ value: "apple" }),
+      strict,
+      expectOutMessage([changed(null, []), OutMessage.Removed({ value: "apple" })])
     )
   })
 
   it("expands a checked parent with expandOnClick once", () => {
-    const open = opened(init({ id: "t", data }), context)
     const expanding = { ...context, expandOnClick: true }
-    const result = update(open, select("veg"), expanding)
-    expect(result.outMessages).toEqual([
-      OutMessage.Changed({ value: "apple", values: ["apple", "kale", "spinach", "carrot"] }),
-      OutMessage.ExpandedChanged({ values: ["veg"] })
-    ])
-    expect(update(result.model, select("veg"), expanding).model.expanded["veg"]).toBe(true)
-    expect(update(open, select("apple"), expanding).outMessages).toHaveLength(1)
+    story(
+      treeSelect(expanding),
+      given(open()),
+      message(select("veg")),
+      expectOutMessage([
+        changed("apple", ["apple", "kale", "spinach", "carrot"]),
+        OutMessage.ExpandedChanged({ values: ["veg"] })
+      ]),
+      message(select("veg")),
+      expanded("veg", true)
+    )
+    step(open(), select("apple"), expanding, expectOutMessage([changed(null, [])]))
   })
 
-  it("removes a parent's pill with its children", () => {
-    const result = update(init({ id: "t", data }), Message.RemovedPill({ value: "greens" }), {
-      ...context,
-      value: ["kale", "spinach", "apple"]
-    })
-    expect(result.outMessages[0]).toEqual(OutMessage.Changed({ value: "apple", values: ["apple"] }))
-  })
+  it("removes a parent's pill with its children", () =>
+    step(
+      init({ id: "t", data }),
+      Message.RemovedPill({ value: "greens" }),
+      { ...context, value: ["kale", "spinach", "apple"] },
+      expectOutMessage([changed("apple", ["apple"]), OutMessage.Removed({ value: "greens" })])
+    ))
 })

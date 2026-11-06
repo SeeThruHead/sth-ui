@@ -1,5 +1,9 @@
 import { describe, expect, it } from "@effect/vitest"
+import * as Animation from "@foldkit/ui/animation"
 import { Option } from "effect"
+import { Story } from "foldkit/test"
+import { listingOutMessages, modelAfter } from "@sth-ui/testing/Story.ts"
+import { transitioned } from "../../testing/transition.ts"
 import {
   closeAllModals,
   gotModal,
@@ -16,119 +20,194 @@ import {
 } from "./model.ts"
 import type { Model } from "./model.ts"
 
+const { expectNoOutMessage, expectOutMessage, given, message, model, story } = Story
+
 const empty = init({ id: "modals" })
 
-const open = (model: Model, message: Message) => update(model, message).model
+const modals = listingOutMessages(update)
 
-const generation = (model: Model, modalId: string) =>
-  Number(Reflect.get(Object(model.entries.find((entry) => entry.id === modalId)?.modal), "transitionGeneration"))
+const after = (messages: ReadonlyArray<Message>) => modelAfter(update, empty, messages)
 
-const step = (model: Model, modalId: string, tag: "CompletedWaitForPaint" | "EndedAnimation") =>
-  update(
-    model,
-    Message.GotModal({
-      modalId,
-      message: { _tag: "GotTransition", message: { _tag: tag, generation: generation(model, modalId) } }
-    })
+const lastEntry = (expected: object) => model<Model>((state) => expect(state.entries.at(-1)).toMatchObject(expected))
+
+const unchanged = (from: Model, sent: Message) =>
+  story(
+    modals,
+    given(from),
+    message(sent),
+    model((state) => expect(state).toEqual(from)),
+    expectNoOutMessage()
   )
 
-const settle = (model: Model, modalId: string) =>
-  step(step(model, modalId, "CompletedWaitForPaint").model, modalId, "EndedAnimation")
+const opens = (sent: Message, expected: object) =>
+  story(modals, given(empty), message(sent), lastEntry(expected), transitioned(1))
+
+const twoOpen = after([openModal("a", { modalId: "a" }), openConfirmModal({ modalId: "c" })])
+
+const confirms = after([
+  openConfirmModal({ modalId: "c" }),
+  openConfirmModal({ modalId: "k", confirm: { closeOnConfirm: false, closeOnCancel: false } })
+])
 
 describe("modals manager state, as Mantine's modals reducer", () => {
-  it("opens modals with given or counted ids, ignoring a repeated id", () => {
-    const first = update(empty, openModal("terms", { settings: { title: "Terms" } }))
-    expect(first.outMessages).toEqual([OutMessage.ModalOpened({ modalId: "modals-0" })])
-    expect(first.model.entries[0]).toMatchObject({
-      id: "modals-0",
-      kind: "content",
-      key: "terms",
-      settings: { title: "Terms" }
-    })
-    expect(first.model.entries[0]?.modal.id).toBe("modals-0")
-    const second = open(first.model, openContextModal("demo", { modalId: "ctx", innerProps: { step: 1 } }))
-    expect(Option.map(current(second), (entry) => entry.id)).toEqual(Option.some("ctx"))
-    expect(update(second, openContextModal("demo", { modalId: "ctx" })).model).toBe(second)
-    expect(open(second, openConfirmModal({ confirm: { body: "Sure?" } })).entries.at(-1)).toMatchObject({
-      id: "modals-2",
-      kind: "confirm",
-      confirm: { body: "Sure?" }
-    })
-    expect(
-      open(empty, openConfirmModal({ modalId: "c", key: "body", settings: { centered: true } })).entries[0]
-    ).toMatchObject({ key: "body" })
-    expect(current(empty)).toEqual(Option.none())
-    expect(open(empty, openModal("plain")).entries[0]).toMatchObject({ id: "modals-0", settings: {} })
-    expect(open(empty, openConfirmModal()).entries[0]).toMatchObject({ kind: "confirm", key: "" })
-    expect(open(empty, openContextModal("demo")).entries[0]).toMatchObject({ kind: "context", innerProps: {} })
-    expect(update(open(empty, openModal("plain")), closeAllModals()).outMessages).toEqual([
-      OutMessage.ModalClosed({ modalId: "modals-0" })
-    ])
-  })
+  it("opens a modal with a counted id", () =>
+    story(
+      modals,
+      given(empty),
+      message(openModal("terms", { settings: { title: "Terms" } })),
+      expectOutMessage([OutMessage.ModalOpened({ modalId: "modals-0" })]),
+      lastEntry({ id: "modals-0", kind: "content", key: "terms", settings: { title: "Terms" } }),
+      model((state) => expect(state.entries[0]?.modal.id).toBe("modals-0")),
+      transitioned(1)
+    ))
 
-  it("closes a modal, reporting a cancelled confirm", () => {
-    const model = open(open(empty, openModal("a", { modalId: "a" })), openConfirmModal({ modalId: "c" }))
-    expect(update(model, closeModal("a")).outMessages).toEqual([OutMessage.ModalClosed({ modalId: "a" })])
-    expect(update(model, closeModal("c", true)).outMessages).toEqual([
-      OutMessage.ModalCancelled({ modalId: "c" }),
-      OutMessage.ModalClosed({ modalId: "c" })
+  it("opens a context modal with its own id on top, and ignores a repeated id", () => {
+    const withContext = after([
+      openModal("terms"),
+      openContextModal("demo", { modalId: "ctx", innerProps: { step: 1 } })
     ])
-    expect(update(model, closeModal("missing")).model).toBe(model)
-    const all = update(model, closeAllModals(true))
-    expect(all.outMessages).toEqual([
-      OutMessage.ModalCancelled({ modalId: "c" }),
-      OutMessage.ModalClosed({ modalId: "c" }),
-      OutMessage.ModalClosed({ modalId: "a" })
-    ])
-  })
-
-  it("answers confirm modals, closing them unless told not to", () => {
-    const model = open(
-      open(empty, openConfirmModal({ modalId: "c" })),
-      openConfirmModal({ modalId: "k", confirm: { closeOnConfirm: false, closeOnCancel: false } })
+    expect(Option.map(current(withContext), (entry) => entry.id)).toEqual(Option.some("ctx"))
+    unchanged(withContext, openContextModal("demo", { modalId: "ctx" }))
+    story(
+      modals,
+      given(withContext),
+      message(openConfirmModal({ confirm: { body: "Sure?" } })),
+      lastEntry({ id: "modals-2", kind: "confirm", confirm: { body: "Sure?" } }),
+      transitioned(1)
     )
-    expect(update(model, Message.Confirmed({ modalId: "c" })).outMessages).toEqual([
-      OutMessage.ModalConfirmed({ modalId: "c" }),
-      OutMessage.ModalClosed({ modalId: "c" })
-    ])
-    expect(update(model, Message.Cancelled({ modalId: "c" })).outMessages).toEqual([
-      OutMessage.ModalCancelled({ modalId: "c" }),
-      OutMessage.ModalClosed({ modalId: "c" })
-    ])
-    expect(update(model, Message.Confirmed({ modalId: "k" })).outMessages).toEqual([
-      OutMessage.ModalConfirmed({ modalId: "k" })
-    ])
-    expect(update(model, Message.Cancelled({ modalId: "k" })).outMessages).toEqual([
-      OutMessage.ModalCancelled({ modalId: "k" })
-    ])
-    expect(update(model, Message.Confirmed({ modalId: "missing" })).outMessages).toEqual([])
+  })
+
+  it("fills in what each kind of modal leaves out", () => {
+    opens(openConfirmModal({ modalId: "c", key: "body", settings: { centered: true } }), { key: "body" })
+    opens(openModal("plain"), { id: "modals-0", settings: {} })
+    opens(openConfirmModal(), { kind: "confirm", key: "" })
+    opens(openContextModal("demo"), { kind: "context", innerProps: {} })
+    expect(current(empty)).toEqual(Option.none())
+  })
+
+  it("closes every modal", () =>
+    story(
+      modals,
+      given(after([openModal("plain")])),
+      message(closeAllModals()),
+      expectOutMessage([OutMessage.ModalClosed({ modalId: "modals-0" })]),
+      transitioned(2)
+    ))
+
+  it("closes a modal", () =>
+    story(
+      modals,
+      given(twoOpen),
+      message(closeModal("a")),
+      expectOutMessage([OutMessage.ModalClosed({ modalId: "a" })]),
+      transitioned(2)
+    ))
+
+  it("reports a cancelled confirm when closing it", () =>
+    story(
+      modals,
+      given(twoOpen),
+      message(closeModal("c", true)),
+      expectOutMessage([OutMessage.ModalCancelled({ modalId: "c" }), OutMessage.ModalClosed({ modalId: "c" })]),
+      transitioned(2)
+    ))
+
+  it("cancels the confirm and closes every modal, newest first", () =>
+    story(
+      modals,
+      given(twoOpen),
+      message(closeAllModals(true)),
+      expectOutMessage([
+        OutMessage.ModalCancelled({ modalId: "c" }),
+        OutMessage.ModalClosed({ modalId: "c" }),
+        OutMessage.ModalClosed({ modalId: "a" })
+      ]),
+      Story.Command.resolveAll(
+        [Animation.WaitForPaint, Animation.Message.CompletedWaitForPaint({ generation: 2 })],
+        [Animation.WaitForPaint, Animation.Message.CompletedWaitForPaint({ generation: 2 })],
+        [Animation.WaitForAnimationSettled, Animation.Message.EndedAnimation({ generation: 2 })],
+        [Animation.WaitForAnimationSettled, Animation.Message.EndedAnimation({ generation: 2 })]
+      )
+    ))
+
+  it("ignores closing a modal that is not open", () => unchanged(twoOpen, closeModal("missing")))
+
+  it("answers a confirm modal and closes it", () => {
+    story(
+      modals,
+      given(confirms),
+      message(Message.Confirmed({ modalId: "c" })),
+      expectOutMessage([OutMessage.ModalConfirmed({ modalId: "c" }), OutMessage.ModalClosed({ modalId: "c" })]),
+      transitioned(2)
+    )
+    story(
+      modals,
+      given(confirms),
+      message(Message.Cancelled({ modalId: "c" })),
+      expectOutMessage([OutMessage.ModalCancelled({ modalId: "c" }), OutMessage.ModalClosed({ modalId: "c" })]),
+      transitioned(2)
+    )
+  })
+
+  it("answers a confirm modal and keeps it open when told to", () => {
+    story(
+      modals,
+      given(confirms),
+      message(Message.Confirmed({ modalId: "k" })),
+      expectOutMessage([OutMessage.ModalConfirmed({ modalId: "k" })])
+    )
+    story(
+      modals,
+      given(confirms),
+      message(Message.Cancelled({ modalId: "k" })),
+      expectOutMessage([OutMessage.ModalCancelled({ modalId: "k" })])
+    )
+    unchanged(confirms, Message.Confirmed({ modalId: "missing" }))
   })
 
   it("updates a modal's settings and inner props", () => {
-    const model = open(
-      empty,
+    const withContext = after([
       openContextModal("demo", { modalId: "x", innerProps: { step: 1, name: "a" }, settings: { title: "One" } })
+    ])
+    story(
+      modals,
+      given(withContext),
+      message(updateModal("x", { settings: { title: "Two" }, innerProps: { step: 2 } })),
+      lastEntry({ settings: { title: "Two" }, innerProps: { step: 2, name: "a" } })
     )
-    const updated = update(model, updateModal("x", { settings: { title: "Two" }, innerProps: { step: 2 } })).model
-    expect(updated.entries[0]).toMatchObject({ settings: { title: "Two" }, innerProps: { step: 2, name: "a" } })
-    expect(update(model, updateModal("x", {})).model.entries[0]).toMatchObject({ settings: { title: "One" } })
-    expect(update(model, updateModal("missing", {})).model).toBe(model)
+    story(modals, given(withContext), message(updateModal("x", {})), lastEntry({ settings: { title: "One" } }))
+    unchanged(withContext, updateModal("missing", {}))
   })
 
-  it("follows each modal's transition and removes it once it has gone", () => {
-    const model = open(empty, openModal("a", { modalId: "a" }))
-    const shown = settle(model, "a")
-    expect(shown.outMessages).toEqual([])
-    expect(shown.model.entries).toHaveLength(1)
-    const closed = update(shown.model, closeModal("a")).model
-    const requested = update(shown.model, Message.GotModal({ modalId: "a", message: { _tag: "RequestedClose" } }))
-    expect(requested.outMessages).toEqual([OutMessage.ModalClosed({ modalId: "a" })])
-    expect(settle(closed, "a").model.entries).toEqual([])
+  it("keeps a modal once it has shown, and removes it once it has gone", () =>
+    story(
+      modals,
+      given(empty),
+      message(openModal("a", { modalId: "a" })),
+      transitioned(1),
+      expectNoOutMessage(),
+      model((state) => expect(state.entries).toHaveLength(1)),
+      message(closeModal("a")),
+      transitioned(2),
+      model((state) => expect(state.entries).toEqual([]))
+    ))
+
+  it("closes a modal that asks to close", () =>
+    story(
+      modals,
+      given(after([openModal("a", { modalId: "a" })])),
+      message(Message.GotModal({ modalId: "a", message: { _tag: "RequestedClose" } })),
+      expectOutMessage([OutMessage.ModalClosed({ modalId: "a" })]),
+      transitioned(2)
+    ))
+
+  it("maps a modal's messages and ignores a modal that is not open", () => {
     expect(gotModal("a")({ _tag: "RequestedClose" })).toEqual(
       Message.GotModal({ modalId: "a", message: { _tag: "RequestedClose" } })
     )
-    expect(update(model, Message.GotModal({ modalId: "missing", message: { _tag: "RequestedClose" } })).model).toBe(
-      model
+    unchanged(
+      after([openModal("a", { modalId: "a" })]),
+      Message.GotModal({ modalId: "missing", message: { _tag: "RequestedClose" } })
     )
   })
 })

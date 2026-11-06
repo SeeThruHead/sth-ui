@@ -1,109 +1,185 @@
 import { describe, expect, it } from "@effect/vitest"
 import * as FoldkitTooltip from "@foldkit/ui/tooltip"
-import { Effect } from "effect"
-import { FloatingMessage, init, initFloating, isOpen, Message, update, updateFloating, updateGroup } from "./model.ts"
-import type { Model, Result } from "./model.ts"
+import { Duration, Effect, Fiber } from "effect"
+import { TestClock } from "effect/testing"
+import * as FoldkitCommand from "foldkit/command"
+import { Story } from "foldkit/test"
+import { modelAfter } from "@sth-ui/testing/Story.ts"
+import {
+  FloatingMessage,
+  init,
+  initFloating,
+  isOpen,
+  Message,
+  update,
+  updateFloating,
+  updateGroup,
+  WaitBeforeClosing
+} from "./model.ts"
+import type { FloatingModel, Model } from "./model.ts"
 
-const got = (message: FoldkitTooltip.Message) => Message.GotTooltip({ message })
+const { Command, expectOutMessage, given, message, model, story } = Story
 
-const run = (model: Model, messages: ReadonlyArray<Message>): Result =>
-  messages.reduce<Result>((result, message) => update(result.model, message), { model, commands: [] })
+const got = (inner: FoldkitTooltip.Message) => Message.GotTooltip({ message: inner })
 
-const focused = (model: Model) => run(model, [got(FoldkitTooltip.Message.FocusedTrigger())])
+const focused = got(FoldkitTooltip.Message.FocusedTrigger())
+const blurred = got(FoldkitTooltip.Message.BlurredTrigger())
 
-const commandResult = (result: Result) => result.commands[0]?.effect ?? Effect.die("no command")
+const opened = (expected: boolean) => model<Model>((current) => expect(isOpen(current)).toBe(expected))
+
+type GroupMessage = { readonly index: number; readonly message: Message }
+
+const delays = { openDelay: 500, closeDelay: 200 }
+
+const inGroup =
+  (index: number) =>
+  (inner: Message): GroupMessage => ({ index, message: inner })
+
+const updateBoth = (models: ReadonlyArray<Model>, sent: GroupMessage) => {
+  const results = updateGroup(models, sent.index, sent.message, delays)
+
+  return {
+    model: results.map((result) => result.model),
+    commands: results.flatMap((result, index) =>
+      result.commands.map((command) => FoldkitCommand.mapMessage(command, inGroup(index)))
+    )
+  }
+}
+
+const openedBoth = (expected: ReadonlyArray<boolean>) =>
+  model<ReadonlyArray<Model>>((current) => expect(current.map(isOpen)).toEqual(expected))
+
+const waiting = (config: { readonly closeDelay?: number; readonly interactive?: boolean }) =>
+  modelAfter(update, init({ id: "a", ...config }), [focused, blurred])
+
+const updateFloatingStory = (current: FloatingModel, sent: FloatingMessage) => ({
+  model: updateFloating(current, sent)
+})
 
 describe("Tooltip's close delay, interactive panel and group, as Mantine's", () => {
-  it("closes at once without a close delay", () => {
-    const open = focused(init({ id: "a" }))
-    expect(isOpen(open.model)).toBe(true)
-    const closed = update(open.model, got(FoldkitTooltip.Message.BlurredTrigger()))
-    expect(isOpen(closed.model)).toBe(false)
-    expect(closed.outMessage?._tag).toBe("Hidden")
-    expect(update(closed.model, got(FoldkitTooltip.Message.LeftTrigger())).model.tooltip.isHovered).toBe(false)
-  })
+  it("closes at once without a close delay", () =>
+    story(
+      update,
+      given(init({ id: "a" })),
+      message(focused),
+      opened(true),
+      message(blurred),
+      opened(false),
+      expectOutMessage(FoldkitTooltip.OutMessage.Hidden()),
+      message(got(FoldkitTooltip.Message.LeftTrigger())),
+      model((current) => expect(current.tooltip.isHovered).toBe(false))
+    ))
 
-  it.live("waits for the close delay, and a return cancels it", () =>
+  it("waits for the close delay before closing", () =>
+    story(
+      update,
+      given(init({ id: "a", closeDelay: 300 })),
+      message(focused),
+      message(blurred),
+      opened(true),
+      Command.expectExact(WaitBeforeClosing),
+      Command.resolve(WaitBeforeClosing, Message.CompletedWaitBeforeClosing({ version: 2 })),
+      opened(false)
+    ))
+
+  it("stays open when focus returns before the close delay ends", () =>
+    story(
+      update,
+      given(waiting({ closeDelay: 300 })),
+      message(focused),
+      message(Message.CompletedWaitBeforeClosing({ version: 2 })),
+      opened(true)
+    ))
+
+  it("stays open when the pointer comes back before the close delay ends", () =>
+    story(
+      update,
+      given(waiting({ closeDelay: 300 })),
+      message(got(FoldkitTooltip.Message.EnteredTrigger())),
+      Command.resolveAll(),
+      message(Message.CompletedWaitBeforeClosing({ version: 2 })),
+      opened(true),
+      Command.expectNone()
+    ))
+
+  it("keeps an interactive tooltip open while the pointer is on the panel", () =>
+    story(
+      update,
+      given(waiting({ interactive: true })),
+      message(Message.EnteredPanel()),
+      message(Message.CompletedWaitBeforeClosing({ version: 2 })),
+      message(Message.CompletedWaitBeforeClosing({ version: 3 })),
+      opened(true),
+      message(Message.LeftPanel()),
+      Command.resolve(WaitBeforeClosing, Message.CompletedWaitBeforeClosing({ version: 4 })),
+      opened(true),
+      model((current) => expect(current.tooltip.isHovered).toBe(false))
+    ))
+
+  it("ignores the panel on a tooltip that is not interactive, and closes on Escape", () =>
+    story(
+      update,
+      given(init({ id: "b" })),
+      message(focused),
+      message(Message.LeftPanel()),
+      opened(true),
+      Command.expectNone(),
+      message(got(FoldkitTooltip.Message.PressedEscape())),
+      expectOutMessage(FoldkitTooltip.OutMessage.Hidden())
+    ))
+
+  it("opens the next tooltip of a group at once and closes the last", () =>
+    story(
+      updateBoth,
+      given(modelAfter(updateBoth, [init({ id: "a" }), init({ id: "b" })], [inGroup(0)(focused), inGroup(0)(blurred)])),
+      openedBoth([true, false]),
+      message(inGroup(1)(got(FoldkitTooltip.Message.EnteredTrigger()))),
+      model((current) => expect(current[1]?.tooltip.showDelay).toEqual(Duration.zero)),
+      Command.resolve(
+        FoldkitTooltip.WaitBeforeShowing,
+        FoldkitTooltip.Message.CompletedWaitBeforeShowing({ version: 1 })
+      ),
+      message(inGroup(1)(focused)),
+      openedBoth([false, true])
+    ))
+
+  it("opens a tooltip of a group with its own delay when none is open", () =>
+    story(
+      updateBoth,
+      given([init({ id: "c" }), init({ id: "d" })]),
+      message(inGroup(0)(focused)),
+      openedBoth([true, false])
+    ))
+
+  it("waits for its own open delay when no tooltip of the group is open", () =>
+    story(
+      updateBoth,
+      given([init({ id: "c" }), init({ id: "d" })]),
+      message(inGroup(0)(got(FoldkitTooltip.Message.EnteredTrigger()))),
+      Command.expectExact(FoldkitTooltip.WaitBeforeShowing),
+      Command.resolve(
+        FoldkitTooltip.WaitBeforeShowing,
+        FoldkitTooltip.Message.CompletedWaitBeforeShowing({ version: 1 })
+      ),
+      openedBoth([true, false])
+    ))
+
+  it.effect("finishes the close wait with its version", () =>
     Effect.gen(function* () {
-      const open = focused(init({ id: "a", closeDelay: 300 }))
-      const leaving = update(open.model, got(FoldkitTooltip.Message.BlurredTrigger()))
-      expect(isOpen(leaving.model)).toBe(true)
-      expect(leaving.commands).toHaveLength(1)
-      const waited = yield* commandResult(leaving)
-      expect(isOpen(update(leaving.model, waited).model)).toBe(false)
-      const back = update(leaving.model, got(FoldkitTooltip.Message.FocusedTrigger()))
-      expect(isOpen(update(back.model, waited).model)).toBe(true)
-      expect(
-        update(back.model, Message.CompletedWaitBeforeClosing({ version: back.model.pendingCloseVersion })).commands
-      ).toEqual([])
-      const entered = run(leaving.model, [got(FoldkitTooltip.Message.EnteredTrigger())])
-      expect(update(entered.model, waited).model).toEqual(entered.model)
+      const fiber = yield* Effect.forkChild(WaitBeforeClosing({ delay: 300, version: 7 }).effect)
+      yield* TestClock.adjust(Duration.millis(300))
+      const finished = yield* Fiber.join(fiber)
+      expect(finished).toEqual(Message.CompletedWaitBeforeClosing({ version: 7 }))
     })
   )
 
-  it.live("keeps an interactive tooltip open while the pointer is on the panel", () =>
-    Effect.gen(function* () {
-      const open = focused(init({ id: "a", interactive: true }))
-      const leaving = update(open.model, got(FoldkitTooltip.Message.BlurredTrigger()))
-      const waited = yield* commandResult(leaving)
-      const onPanel = update(leaving.model, Message.EnteredPanel())
-      expect(isOpen(update(onPanel.model, waited).model)).toBe(true)
-      const off = update(onPanel.model, Message.LeftPanel())
-      const offWaited = yield* commandResult(off)
-      expect(isOpen(update(off.model, offWaited).model)).toBe(true)
-      expect(
-        update(off.model, Message.CompletedWaitBeforeClosing({ version: off.model.pendingCloseVersion })).model.tooltip
-          .isHovered
-      ).toBe(false)
-      const plain = focused(init({ id: "b" }))
-      expect(update(plain.model, Message.LeftPanel()).model).toEqual(plain.model)
-      expect(update(plain.model, got(FoldkitTooltip.Message.PressedEscape())).outMessage?._tag).toBe("Hidden")
-    })
-  )
-
-  it.live("opens the next tooltip of a group at once and closes the last", () =>
-    Effect.gen(function* () {
-      const delays = { openDelay: 500, closeDelay: 200 }
-      const first = run(init({ id: "a" }), [got(FoldkitTooltip.Message.FocusedTrigger())])
-      const leaving = updateGroup(
-        [first.model, init({ id: "b" })],
-        0,
-        got(FoldkitTooltip.Message.BlurredTrigger()),
-        delays
-      )
-      const models = leaving.map((result) => result.model)
-      expect(isOpen(models[0] ?? init({ id: "x" }))).toBe(true)
-      const entered = updateGroup(models, 1, got(FoldkitTooltip.Message.EnteredTrigger()), delays)
-      expect(entered[1]?.model.tooltip.showDelay).toEqual(FoldkitTooltip.init({ id: "x", showDelay: 0 }).showDelay)
-      const waitedShow = yield* entered[1]?.commands[0]?.effect ?? Effect.die("no command")
-      expect(waitedShow._tag).toBe("GotTooltip")
-      const shown = updateGroup(
-        entered.map((result) => result.model),
-        1,
-        got(FoldkitTooltip.Message.FocusedTrigger()),
-        delays
-      )
-      expect(shown.map((result) => isOpen(result.model))).toEqual([false, true])
-      const alone = updateGroup(
-        [init({ id: "c" }), init({ id: "d" })],
-        0,
-        got(FoldkitTooltip.Message.FocusedTrigger()),
-        delays
-      )
-      expect(alone.map((result) => isOpen(result.model))).toEqual([true, false])
-      const quiet = updateGroup(
-        [init({ id: "c" }), init({ id: "d" })],
-        0,
-        got(FoldkitTooltip.Message.EnteredTrigger()),
-        delays
-      )
-      expect(quiet[1]?.commands).toEqual([])
-    })
-  )
-
-  it("opens Tooltip.Floating while the pointer is on its target", () => {
-    const entered = updateFloating(initFloating({ id: "f" }), FloatingMessage.Entered())
-    expect(entered.opened).toBe(true)
-    expect(updateFloating(entered, FloatingMessage.Left()).opened).toBe(false)
-  })
+  it("opens Tooltip.Floating while the pointer is on its target", () =>
+    story(
+      updateFloatingStory,
+      given(initFloating({ id: "f" })),
+      message(FloatingMessage.Entered()),
+      model((current) => expect(current.opened).toBe(true)),
+      message(FloatingMessage.Left()),
+      model((current) => expect(current.opened).toBe(false))
+    ))
 })

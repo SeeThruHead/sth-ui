@@ -1,4 +1,6 @@
 import { describe, expect, it } from "@effect/vitest"
+import { Story } from "foldkit/test"
+import { listingOutMessages, modelAfter } from "@sth-ui/testing/Story.ts"
 import {
   displayStep,
   init,
@@ -10,84 +12,153 @@ import {
   spotlightRect,
   update
 } from "./model.ts"
+import type { Model, TourContext } from "./model.ts"
+
+const { expectNoOutMessage, expectOutMessage, given, message, model, story } = Story
 
 const guided = { stepsCount: 3 }
 
 const beacon = { stepsCount: 3, mode: "beacon" as const }
 
+const tour = (context: TourContext) =>
+  listingOutMessages((current: Model, sent: Message) => update(current, sent, context))
+
 const key = (value: string, insideTarget = false) => Message.PressedKey({ key: value, insideTarget })
 
+const startedIn = (context: TourContext, messages: ReadonlyArray<Message> = []) =>
+  modelAfter((current: Model, sent: Message) => update(current, sent, context), init({ id: "tour" }), [
+    Message.Started(),
+    ...messages
+  ])
+
+const unchanged = (context: TourContext, from: Model, sent: Message) =>
+  story(
+    tour(context),
+    given(from),
+    message(sent),
+    model((current) => expect(current).toEqual(from)),
+    expectNoOutMessage()
+  )
+
+const atStep = (expected: number) => model<Model>((current) => expect(current.step).toBe(expected))
+
+const active = (expected: boolean) => model<Model>((current) => expect(current.active).toBe(expected))
+
 describe("Tour in guided mode", () => {
-  it("starts at the default step and opens it", () => {
-    const model = init({ id: "tour", defaultStep: 1 })
-    expect(showsTooltip(model, guided)).toBe(false)
-    const started = update(model, Message.Started(), guided)
-    expect(started.model.active).toBe(true)
-    expect(started.outMessages).toEqual([OutMessage.StepOpened({ step: 1 })])
-    expect(init({ id: "tour", active: true }).active).toBe(true)
-    expect(update(model, Message.StartedAt({ step: 2 }), guided).outMessages).toEqual([
-      OutMessage.StepChanged({ step: 2 }),
-      OutMessage.StepOpened({ step: 2 })
-    ])
-  })
+  it("starts at the default step and opens it", () =>
+    story(
+      tour(guided),
+      given(init({ id: "tour", defaultStep: 1 })),
+      model((current) => expect(showsTooltip(current, guided)).toBe(false)),
+      message(Message.Started()),
+      active(true),
+      expectOutMessage([OutMessage.StepOpened({ step: 1 })])
+    ))
 
-  it("moves between steps and closes back to the default step", () => {
-    const started = update(init({ id: "tour" }), Message.Started(), guided).model
-    const next = update(started, Message.SetStep({ step: 1 }), guided)
-    expect(next.outMessages).toEqual([
-      OutMessage.StepChanged({ step: 1 }),
-      OutMessage.StepClosed({ step: 0 }),
-      OutMessage.StepOpened({ step: 1 })
-    ])
-    expect(update(next.model, Message.SetStep({ step: 1 }), guided).outMessages).toEqual([])
-    const closed = update(next.model, Message.Closed(), guided)
-    expect(closed.model).toEqual({ ...next.model, active: false, step: 0 })
-    expect(closed.outMessages).toEqual([
-      OutMessage.StepChanged({ step: 0 }),
-      OutMessage.StepClosed({ step: 1 }),
-      OutMessage.Closed()
-    ])
-    expect(update(init({ id: "tour" }), Message.Closed(), guided).outMessages).toEqual([OutMessage.Closed()])
-  })
+  it("starts active when asked to", () => expect(init({ id: "tour", active: true }).active).toBe(true))
 
-  it("follows the arrow keys and Escape", () => {
-    const started = update(init({ id: "tour" }), Message.Started(), guided).model
-    expect(update(started, key("ArrowRight"), guided).model.step).toBe(1)
-    expect(update(started, key("ArrowLeft"), guided).model).toBe(started)
-    expect(update(started, key("ArrowRight", true), guided).model).toBe(started)
-    expect(update(started, key("ArrowRight"), { ...guided, withKeyboardNavigation: false }).model).toBe(started)
-    expect(update(started, key("Enter"), guided).model).toBe(started)
-    const last = update(started, Message.SetStep({ step: 2 }), guided).model
-    expect(update(last, key("ArrowLeft"), guided).model.step).toBe(1)
-    expect(update(last, key("ArrowRight"), guided).model.active).toBe(false)
-    expect(update(started, key("Escape"), guided).model.active).toBe(false)
-    expect(update(started, key("Escape"), { ...guided, closeOnEscape: false }).model).toBe(started)
-    expect(update(init({ id: "tour" }), key("ArrowRight"), guided).outMessages).toEqual([])
-    expect(update(started, Message.CompletedMount(), guided).model).toBe(started)
+  it("starts at a chosen step", () =>
+    story(
+      tour(guided),
+      given(init({ id: "tour", defaultStep: 1 })),
+      message(Message.StartedAt({ step: 2 })),
+      expectOutMessage([OutMessage.StepChanged({ step: 2 }), OutMessage.StepOpened({ step: 2 })])
+    ))
+
+  it("moves between steps and closes back to the default step", () =>
+    story(
+      tour(guided),
+      given(startedIn(guided)),
+      message(Message.SetStep({ step: 1 })),
+      expectOutMessage([
+        OutMessage.StepChanged({ step: 1 }),
+        OutMessage.StepClosed({ step: 0 }),
+        OutMessage.StepOpened({ step: 1 })
+      ]),
+      message(Message.SetStep({ step: 1 })),
+      expectNoOutMessage(),
+      message(Message.Closed()),
+      active(false),
+      atStep(0),
+      expectOutMessage([OutMessage.StepChanged({ step: 0 }), OutMessage.StepClosed({ step: 1 }), OutMessage.Closed()])
+    ))
+
+  it("tells the app it closed even when it never started", () =>
+    story(
+      tour(guided),
+      given(init({ id: "tour" })),
+      message(Message.Closed()),
+      expectOutMessage([OutMessage.Closed()])
+    ))
+
+  it("follows the arrow keys", () =>
+    story(
+      tour(guided),
+      given(startedIn(guided)),
+      message(key("ArrowRight")),
+      atStep(1),
+      message(key("ArrowRight")),
+      atStep(2),
+      message(key("ArrowLeft")),
+      atStep(1),
+      message(key("ArrowRight")),
+      message(key("ArrowRight")),
+      active(false)
+    ))
+
+  it("closes on Escape", () => story(tour(guided), given(startedIn(guided)), message(key("Escape")), active(false)))
+
+  it("ignores keys it should not follow", () => {
+    const started = startedIn(guided)
+    unchanged(guided, started, key("ArrowLeft"))
+    unchanged(guided, started, key("ArrowRight", true))
+    unchanged({ ...guided, withKeyboardNavigation: false }, started, key("ArrowRight"))
+    unchanged(guided, started, key("Enter"))
+    unchanged({ ...guided, closeOnEscape: false }, started, key("Escape"))
+    unchanged(guided, init({ id: "tour" }), key("ArrowRight"))
+    unchanged(guided, started, Message.CompletedMount())
   })
 })
 
 describe("Tour in beacon mode", () => {
-  it("shows beacons until one opens its step", () => {
-    const started = update(init({ id: "tour" }), Message.Started(), beacon)
-    expect(started.outMessages).toEqual([])
-    expect(showsTooltip(started.model, beacon)).toBe(false)
-    const opened = update(started.model, Message.OpenedBeacon({ step: 2 }), beacon)
-    expect(displayStep(opened.model, beacon)).toBe(2)
-    expect(opened.outMessages).toEqual([OutMessage.StepChanged({ step: 2 }), OutMessage.StepOpened({ step: 2 })])
-    const moved = update(opened.model, Message.SetStep({ step: 1 }), beacon)
-    expect(moved.model.beaconStep).toBe(1)
-    expect(update(started.model, Message.SetStep({ step: 1 }), beacon).model.beaconStep).toBeNull()
-    expect(update(opened.model, key("ArrowRight"), beacon).model).toBe(opened.model)
-    const back = update(opened.model, key("Escape"), beacon)
-    expect(back.model).toEqual({ ...opened.model, beaconStep: null })
-    expect(back.outMessages).toEqual([OutMessage.StepClosed({ step: 2 }), OutMessage.Closed()])
-    const ended = update(opened.model, Message.Ended(), beacon)
-    expect(ended.model.active).toBe(false)
-    expect(ended.outMessages).toContainEqual(OutMessage.Closed())
-    expect(update(started.model, key("Escape"), beacon).model).toBe(started.model)
-    expect(displayStep(started.model, beacon)).toBe(0)
+  it("shows beacons until one opens its step, and Escape goes back to them", () =>
+    story(
+      tour(beacon),
+      given(init({ id: "tour" })),
+      message(Message.Started()),
+      expectNoOutMessage(),
+      model((current) => expect(showsTooltip(current, beacon)).toBe(false)),
+      model((current) => expect(displayStep(current, beacon)).toBe(0)),
+      message(Message.OpenedBeacon({ step: 2 })),
+      model((current) => expect(displayStep(current, beacon)).toBe(2)),
+      expectOutMessage([OutMessage.StepChanged({ step: 2 }), OutMessage.StepOpened({ step: 2 })]),
+      message(Message.SetStep({ step: 1 })),
+      model((current) => expect(current.beaconStep).toBe(1)),
+      message(key("Escape")),
+      model((current) => expect(current.beaconStep).toBeNull()),
+      expectOutMessage([OutMessage.StepClosed({ step: 1 }), OutMessage.Closed()])
+    ))
+
+  it("moves no beacon before one is open, and ignores keys and Escape then", () => {
+    const started = startedIn(beacon)
+    story(
+      tour(beacon),
+      given(started),
+      message(Message.SetStep({ step: 1 })),
+      model((current) => expect(current.beaconStep).toBeNull())
+    )
+    unchanged(beacon, started, key("Escape"))
+    unchanged(beacon, startedIn(beacon, [Message.OpenedBeacon({ step: 2 })]), key("ArrowRight"))
   })
+
+  it("ends the tour", () =>
+    story(
+      tour(beacon),
+      given(startedIn(beacon, [Message.OpenedBeacon({ step: 2 })])),
+      message(Message.Ended()),
+      active(false),
+      model((current) => expect(current.beaconStep).toBeNull())
+    ))
 })
 
 describe("Tour geometry", () => {

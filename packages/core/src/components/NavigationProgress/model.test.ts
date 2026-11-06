@@ -1,6 +1,15 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Effect } from "effect"
+import { Story } from "foldkit/test"
+import { modelAfter } from "@sth-ui/testing/Story.ts"
 import { ClearAfter, HideAfter, init, Message, nextProgress, Tick, update } from "./model.ts"
+import type { Model } from "./model.ts"
+
+const { Command, given, message, model, story } = Story
+
+const after = (from: Model, messages: ReadonlyArray<Message>) => modelAfter(update, from, messages)
+
+const progress = (expected: number) => model<Model>((current) => expect(current.progress).toBe(expected))
 
 describe("NavigationProgress, as Mantine's nprogress store", () => {
   it("steps faster at the start and stops at 100", () => {
@@ -12,42 +21,97 @@ describe("NavigationProgress, as Mantine's nprogress store", () => {
     expect(nextProgress(-5)).toBe(-4.5)
   })
 
-  it("starts, ticks on its interval and stops", () => {
-    const started = update(init({ stepInterval: 200 }), Message.Started())
-    expect(started.model).toMatchObject({ progress: 10, mounted: true, running: true, generation: 1 })
-    expect(started.commands).toHaveLength(1)
-    const ticked = update(started.model, Message.Ticked({ generation: 1 }))
-    expect(ticked.model.progress).toBe(20)
-    expect(update(started.model, Message.Ticked({ generation: 0 })).model).toBe(started.model)
-    const stopped = update(ticked.model, Message.Stopped()).model
-    expect(stopped.running).toBe(false)
-    expect(update(stopped, Message.Ticked({ generation: stopped.generation })).model).toBe(stopped)
+  it("starts and ticks on its interval", () =>
+    story(
+      update,
+      given(init({ stepInterval: 200 })),
+      message(Message.Started()),
+      model((current) => expect(current).toMatchObject({ progress: 10, mounted: true, running: true, generation: 1 })),
+      Command.expectExact(Tick),
+      Command.resolve(Tick, Message.Ticked({ generation: 1 })),
+      progress(20),
+      Command.expectExact(Tick),
+      Command.resolve(Tick, Message.Ticked({ generation: 0 })),
+      progress(20)
+    ))
+
+  it("stops, and ignores a tick that was already on its way", () =>
+    story(
+      update,
+      given(after(init({ stepInterval: 200 }), [Message.Started(), Message.Ticked({ generation: 1 })])),
+      message(Message.Stopped()),
+      model((current) => expect(current.running).toBe(false)),
+      message(Message.Ticked({ generation: 1 })),
+      model((current) => expect(current).toMatchObject({ running: false, progress: 20 }))
+    ))
+
+  it("sets a value within 0 to 100", () => {
+    story(
+      update,
+      given(init()),
+      message(Message.Set({ value: 140 })),
+      model((current) => expect(current).toMatchObject({ progress: 100, mounted: true }))
+    )
+    story(update, given(init()), message(Message.Set({ value: -3 })), progress(0))
   })
 
-  it("sets, increments, decrements and resets", () => {
-    expect(update(init(), Message.Set({ value: 140 })).model).toMatchObject({ progress: 100, mounted: true })
-    expect(update(init(), Message.Set({ value: -3 })).model.progress).toBe(0)
-    expect(update(init({ initialProgress: 40 }), Message.Incremented()).model).toMatchObject({
-      progress: 41,
-      mounted: true
-    })
-    const full = update(init({ initialProgress: 99.5 }), Message.Incremented())
-    expect(full.model).toMatchObject({ progress: 100, mounted: false })
-    expect(full.commands).toHaveLength(1)
-    expect(update(init({ initialProgress: 0.5 }), Message.Decremented()).model.progress).toBe(0)
-    expect(update(init({ initialProgress: 50 }), Message.Reset()).model).toMatchObject({ progress: 0, mounted: false })
+  it("increments, and hides once it is full", () => {
+    story(
+      update,
+      given(init({ initialProgress: 40 })),
+      message(Message.Incremented()),
+      model((current) => expect(current).toMatchObject({ progress: 41, mounted: true }))
+    )
+    story(
+      update,
+      given(init({ initialProgress: 99.5 })),
+      message(Message.Incremented()),
+      model((current) => expect(current).toMatchObject({ progress: 100, mounted: false })),
+      Command.expectExact(ClearAfter),
+      Command.resolve(ClearAfter, Message.Cleared({ generation: 0, full: false })),
+      progress(0)
+    )
   })
 
-  it("completes, hides and clears unless something newer happened", () => {
-    const completed = update(update(init(), Message.Started()).model, Message.Completed())
-    expect(completed.model).toMatchObject({ progress: 100, running: false, generation: 2 })
-    expect(completed.commands).toHaveLength(2)
-    const hidden = update(completed.model, Message.Hid({ generation: 2 })).model
-    expect(hidden.mounted).toBe(false)
-    expect(update(completed.model, Message.Hid({ generation: 1 })).model).toBe(completed.model)
-    expect(update(hidden, Message.Cleared({ generation: 2, full: false })).model.progress).toBe(0)
-    expect(update(hidden, Message.Cleared({ generation: 2, full: true })).model.generation).toBe(3)
-    expect(update(hidden, Message.Cleared({ generation: 1, full: true })).model).toBe(hidden)
+  it("decrements and resets", () => {
+    story(update, given(init({ initialProgress: 0.5 })), message(Message.Decremented()), progress(0))
+    story(
+      update,
+      given(init({ initialProgress: 50 })),
+      message(Message.Reset()),
+      model((current) => expect(current).toMatchObject({ progress: 0, mounted: false }))
+    )
+  })
+
+  it("completes, hides, then clears", () =>
+    story(
+      update,
+      given(after(init(), [Message.Started()])),
+      message(Message.Completed()),
+      model((current) => expect(current).toMatchObject({ progress: 100, running: false, generation: 2 })),
+      Command.expectExact(HideAfter, ClearAfter),
+      Command.resolve(HideAfter, Message.Hid({ generation: 1 })),
+      model((current) => expect(current.mounted).toBe(true)),
+      Command.resolve(ClearAfter, Message.Cleared({ generation: 2, full: true })),
+      model((current) => expect(current).toMatchObject({ generation: 3, progress: 0 }))
+    ))
+
+  it("hides and clears unless something newer happened", () => {
+    const completed = after(init(), [Message.Started(), Message.Completed()])
+    story(
+      update,
+      given(completed),
+      message(Message.Hid({ generation: 2 })),
+      model((current) => expect(current.mounted).toBe(false))
+    )
+    const hidden = after(completed, [Message.Hid({ generation: 2 })])
+    story(update, given(hidden), message(Message.Cleared({ generation: 2, full: false })), progress(0))
+    story(
+      update,
+      given(hidden),
+      message(Message.Cleared({ generation: 1, full: true })),
+      model((current) => expect(current).toEqual(hidden))
+    )
   })
 
   it.effect("schedules its timers", () =>

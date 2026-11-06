@@ -1,5 +1,8 @@
 import { describe, expect, it } from "@effect/vitest"
 import * as Popover from "@foldkit/ui/popover"
+import { Story } from "foldkit/test"
+import { listingOutMessages } from "@sth-ui/testing/Story.ts"
+import { popoverClosed, popoverOpened } from "../../testing/popover.ts"
 import {
   columnsOf,
   defaultFilter,
@@ -51,8 +54,27 @@ const opened = (value: ReadonlyArray<string> = []): Model => {
   return { ...model, popover: Popover.open(model.popover).model }
 }
 
-const press = (model: Model, key: string, given: CascaderContext = context) =>
-  update(model, Message.PressedKey({ key }), given)
+const { expectNoOutMessage, expectOutMessage, given, message, model, story } = Story
+
+type Step = Parameters<typeof story<Model, Message, ReadonlyArray<OutMessage>>>[1]
+
+const cascader = (options: CascaderContext) =>
+  listingOutMessages((current: Model, sent: Message) => update(current, sent, options))
+
+const step = (from: Model, sent: Message, options: CascaderContext, ...steps: ReadonlyArray<Step>) =>
+  story(cascader(options), given(from), message(sent), ...steps)
+
+const active = (expected: ReadonlyArray<string>) => model<Model>((current) => expect(current.active).toEqual(expected))
+
+const press = (from: Model, key: string, expected: ReadonlyArray<string>, options: CascaderContext = context) =>
+  step(from, Message.PressedKey({ key }), options, active(expected))
+
+const hovered = (value: string) => Message.HoveredOption({ level: 0, value })
+
+const click = (value: string, level = 0) => Message.ClickedOption({ level, value })
+
+const changedAndClosed = (value: ReadonlyArray<string> | null) =>
+  [expectOutMessage([OutMessage.Changed({ value }), OutMessage.Closed()]), popoverClosed(1)] as const
 
 describe("Cascader helpers, as Mantine's", () => {
   it("builds one column per highlighted option without expanding the deepest", () => {
@@ -90,95 +112,105 @@ describe("Cascader helpers, as Mantine's", () => {
 })
 
 describe("Cascader navigation, as Mantine's useCascader", () => {
-  it("expands an option on click and selects a leaf, closing the dropdown", () => {
-    const expanded = update(opened(), Message.ClickedOption({ level: 0, value: "asia" }), context)
-    expect(expanded.model.active).toEqual(["asia", "jp"])
-    expect(expanded.outMessages).toEqual([])
-    const leaf = update(opened(["asia", "jp", "tokyo"]), Message.ClickedOption({ level: 2, value: "osaka" }), context)
-    expect(leaf.outMessages).toEqual([OutMessage.Changed({ value: ["asia", "jp", "osaka"] }), OutMessage.Closed()])
-    expect(update(opened(), Message.ClickedOption({ level: 0, value: "missing" }), context).outMessages).toEqual([])
-  })
+  it("expands an option on click", () =>
+    step(opened(), click("asia"), context, active(["asia", "jp"]), expectNoOutMessage()))
 
-  it("selects parents with changeOnSelect, keeps open without closeOnSelect and deselects", () => {
-    const parent = update(opened(), Message.ClickedOption({ level: 0, value: "europe" }), {
-      ...context,
-      changeOnSelect: true
-    })
-    expect(parent.model.active).toEqual(["europe", "de"])
-    expect(parent.outMessages[0]).toEqual(OutMessage.Changed({ value: ["europe"] }))
-    const kept = update(opened(), Message.ClickedOption({ level: 0, value: "antarctica" }), {
-      ...context,
-      closeOnSelect: false
-    })
-    expect(kept.model.popover.isOpen).toBe(true)
-    const again = update(opened(), Message.ClickedOption({ level: 0, value: "antarctica" }), {
-      ...context,
-      value: ["antarctica"]
-    })
-    expect(again.outMessages[0]).toEqual(OutMessage.Changed({ value: null }))
-    const locked = update(opened(), Message.ClickedOption({ level: 0, value: "antarctica" }), {
-      ...context,
-      value: ["antarctica"],
-      allowDeselect: false
-    })
-    expect(locked.outMessages[0]).toEqual(OutMessage.Changed({ value: ["antarctica"] }))
-    const other = update(opened(), Message.ClickedOption({ level: 0, value: "antarctica" }), {
-      ...context,
-      value: ["asia", "jp"]
-    })
-    expect(other.outMessages[0]).toEqual(OutMessage.Changed({ value: ["antarctica"] }))
+  it("selects a leaf on click, closing the dropdown", () =>
+    step(opened(["asia", "jp", "tokyo"]), click("osaka", 2), context, ...changedAndClosed(["asia", "jp", "osaka"])))
+
+  it("ignores a click on an unknown option", () => step(opened(), click("missing"), context, expectNoOutMessage()))
+
+  it("selects a parent with changeOnSelect, expanding it and closing as Mantine does", () =>
+    step(
+      opened(),
+      click("europe"),
+      { ...context, changeOnSelect: true },
+      active(["europe", "de"]),
+      ...changedAndClosed(["europe"])
+    ))
+
+  it("stays open without closeOnSelect", () =>
+    step(
+      opened(),
+      click("antarctica"),
+      { ...context, closeOnSelect: false },
+      model((current) => expect(current.popover.isOpen).toBe(true)),
+      expectOutMessage([OutMessage.Changed({ value: ["antarctica"] })])
+    ))
+
+  it("deselects the chosen value unless told not to, and replaces another", () => {
+    step(opened(), click("antarctica"), { ...context, value: ["antarctica"] }, ...changedAndClosed(null))
+    step(
+      opened(),
+      click("antarctica"),
+      { ...context, value: ["antarctica"], allowDeselect: false },
+      ...changedAndClosed(["antarctica"])
+    )
+    step(opened(), click("antarctica"), { ...context, value: ["asia", "jp"] }, ...changedAndClosed(["antarctica"]))
   })
 
   it("expands on hover with the hover trigger only", () => {
     const hover = { ...context, expandTrigger: "hover" as const }
-    expect(update(opened(), Message.HoveredOption({ level: 0, value: "asia" }), context).model.active).toEqual([])
-    expect(update(opened(), Message.HoveredOption({ level: 0, value: "asia" }), hover).model.active).toEqual([
-      "asia",
-      "jp"
-    ])
-    expect(update(opened(), Message.HoveredOption({ level: 0, value: "antarctica" }), hover).model.active).toEqual([
-      "antarctica"
-    ])
-    expect(update(opened(), Message.HoveredOption({ level: 0, value: "missing" }), hover).model.active).toEqual([])
+    step(opened(), hovered("asia"), context, active([]))
+    step(opened(), hovered("asia"), hover, active(["asia", "jp"]))
+    step(opened(), hovered("antarctica"), hover, active(["antarctica"]))
+    step(opened(), hovered("missing"), hover, active([]))
   })
 
-  it("moves with the arrow keys, skipping disabled options, and chooses with Enter", () => {
-    const down = press(opened(), "ArrowDown").model
-    expect(down.active).toEqual(["asia"])
-    expect(press(down, "ArrowUp").model.active).toEqual(["asia"])
-    expect(press(opened(), "ArrowUp").model.active).toEqual(["moon"])
-    const right = press(down, "ArrowRight").model
-    expect(right.active).toEqual(["asia", "jp"])
-    expect(press(right, "ArrowLeft").model.active).toEqual(["asia"])
-    expect(press(down, "ArrowLeft").model.active).toEqual(["asia"])
-    expect(press(opened(["europe", "de"]), "ArrowUp").model.active).toEqual(["europe", "de"])
-    expect(press(opened(["antarctica"]), "ArrowRight").model.active).toEqual(["antarctica"])
-    expect(press(opened(["asia"]), "ArrowLeft", { ...context, dir: "rtl" }).model.active).toEqual(["asia", "jp"])
-    expect(press(opened(["asia", "jp"]), "ArrowRight", { ...context, dir: "rtl" }).model.active).toEqual(["asia"])
-    expect(press(opened(["antarctica"]), "Enter").outMessages[0]).toEqual(OutMessage.Changed({ value: ["antarctica"] }))
-    expect(press(opened(), "Enter").outMessages).toEqual([])
-    expect(press(opened(["asia"]), "Tab").model.active).toEqual(["asia"])
-    expect(press(opened(["moon"]), "ArrowRight").model.active).toEqual(["moon"])
-    expect(press(opened(["missing", "x", "y"]), "ArrowDown").model.active).toEqual(["missing", "x", "y"])
+  it("moves with the arrow keys, skipping disabled options", () => {
+    press(opened(), "ArrowDown", ["asia"])
+    press(opened(["asia"]), "ArrowUp", ["asia"])
+    press(opened(), "ArrowUp", ["moon"])
+    press(opened(["asia"]), "ArrowRight", ["asia", "jp"])
+    press(opened(["asia", "jp"]), "ArrowLeft", ["asia"])
+    press(opened(["asia"]), "ArrowLeft", ["asia"])
+    press(opened(["europe", "de"]), "ArrowUp", ["europe", "de"])
+    press(opened(["antarctica"]), "ArrowRight", ["antarctica"])
+    press(opened(["asia"]), "ArrowLeft", ["asia", "jp"], { ...context, dir: "rtl" })
+    press(opened(["asia", "jp"]), "ArrowRight", ["asia"], { ...context, dir: "rtl" })
+    press(opened(["asia"]), "Tab", ["asia"])
+    press(opened(["moon"]), "ArrowRight", ["moon"])
+    press(opened(["missing", "x", "y"]), "ArrowDown", ["missing", "x", "y"])
   })
 
-  it("searches, chooses a path, clears and follows the popover", () => {
-    expect(update(opened(), Message.Searched({ value: "tok" }), context).outMessages).toEqual([
-      OutMessage.SearchChanged({ value: "tok" })
-    ])
-    const path = update(opened(), Message.ChosePath({ path: ["asia", "jp", "tokyo"] }), context)
-    expect(path.outMessages[0]).toEqual(OutMessage.Changed({ value: ["asia", "jp", "tokyo"] }))
-    expect(update(opened(["asia"]), Message.Cleared(), context).outMessages).toEqual([
-      OutMessage.Changed({ value: null })
-    ])
-    const model = init({ id: "region" })
-    const open = update(model, gotPopover(Popover.Message.ClickedButton()), { ...context, value: ["europe", "de"] })
-    expect(open.model.active).toEqual(["europe", "de"])
-    expect(open.outMessages).toEqual([OutMessage.Opened()])
-    const closed = update({ ...open.model, search: "x" }, gotPopover(Popover.Message.ClickedButton()), context)
-    expect(closed.model.search).toBe("")
-    expect(update(model, gotPopover(Popover.Message.CompletedFocusButton()), context).outMessages).toEqual([])
+  it("chooses with Enter", () => {
+    step(opened(["antarctica"]), Message.PressedKey({ key: "Enter" }), context, ...changedAndClosed(["antarctica"]))
+    step(opened(), Message.PressedKey({ key: "Enter" }), context, expectNoOutMessage())
+  })
+
+  it("searches, chooses a path and clears", () => {
+    step(
+      opened(),
+      Message.Searched({ value: "tok" }),
+      context,
+      expectOutMessage([OutMessage.SearchChanged({ value: "tok" })])
+    )
+    step(
+      opened(),
+      Message.ChosePath({ path: ["asia", "jp", "tokyo"] }),
+      context,
+      ...changedAndClosed(["asia", "jp", "tokyo"])
+    )
+    step(opened(["asia"]), Message.Cleared(), context, expectOutMessage([OutMessage.Changed({ value: null })]))
+  })
+
+  it("highlights the value when it opens and clears the search when it closes", () =>
+    story(
+      cascader({ ...context, value: ["europe", "de"] }),
+      given(init({ id: "region" })),
+      message(gotPopover(Popover.Message.ClickedButton())),
+      active(["europe", "de"]),
+      expectOutMessage([OutMessage.Opened()]),
+      popoverOpened(),
+      message(Message.Searched({ value: "x" })),
+      message(gotPopover(Popover.Message.ClickedButton())),
+      model((current) => expect(current.search).toBe("")),
+      popoverClosed()
+    ))
+
+  it("opens with nothing highlighted without a value, and ignores what changes nothing", () => {
     expect(init({ id: "x" }).active).toEqual([])
-    expect(update(model, gotPopover(Popover.Message.ClickedButton()), context).model.active).toEqual([])
+    step(init({ id: "region" }), gotPopover(Popover.Message.ClickedButton()), context, active([]), popoverOpened())
+    step(init({ id: "region" }), gotPopover(Popover.Message.CompletedFocusButton()), context, expectNoOutMessage())
   })
 })
