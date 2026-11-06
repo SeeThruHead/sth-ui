@@ -1,7 +1,6 @@
 import * as stylex from "@stylexjs/stylex"
-import { Effect, Option, Queue, Schema, Stream } from "effect"
+import { Effect, Option, Predicate, Queue, Schema, Stream } from "effect"
 import type { Cause } from "effect"
-import * as Command from "foldkit/command"
 import type { Html, HtmlBuilder } from "foldkit/html"
 import * as Mount from "foldkit/mount"
 import type { Child } from "../../content.ts"
@@ -14,8 +13,8 @@ import { customAccent } from "../../theme/customAccent.ts"
 import { palette } from "../../theme/palette.stylex.ts"
 import { accent, colors, fontSize } from "../../theme/tokens.stylex.ts"
 import { rem } from "../../theme/units.ts"
-import { Action, activeIndex, Message, update as updateModel } from "./model.ts"
-import type { Heading, Model } from "./model.ts"
+import { activeIndex, defaultSelector, Message, update } from "./model.ts"
+import type { Heading, Model, ScrollSpyOptions } from "./model.ts"
 import { tocVars } from "./TableOfContents.stylex.ts"
 
 export { activeIndex, Heading, init, Message, Model } from "./model.ts"
@@ -24,7 +23,7 @@ export type TableOfContentsPart = "root" | "control"
 
 export type TableOfContentsVariant = "filled" | "light" | "none"
 
-export type ScrollSpyOptions = { readonly selector?: string; readonly offset?: number; readonly scrollHost?: string }
+export type { ScrollSpyOptions } from "./model.ts"
 
 export type TableOfContentsOptions = {
   readonly variant?: TableOfContentsVariant
@@ -57,37 +56,7 @@ export type TableOfContentsProps<M> = TableOfContentsOptions &
 
 export type TableOfContentsConfig = ComponentConfig<TableOfContentsOptions, TableOfContentsPart>
 
-const defaultSelector = "h1, h2, h3, h4, h5, h6"
-
-const ScrollTo = Command.define("TableOfContentsScrollTo", {
-  args: { selector: Schema.String, index: Schema.Int },
-  messages: [Message.CompletedScroll],
-  execute: ({ selector, index }) =>
-    Effect.sync(() => {
-      Option.map(Option.fromNullishOr(document.querySelectorAll(selector).item(index)), (heading) =>
-        heading.scrollIntoView()
-      )
-
-      return Message.CompletedScroll()
-    })
-})
-
-export const update = (
-  model: Model,
-  message: Message,
-  options: ScrollSpyOptions
-): { readonly model: Model; readonly commands: ReadonlyArray<Command.Command<Message>> } => {
-  const result = updateModel(model, message)
-
-  return {
-    model: result.model,
-    commands: result.actions.map((action) =>
-      Action.match(action, {
-        ScrollTo: ({ index }) => ScrollTo({ selector: options.selector ?? defaultSelector, index })
-      })
-    )
-  }
-}
+export { update }
 
 const headingOf = (element: Element): Heading => ({
   depth: Number(element.tagName.slice(1)),
@@ -111,7 +80,7 @@ const fontSizes: Readonly<Record<string, string>> = {
 }
 
 const sizeOf = (size: StyleValue): string =>
-  typeof size === "string" && Object.hasOwn(fontSizes, size) ? String(fontSizes[size]) : sizeValue(size)
+  Predicate.isString(size) && Object.hasOwn(fontSizes, size) ? String(fontSizes[size]) : sizeValue(size)
 
 const spying = (queue: Queue.Queue<SpyMessage, Cause.Done>, selector: string, offset: number) => (): void => {
   Queue.offerUnsafe(queue, Message.Scrolled({ active: activeIndex(topsOf(selector), offset) }))
@@ -225,7 +194,7 @@ export const TableOfContents =
             [tocVars.radius, mapDefined(props.radius, radiusValue)],
             [
               tocVars.depthOffset,
-              mapDefined(props.depthOffset, (offset) => (typeof offset === "number" ? rem(offset) : offset))
+              mapDefined(props.depthOffset, (offset) => (Predicate.isNumber(offset) ? rem(offset) : offset))
             ]
           )
         ),

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "@effect/vitest"
+import { Story } from "foldkit/test"
 import {
   countFromEnd,
   countFromStart,
@@ -9,6 +10,11 @@ import {
   overflowWrapsAtEnd,
   update
 } from "./model.ts"
+import type { Model } from "./model.ts"
+
+const { given, message, model, story } = Story
+
+const overflowList = (current: Model, sent: Message) => ({ model: update(current, sent) })
 
 const box = (top: number, width = 50) => ({ top, bottom: top + 20, width })
 
@@ -52,13 +58,19 @@ describe("OverflowList measuring, as Mantine's", () => {
 })
 
 describe("OverflowList phases", () => {
-  it("counts, trims the indicator, settles and remeasures", () => {
-    const counted = update(init(), Message.Counted({ key: "k", count: 5, width: 300 }))
-    expect(counted).toEqual({ key: "k", phase: "checking", visible: 5, subtract: 0, round: 1, width: 300 })
-    const trimmed = update(counted, Message.Subtracted())
-    expect(trimmed.subtract).toBe(1)
-    const settled = update(trimmed, Message.Settled())
-    expect(settled.phase).toBe("normal")
-    expect(update(settled, Message.Resized()).phase).toBe("measuring")
-  })
+  it("counts, trims the indicator, settles and remeasures", () =>
+    story(
+      overflowList,
+      given(init()),
+      message(Message.Counted({ key: "k", count: 5, width: 300 })),
+      model((current) =>
+        expect(current).toEqual({ key: "k", phase: "checking", visible: 5, subtract: 0, round: 1, width: 300 })
+      ),
+      message(Message.Subtracted()),
+      model((current) => expect(current.subtract).toBe(1)),
+      message(Message.Settled()),
+      model((current) => expect(current.phase).toBe("normal")),
+      message(Message.Resized()),
+      model((current) => expect(current.phase).toBe("measuring"))
+    ))
 })
