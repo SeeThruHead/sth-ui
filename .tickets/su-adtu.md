@@ -1,6 +1,6 @@
 ---
 id: su-adtu
-status: in_progress
+status: closed
 deps: []
 links: []
 created: 2026-11-06T13:06:29Z
@@ -18,3 +18,7 @@ Every unit test of an update function (model.test.ts and the like) is written wi
 **2026-11-06T13:09:27Z**
 
 Pattern (from Tooltip): story(update, given(model), message(...), model(assert), Command.expectExact(Def), Command.resolve(Def, childMessage)). Story maps a resolved Message back through mapMessage, so resolve with the child's own Message. Story refuses a new Message while Commands are pending: build race setups with modelAfter(update, init, messages) from @sth-ui/testing/Story.ts and send the late completion as a message. Updates with outMessages go through listingOutMessages. A Command's own effect is tested once directly with TestClock, since Story never runs it.
+
+**2026-11-06T13:47:23Z**
+
+All six tickets done. Every update test in core, dates, schedule, form and code-highlight is a foldkit Story; the convention is written up in docs/architecture.md under Testing update. Full core check passed: 1327 component and 445 logic tests at 100% coverage.

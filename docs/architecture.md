@@ -103,6 +103,26 @@ release belong to the same pointer. A story never retries input until the app ca
 person would see, then acts once. An element found by structure goes through `present` (`src/stories/dom.ts`),
 so a missed lookup fails the test instead of measuring some other element.
 
+## Testing update
+
+Every unit test of an `update` is a foldkit Story (`foldkit/test`): given a model, send Messages, assert the model,
+the out message and the pending Commands, and resolve each Command with the Message it would produce. The browser
+stories above test what a person sees; Stories test the state machine underneath.
+
+- `update` in `model.ts` returns its own Commands, defined beside it (`focus.ts`, `commands.ts`) with their own
+  small message union mapped into the component's, so a Story can resolve them and the browser suite covers their
+  DOM work. A component file re-exports that `update`; it never turns data into Commands itself.
+- Story resolves a Command with the Message of its own definition and maps it through the parent, as the runtime
+  does. A Command defined per call (form validation wrapping the caller's validator) is matched by a test
+  definition of the same name.
+- Story refuses a new Message while Commands are pending. To test a race (focus returning before a close delay
+  ends), build the waiting model with `modelAfter` from `@sth-ui/testing/Story.ts` and send the late Message
+  yourself. An `update` that returns `outMessages` goes through `listingOutMessages`.
+- foldkit's own transitions, menus, popovers and comboboxes have steps that resolve their focus and animation
+  Commands in `@sth-ui/core/testing/`.
+- A Command's own effect (a timer, a clipboard write) is tested once directly with `TestClock`, since Story never
+  runs it.
+
 ## Differences from Mantine worth knowing
 
 - No `--mantine-*` CSS variables to override; themes override StyleX variable groups instead.
