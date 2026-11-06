@@ -1,4 +1,6 @@
 import { describe, expect, it } from "@effect/vitest"
+import { Story } from "foldkit/test"
+import { listingOutMessages, modelAfter } from "@sth-ui/testing/Story.ts"
 import {
   angleAt,
   findClosestNumber,
@@ -9,8 +11,18 @@ import {
   OutMessage,
   update
 } from "./model.ts"
+import type { AngleSliderContext, Model } from "./model.ts"
+
+const { expectNoOutMessage, expectOutMessage, given, message, model, story } = Story
+
+const angleSlider = (context: AngleSliderContext) =>
+  listingOutMessages((current: Model, sent: Message) => update(current, sent, context))
 
 const center = { x: 100, y: 100 }
+
+const pressed = modelAfter(angleSlider({ value: 0 }), init({ id: "angle" }), [
+  Message.Pressed({ x: 150, y: 100, center })
+])
 
 describe("AngleSlider math, as Mantine's", () => {
   it("measures the angle clockwise from the top", () => {
@@ -50,37 +62,64 @@ describe("AngleSlider math, as Mantine's", () => {
 })
 
 describe("AngleSlider updates", () => {
-  const model = init({ id: "angle" })
+  const fresh = init({ id: "angle" })
 
-  it("drags around the centre", () => {
-    const pressed = update(model, Message.Pressed({ x: 150, y: 100, center }), { value: 0 })
-    expect(pressed.outMessages).toEqual([OutMessage.Changed({ value: 90 }), OutMessage.ScrubStarted()])
-    expect(update(pressed.model, Message.Moved({ x: 100, y: 150 }), { value: 90 }).outMessages).toEqual([
-      OutMessage.Changed({ value: 180 })
-    ])
-    const released = update(pressed.model, Message.Released(), { value: 180 })
-    expect(released.outMessages).toEqual([OutMessage.ChangeEnded({ value: 180 }), OutMessage.ScrubEnded()])
-    expect(
-      update(pressed.model, Message.Moved({ x: 60, y: 100 }), {
-        value: 0,
-        marks: [0, 90, 180, 270],
-        restrictToMarks: true
-      }).outMessages
-    ).toEqual([OutMessage.Changed({ value: 270 })])
-    expect(released.model.dragging).toBe(false)
-    expect(update(model, Message.Moved({ x: 1, y: 1 }), { value: 0 }).outMessages).toEqual([])
-    expect(update(model, Message.Released(), { value: 0 }).outMessages).toEqual([])
-    expect(
-      update(model, Message.Pressed({ x: 150, y: 100, center }), { value: 0, restrictToMarks: true, marks: [] })
-        .outMessages[0]
-    ).toEqual(OutMessage.Changed({ value: 90 }))
+  it("drags around the centre", () =>
+    story(
+      angleSlider({ value: 0 }),
+      given(fresh),
+      message(Message.Pressed({ x: 150, y: 100, center })),
+      expectOutMessage([OutMessage.Changed({ value: 90 }), OutMessage.ScrubStarted()]),
+      message(Message.Moved({ x: 100, y: 150 })),
+      expectOutMessage([OutMessage.Changed({ value: 180 })])
+    ))
+
+  it("ends the drag on release with the last value", () =>
+    story(
+      angleSlider({ value: 180 }),
+      given(pressed),
+      message(Message.Released()),
+      expectOutMessage([OutMessage.ChangeEnded({ value: 180 }), OutMessage.ScrubEnded()]),
+      model((current) => expect(current.dragging).toBe(false))
+    ))
+
+  it("snaps a drag to the marks when restricted to them", () => {
+    story(
+      angleSlider({ value: 0, marks: [0, 90, 180, 270], restrictToMarks: true }),
+      given(pressed),
+      message(Message.Moved({ x: 60, y: 100 })),
+      expectOutMessage([OutMessage.Changed({ value: 270 })])
+    )
+    story(
+      angleSlider({ value: 0, restrictToMarks: true, marks: [] }),
+      given(fresh),
+      message(Message.Pressed({ x: 150, y: 100, center })),
+      expectOutMessage([OutMessage.Changed({ value: 90 }), OutMessage.ScrubStarted()])
+    )
   })
 
+  it("ignores moves and releases without a press", () =>
+    story(
+      angleSlider({ value: 0 }),
+      given(fresh),
+      message(Message.Moved({ x: 1, y: 1 })),
+      expectNoOutMessage(),
+      message(Message.Released()),
+      expectNoOutMessage()
+    ))
+
   it("takes keys and ignores everything while disabled", () => {
-    expect(update(model, Message.PressedKey({ key: "ArrowUp" }), { value: 5 }).outMessages).toEqual([
-      OutMessage.Changed({ value: 6 }),
-      OutMessage.ChangeEnded({ value: 6 })
-    ])
-    expect(update(model, Message.PressedKey({ key: "ArrowUp" }), { value: 5, disabled: true }).outMessages).toEqual([])
+    story(
+      angleSlider({ value: 5 }),
+      given(fresh),
+      message(Message.PressedKey({ key: "ArrowUp" })),
+      expectOutMessage([OutMessage.Changed({ value: 6 }), OutMessage.ChangeEnded({ value: 6 })])
+    )
+    story(
+      angleSlider({ value: 5, disabled: true }),
+      given(fresh),
+      message(Message.PressedKey({ key: "ArrowUp" })),
+      expectNoOutMessage()
+    )
   })
 })

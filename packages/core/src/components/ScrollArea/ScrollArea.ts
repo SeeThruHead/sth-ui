@@ -1,5 +1,5 @@
 import * as stylex from "@stylexjs/stylex"
-import { Duration, Effect, Option, Predicate, Queue, Schema, Stream } from "effect"
+import { Effect, Option, Predicate, Queue, Schema, Stream } from "effect"
 import type { Cause } from "effect"
 import * as Command from "foldkit/command"
 import type { Html, HtmlBuilder } from "foldkit/html"
@@ -11,8 +11,8 @@ import type { ComponentConfig, StylesApiProps } from "../../styles/StylesApi.ts"
 import { palette } from "../../theme/palette.stylex.ts"
 import { rem } from "../../theme/units.ts"
 import { documentDrag } from "../../hooks/drag.ts"
-import { Message, overflowsX, overflowsY, progressOf, thumbRatio, update as updateModel } from "./model.ts"
-import type { Axis, Metrics, Model, OutMessage, ScrollAreaType } from "./model.ts"
+import { Message, overflowsX, overflowsY, progressOf, thumbRatio, update, viewportId } from "./model.ts"
+import type { Axis, Metrics, Model, ScrollAreaType } from "./model.ts"
 import { scrollAreaVars, scrollbarMarker } from "./ScrollArea.stylex.ts"
 
 export { init, Message, Model, OutMessage } from "./model.ts"
@@ -43,30 +43,6 @@ export type ScrollAreaProps<M> = ScrollAreaOptions &
 
 export type ScrollAreaConfig = ComponentConfig<ScrollAreaOptions, ScrollAreaPart>
 
-export type ScrollAreaContext = { readonly type?: ScrollAreaType; readonly scrollHideDelay?: number }
-
-export const viewportId = (model: Model): string => `${model.id}-viewport`
-
-const ScrollViewport = Command.define("ScrollAreaScrollViewport", {
-  args: { id: Schema.String, axis: Schema.Literals(["x", "y"]), position: Schema.Finite },
-  messages: [Message.CompletedScroll],
-  execute: ({ id, axis, position }) =>
-    Effect.sync(() => {
-      Option.map(Option.fromNullishOr(document.getElementById(id)), (viewport) =>
-        viewport.scrollTo(axis === "y" ? { top: position } : { left: position })
-      )
-
-      return Message.CompletedScroll()
-    })
-})
-
-const HideAfterDelay = Command.define("ScrollAreaHideAfterDelay", {
-  args: { generation: Schema.Int, delay: Schema.Finite },
-  messages: [Message.HideElapsed],
-  execute: ({ generation, delay }) =>
-    Effect.sleep(Duration.millis(delay)).pipe(Effect.as(Message.HideElapsed({ generation })))
-})
-
 export const ScrollTo = Command.define("ScrollAreaScrollTo", {
   args: {
     id: Schema.String,
@@ -94,29 +70,9 @@ export const scrollTo = (
   position: { readonly top?: number; readonly left?: number; readonly behavior?: "auto" | "smooth" | "instant" }
 ) => ScrollTo({ id: viewportId(model), ...position })
 
-export const update = (
-  model: Model,
-  message: Message,
-  context: ScrollAreaContext
-): {
-  readonly model: Model
-  readonly commands: ReadonlyArray<Command.Command<Message>>
-  readonly outMessages: ReadonlyArray<OutMessage>
-} => {
-  const result = updateModel(model, message, { type: context.type ?? "hover" })
-  const effect = result.effect
+export { update, viewportId }
 
-  return {
-    model: result.model,
-    commands:
-      effect._tag === "ScrollTo"
-        ? [ScrollViewport({ id: viewportId(model), axis: effect.axis, position: effect.position })]
-        : effect._tag === "HideAfterDelay"
-          ? [HideAfterDelay({ generation: effect.generation, delay: context.scrollHideDelay ?? 1000 })]
-          : [],
-    outMessages: result.outMessages
-  }
-}
+export type { ScrollAreaContext } from "./model.ts"
 
 export const subscriptions = Subscription.make<Model, Message>()((entry) => ({
   dragPointer: entry(

@@ -2,8 +2,6 @@ import * as stylex from "@stylexjs/stylex"
 import { Option, Predicate, Schema } from "effect"
 import { Effect, Stream } from "effect"
 import type { Html, HtmlBuilder } from "foldkit/html"
-import * as Command from "foldkit/command"
-import * as Dom from "foldkit/dom"
 import * as Subscription from "foldkit/subscription"
 import type { Child } from "../../content.ts"
 import { radiusValue } from "../../styles/styleProps.ts"
@@ -18,39 +16,14 @@ import { sliderLook } from "../Slider/Slider.ts"
 import type { SliderPart } from "../Slider/Slider.ts"
 import { sliderVars } from "../Slider/Slider.stylex.ts"
 import { documentDrag } from "../../hooks/drag.ts"
-import { Message, positionOf, thumbId, update as updateModel } from "./model.ts"
-import type { Model, OutMessage, RangeContext, RangeRules, RangeValue } from "./model.ts"
+import { Message, positionOf, thumbId, update } from "./model.ts"
+import type { Model, RangeContext, RangeRules, RangeValue } from "./model.ts"
 import { rangeVars } from "./RangeSlider.stylex.ts"
 
 export { init, Message, Model, OutMessage } from "./model.ts"
 export type { InitConfig, OutMessage as RangeSliderOutMessage, RangeValue } from "./model.ts"
 
-export const FocusThumb = Command.define("FocusRangeThumb", {
-  args: { id: Schema.String },
-  messages: [Message.CompletedFocus],
-  execute: ({ id }) => Dom.focus(`#${id}`).pipe(Effect.ignore, Effect.as(Message.CompletedFocus()))
-})
-
-export const update = (
-  model: Model,
-  message: Message,
-  context: RangeContext
-): {
-  readonly model: Model
-  readonly commands: ReadonlyArray<Command.Command<Message>>
-  readonly outMessages: ReadonlyArray<OutMessage>
-} => {
-  const result = updateModel(model, message, context)
-
-  return {
-    model: result.model,
-    commands: Option.match(result.focus, {
-      onNone: () => [],
-      onSome: (thumb) => [FocusThumb({ id: thumbId(model, thumb) })]
-    }),
-    outMessages: result.outMessages
-  }
-}
+export { update }
 
 export const subscriptions = Subscription.make<Model, Message>()((entry) => ({
   dragPointer: entry(

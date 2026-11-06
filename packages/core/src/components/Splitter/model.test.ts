@@ -1,4 +1,6 @@
 import { describe, expect, it } from "@effect/vitest"
+import { Story } from "foldkit/test"
+import { listingOutMessages, modelAfter } from "@sth-ui/testing/Story.ts"
 import {
   collapse,
   expand,
@@ -30,137 +32,158 @@ const sidebar = (): Model =>
     panels: [{ defaultSize: "200px", min: "120px", max: "400px" }, { defaultSize: 1 }]
   })
 
-const press = (model: Model, x: number, container = wide): Model =>
-  update(model, Message.PressedHandle({ handle: 0, x, y: x, container })).model
+const { expectNoOutMessage, expectOutMessage, given, message, model, story } = Story
+
+const splitter = listingOutMessages(update)
+
+const evenSplitter = listingOutMessages(
+  updateWith({ redistribute: ({ sizes: panelSizes }) => panelSizes.map(() => 100 / panelSizes.length) })
+)
+
+const press = (from: Model, x: number, container = wide): Model =>
+  modelAfter(update, from, [Message.PressedHandle({ handle: 0, x, y: x, container })])
+
+const sizes = (expected: ReadonlyArray<number | string>) =>
+  model<Model>((current) => expect(current.sizes).toEqual(expected))
+
+const dragging = (expected: boolean) => model<Model>((current) => expect(isDragging(current)).toBe(expected))
+
+const unchanged = (from: Model, sent: Message) =>
+  story(
+    splitter,
+    given(from),
+    message(sent),
+    model((current) => expect(current).toEqual(from)),
+    expectNoOutMessage()
+  )
+
+const key = (move: "increase" | "decrease" | "home", shift = false, container = wide) =>
+  Message.PressedKey({ handle: 0, move, shift, container })
 
 describe("Splitter model", () => {
   it("starts from each panel's default size, horizontal and left to right", () => {
-    const model = halves()
+    const started = halves()
 
-    expect(model.sizes).toEqual([50, 50])
-    expect(model.orientation).toBe("horizontal")
-    expect(model.dir).toBe("ltr")
-    expect(model.step).toBe(1)
-    expect(model.shiftStep).toBe(10)
-    expect(model.resetOnDoubleClick).toBe(true)
-    expect(isDragging(model)).toBe(false)
+    expect(started.sizes).toEqual([50, 50])
+    expect(started.orientation).toBe("horizontal")
+    expect(started.dir).toBe("ltr")
+    expect(started.step).toBe(1)
+    expect(started.shiftStep).toBe(10)
+    expect(started.resetOnDoubleClick).toBe(true)
+    expect(isDragging(started)).toBe(false)
   })
 
   it("takes sizes and steps given at the start", () => {
-    const model = halves({ sizes: [30, 70], shiftStep: 5, resetOnDoubleClick: false })
+    const preset = halves({ sizes: [30, 70], shiftStep: 5, resetOnDoubleClick: false })
 
-    expect(model.sizes).toEqual([30, 70])
-    expect(model.preCollapse).toEqual([30, 70])
-    expect(model.shiftStep).toBe(5)
-    expect(model.resetOnDoubleClick).toBe(false)
+    expect(preset.sizes).toEqual([30, 70])
+    expect(preset.preCollapse).toEqual([30, 70])
+    expect(preset.shiftStep).toBe(5)
+    expect(preset.resetOnDoubleClick).toBe(false)
   })
 
-  it("takes the container's size from every measurement", () => {
-    const model = update(halves(), Message.MeasuredContainer({ container: wide })).model
+  it("takes the container's size from every measurement", () =>
+    story(
+      splitter,
+      given(halves()),
+      message(Message.MeasuredContainer({ container: wide })),
+      model((current) => expect([current.width, current.height, current.rootFont]).toEqual([600, 200, 16]))
+    ))
 
-    expect([model.width, model.height, model.rootFont]).toEqual([600, 200, 16])
-  })
+  it("measures on the press, so a drag before the first measurement still works", () =>
+    story(
+      splitter,
+      given(halves()),
+      message(Message.PressedHandle({ handle: 0, x: 100, y: 0, container: wide })),
+      expectOutMessage([OutMessage.StartedResize({ handle: 0 })]),
+      model((current) => expect(current.width).toBe(600)),
+      dragging(true),
+      message(Message.MovedPointer({ x: 160, y: 0 })),
+      sizes([60, 40]),
+      expectOutMessage([OutMessage.ChangedSizes({ sizes: [60, 40] })])
+    ))
 
-  it("measures on the press, so a drag before the first measurement still works", () => {
-    const pressed = update(halves(), Message.PressedHandle({ handle: 0, x: 100, y: 0, container: wide }))
+  it("moves against the pointer in right to left layouts", () =>
+    story(
+      splitter,
+      given(press(halves({ dir: "rtl" }), 100)),
+      message(Message.MovedPointer({ x: 40, y: 0 })),
+      sizes([60, 40])
+    ))
 
-    expect(pressed.outMessages).toEqual([OutMessage.StartedResize({ handle: 0 })])
-    expect(pressed.model.width).toBe(600)
-    expect(isDragging(pressed.model)).toBe(true)
-
-    const moved = update(pressed.model, Message.MovedPointer({ x: 160, y: 0 }))
-
-    expect(moved.model.sizes).toEqual([60, 40])
-    expect(moved.outMessages).toEqual([OutMessage.ChangedSizes({ sizes: [60, 40] })])
-  })
-
-  it("moves against the pointer in right to left layouts", () => {
-    const moved = update(press(halves({ dir: "rtl" }), 100), Message.MovedPointer({ x: 40, y: 0 }))
-
-    expect(moved.model.sizes).toEqual([60, 40])
-  })
-
-  it("follows the pointer's vertical position in a vertical splitter", () => {
-    const pressed = update(
-      halves({ orientation: "vertical", dir: "rtl" }),
-      Message.PressedHandle({ handle: 0, x: 0, y: 100, container: tall })
-    ).model
-    const moved = update(pressed, Message.MovedPointer({ x: 999, y: 140 }))
-
-    expect(moved.model.sizes).toEqual([60, 40])
-  })
+  it("follows the pointer's vertical position in a vertical splitter", () =>
+    story(
+      splitter,
+      given(halves({ orientation: "vertical", dir: "rtl" })),
+      message(Message.PressedHandle({ handle: 0, x: 0, y: 100, container: tall })),
+      message(Message.MovedPointer({ x: 999, y: 140 })),
+      sizes([60, 40])
+    ))
 
   it("ignores pointer moves and releases when nothing is being dragged", () => {
-    const idle = halves()
-
-    expect(update(idle, Message.MovedPointer({ x: 10, y: 10 })).model).toBe(idle)
-    expect(update(idle, Message.ReleasedPointer({ x: 10, y: 10 })).model).toBe(idle)
-    expect(update(idle, Message.ReleasedHandle()).model).toBe(idle)
+    unchanged(halves(), Message.MovedPointer({ x: 10, y: 10 }))
+    unchanged(halves(), Message.ReleasedPointer({ x: 10, y: 10 }))
+    unchanged(halves(), Message.ReleasedHandle())
   })
 
-  it("drags a pixel splitter by pixels", () => {
-    const moved = update(press(sidebar(), 300), Message.MovedPointer({ x: 340, y: 0 }))
+  it("drags a pixel splitter by pixels", () =>
+    story(
+      splitter,
+      given(press(sidebar(), 300)),
+      message(Message.MovedPointer({ x: 340, y: 0 })),
+      model((current) => expect(current.sizes[0]).toBe("240px"))
+    ))
 
-    expect(moved.model.sizes[0]).toBe("240px")
-  })
+  it("ignores moves while the container has no size", () =>
+    unchanged(press(halves(), 0, unmeasured), Message.MovedPointer({ x: 10, y: 10 })))
 
-  it("ignores moves while the container has no size", () => {
-    const pressed = press(halves(), 0, unmeasured)
+  it("ends a drag where the pointer is released", () =>
+    story(
+      splitter,
+      given(press(halves(), 100)),
+      message(Message.ReleasedPointer({ x: 130, y: 0 })),
+      dragging(false),
+      sizes([55, 45]),
+      expectOutMessage([
+        OutMessage.ChangedSizes({ sizes: [55, 45] }),
+        OutMessage.EndedResize({ handle: 0, sizes: [55, 45] })
+      ])
+    ))
 
-    expect(update(pressed, Message.MovedPointer({ x: 10, y: 10 })).model).toBe(pressed)
-  })
-
-  it("ends a drag where the pointer is released", () => {
-    const released = update(press(halves(), 100), Message.ReleasedPointer({ x: 130, y: 0 }))
-
-    expect(isDragging(released.model)).toBe(false)
-    expect(released.model.sizes).toEqual([55, 45])
-    expect(released.outMessages).toEqual([
-      OutMessage.ChangedSizes({ sizes: [55, 45] }),
-      OutMessage.EndedResize({ handle: 0, sizes: [55, 45] })
-    ])
-  })
-
-  it("ends a quick press and release on the handle without moving", () => {
-    const quick = update(press(halves(), 0), Message.ReleasedHandle())
-
-    expect(isDragging(quick.model)).toBe(false)
-    expect(quick.outMessages).toEqual([OutMessage.EndedResize({ handle: 0, sizes: [50, 50] })])
-  })
+  it("ends a quick press and release on the handle without moving", () =>
+    story(
+      splitter,
+      given(press(halves(), 0)),
+      message(Message.ReleasedHandle()),
+      dragging(false),
+      expectOutMessage([OutMessage.EndedResize({ handle: 0, sizes: [50, 50] })])
+    ))
 
   it("steps by the step, or the shift step with Shift held", () => {
-    const step = update(halves(), Message.PressedKey({ handle: 0, move: "increase", shift: false, container: wide }))
-    const shifted = update(halves(), Message.PressedKey({ handle: 0, move: "decrease", shift: true, container: wide }))
-
-    expect(step.model.sizes).toEqual([51, 49])
-    expect(shifted.model.sizes).toEqual([40, 60])
+    story(splitter, given(halves()), message(key("increase")), sizes([51, 49]))
+    story(splitter, given(halves()), message(key("decrease", true)), sizes([40, 60]))
   })
 
-  it("steps a pixel splitter with the size measured on the key press", () => {
-    const stepped = update(
-      sidebar(),
-      Message.PressedKey({ handle: 0, move: "increase", shift: false, container: wide })
-    )
+  it("steps a pixel splitter with the size measured on the key press", () =>
+    story(
+      splitter,
+      given(sidebar()),
+      message(key("increase")),
+      model((current) => expect(current.sizes[0]).toBe("220px"))
+    ))
 
-    expect(stepped.model.sizes[0]).toBe("220px")
-  })
-
-  it("leaves a pixel splitter alone while its container has no size", () => {
-    const model = sidebar()
-
-    expect(
-      update(model, Message.PressedKey({ handle: 0, move: "increase", shift: false, container: unmeasured })).model
-        .sizes
-    ).toEqual(model.sizes)
-  })
+  it("leaves a pixel splitter alone while its container has no size", () =>
+    story(splitter, given(sidebar()), message(key("increase", false, unmeasured)), sizes(sidebar().sizes)))
 
   it("resets a handle on double click unless turned off", () => {
     const moved = setSizes(halves(), [70, 30])
-
-    expect(update(moved, Message.DoubleClickedHandle({ handle: 0 })).model.sizes).toEqual([50, 50])
-    expect(
-      update({ ...moved, resetOnDoubleClick: false }, Message.DoubleClickedHandle({ handle: 0 })).model.sizes
-    ).toEqual([70, 30])
+    story(splitter, given(moved), message(Message.DoubleClickedHandle({ handle: 0 })), sizes([50, 50]))
+    story(
+      splitter,
+      given({ ...moved, resetOnDoubleClick: false }),
+      message(Message.DoubleClickedHandle({ handle: 0 })),
+      sizes([70, 30])
+    )
   })
 
   it("redistributes with the model's choice or the caller's function", () => {
@@ -169,14 +192,13 @@ describe("Splitter model", () => {
       redistribute: "equal",
       panels: [{ defaultSize: 40, min: 30 }, { defaultSize: 30, min: 25 }, { defaultSize: 30 }]
     })
-    const custom = updateWith({ redistribute: ({ sizes }) => sizes.map(() => 100 / sizes.length) })
-
-    expect(
-      update(three, Message.PressedKey({ handle: 0, move: "home", shift: false, container: wide })).model.sizes
-    ).not.toEqual(three.sizes)
-    expect(
-      custom(halves(), Message.PressedKey({ handle: 0, move: "increase", shift: false, container: wide })).model.sizes
-    ).toEqual([50, 50])
+    story(
+      splitter,
+      given(three),
+      message(key("home")),
+      model((current) => expect(current.sizes).not.toEqual(three.sizes))
+    )
+    story(evenSplitter, given(halves()), message(key("increase")), sizes([50, 50]))
   })
 
   it("collapses, expands, toggles and resets a panel", () => {

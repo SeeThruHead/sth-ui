@@ -1,5 +1,7 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Option } from "effect"
+import { Story } from "foldkit/test"
+import { listingOutMessages, modelAfter } from "@sth-ui/testing/Story.ts"
 import {
   edgesOf,
   init,
@@ -13,7 +15,8 @@ import {
   thumbSize,
   update
 } from "./model.ts"
-import type { Metrics } from "./model.ts"
+import type { Metrics, Model, ScrollAreaContext } from "./model.ts"
+import { HideAfterDelay, ScrollAreaCommandMessage, ScrollViewport } from "./commands.ts"
 
 const metrics = (overrides: Partial<Metrics> = {}): Metrics => ({
   scrollTop: 0,
@@ -28,6 +31,33 @@ const metrics = (overrides: Partial<Metrics> = {}): Metrics => ({
 const track = { start: 100, size: 200, paddingStart: 2, paddingEnd: 2 }
 
 const sizes = { content: 1000, viewport: 200, track }
+
+const { Command, expectNoOutMessage, expectOutMessage, given, message, model, story } = Story
+
+const scrollArea = (context: ScrollAreaContext = {}) =>
+  listingOutMessages((current: Model, sent: Message) => update(current, sent, context))
+
+const withDefaults = listingOutMessages((current: Model, sent: Message) => update(current, sent))
+
+const measuredWith = (overrides: Partial<Metrics> = {}) =>
+  modelAfter(scrollArea(), init({ id: "area" }), [Message.Measured({ metrics: metrics(overrides) })])
+
+const entered = modelAfter(scrollArea(), init({ id: "area" }), [Message.EnteredRoot()])
+
+const shown = (expected: boolean) => model<Model>((current) => expect(current.shown).toBe(expected))
+
+const scrollingTo =
+  (axis: "x" | "y", position: number) =>
+  <S extends { readonly commands: ReadonlyArray<{ readonly args?: Record<string, unknown> }> }>(simulation: S): S => {
+    expect(simulation.commands.map((command) => command.args)).toEqual([
+      { id: "area-viewport", axis, position: expect.closeTo(position, 1) }
+    ])
+
+    return simulation
+  }
+
+const scrolledTo = (axis: "x" | "y", position: number) =>
+  Story.steps(scrollingTo(axis, position), Command.resolve(ScrollViewport, ScrollAreaCommandMessage.Scrolled()))
 
 describe("ScrollArea model", () => {
   it("sizes and places the thumb like Mantine", () => {
@@ -56,88 +86,133 @@ describe("ScrollArea model", () => {
     expect(edgesOf(metrics({ scrollTop: 800 }))).toEqual({ top: false, bottom: true, left: true, right: true })
   })
 
-  it("measures and reports overflow changes after the first measure", () => {
-    const first = update(init({ id: "area" }), Message.Measured({ metrics: metrics() }))
-    expect(first.outMessages).toEqual([])
-    expect(first.model.overflowing).toEqual(Option.some(true))
-    const shrunk = update(first.model, Message.Measured({ metrics: metrics({ scrollHeight: 200 }) }))
-    expect(shrunk.outMessages).toEqual([OutMessage.OverflowChanged({ overflowing: false })])
-    expect(update(shrunk.model, Message.Measured({ metrics: metrics({ scrollHeight: 200 }) })).outMessages).toEqual([])
-  })
+  it("measures and reports overflow changes after the first measure", () =>
+    story(
+      scrollArea(),
+      given(init({ id: "area" })),
+      message(Message.Measured({ metrics: metrics() })),
+      expectNoOutMessage(),
+      model((current) => expect(current.overflowing).toEqual(Option.some(true))),
+      message(Message.Measured({ metrics: metrics({ scrollHeight: 200 }) })),
+      expectOutMessage([OutMessage.OverflowChanged({ overflowing: false })]),
+      message(Message.Measured({ metrics: metrics({ scrollHeight: 200 }) })),
+      expectNoOutMessage()
+    ))
 
-  it("reports the scroll position and each edge it reaches", () => {
-    const start = update(init({ id: "area" }), Message.Measured({ metrics: metrics({ scrollWidth: 600 }) })).model
-    const bottom = update(start, Message.Scrolled({ metrics: metrics({ scrollTop: 800, scrollWidth: 600 }) }))
-    expect(bottom.outMessages).toEqual([OutMessage.ScrollPositionChanged({ x: 0, y: 800 }), OutMessage.BottomReached()])
-    const middle = update(
-      bottom.model,
-      Message.Scrolled({ metrics: metrics({ scrollTop: 300, scrollWidth: 600, scrollLeft: 300 }) })
-    )
-    expect(middle.outMessages).toEqual([
-      OutMessage.ScrollPositionChanged({ x: 300, y: 300 }),
-      OutMessage.RightReached()
-    ])
-    const back = update(middle.model, Message.Scrolled({ metrics: metrics({ scrollWidth: 600 }) }))
-    expect(back.outMessages).toEqual([
-      OutMessage.ScrollPositionChanged({ x: 0, y: 0 }),
-      OutMessage.TopReached(),
-      OutMessage.LeftReached()
-    ])
-    expect(back.effect).toEqual({ _tag: "None" })
-  })
+  it("reports the scroll position and each edge it reaches", () =>
+    story(
+      scrollArea(),
+      given(measuredWith({ scrollWidth: 600 })),
+      message(Message.Scrolled({ metrics: metrics({ scrollTop: 800, scrollWidth: 600 }) })),
+      expectOutMessage([OutMessage.ScrollPositionChanged({ x: 0, y: 800 }), OutMessage.BottomReached()]),
+      message(Message.Scrolled({ metrics: metrics({ scrollTop: 300, scrollWidth: 600, scrollLeft: 300 }) })),
+      expectOutMessage([OutMessage.ScrollPositionChanged({ x: 300, y: 300 }), OutMessage.RightReached()]),
+      message(Message.Scrolled({ metrics: metrics({ scrollWidth: 600 }) })),
+      expectOutMessage([
+        OutMessage.ScrollPositionChanged({ x: 0, y: 0 }),
+        OutMessage.TopReached(),
+        OutMessage.LeftReached()
+      ]),
+      Command.expectNone()
+    ))
 
-  it("shows scrollbars while scrolling and hides them after the delay", () => {
-    const measured = update(init({ id: "area" }), Message.Measured({ metrics: metrics() })).model
-    const scrolled = update(measured, Message.Scrolled({ metrics: metrics({ scrollTop: 10 }) }), {
-      type: "scroll"
-    })
-    expect(scrolled.model.shown).toBe(true)
-    expect(scrolled.effect).toEqual({ _tag: "HideAfterDelay", generation: 1 })
-    expect(scrolled.outMessages).toHaveLength(2)
-    expect(update(scrolled.model, Message.HideElapsed({ generation: 0 })).model.shown).toBe(true)
-    expect(update(scrolled.model, Message.HideElapsed({ generation: 1 })).model.shown).toBe(false)
-  })
+  it("shows scrollbars while scrolling and hides them after the delay", () =>
+    story(
+      scrollArea({ type: "scroll", scrollHideDelay: 500 }),
+      given(measuredWith()),
+      message(Message.Scrolled({ metrics: metrics({ scrollTop: 10 }) })),
+      shown(true),
+      Command.expectExact(HideAfterDelay({ delay: 500 })),
+      Command.resolve(HideAfterDelay, ScrollAreaCommandMessage.Waited()),
+      shown(false)
+    ))
+
+  it("stays shown when an older hide arrives", () =>
+    story(
+      scrollArea({ type: "scroll" }),
+      given(
+        modelAfter(scrollArea({ type: "scroll" }), measuredWith(), [
+          Message.Scrolled({ metrics: metrics({ scrollTop: 10 }) })
+        ])
+      ),
+      message(Message.HideElapsed({ generation: 0 })),
+      shown(true)
+    ))
 
   it("shows scrollbars on hover and hides them after leaving", () => {
-    const hovered = update(init({ id: "area" }), Message.HoveredScrollbar({ hovered: true }))
-    expect(hovered.model.scrollbarHovered).toBe(true)
-    expect(update(hovered.model, Message.HoveredScrollbar({ hovered: false })).model.scrollbarHovered).toBe(false)
-    const entered = update(init({ id: "area" }), Message.EnteredRoot())
-    expect(entered.model.shown).toBe(true)
-    const left = update(entered.model, Message.LeftRoot(), { type: "hover" })
-    expect(left.effect).toEqual({ _tag: "HideAfterDelay", generation: 2 })
-    expect(update(entered.model, Message.LeftRoot()).effect._tag).toBe("HideAfterDelay")
-    expect(update(entered.model, Message.LeftRoot(), { type: "auto" }).model).toBe(entered.model)
+    story(
+      scrollArea(),
+      given(init({ id: "area" })),
+      message(Message.HoveredScrollbar({ hovered: true })),
+      model((current) => expect(current.scrollbarHovered).toBe(true)),
+      message(Message.HoveredScrollbar({ hovered: false })),
+      model((current) => expect(current.scrollbarHovered).toBe(false)),
+      message(Message.EnteredRoot()),
+      shown(true),
+      message(Message.LeftRoot()),
+      Command.expectExact(HideAfterDelay({ delay: 1000 })),
+      Command.resolve(HideAfterDelay, ScrollAreaCommandMessage.Waited()),
+      shown(false)
+    )
+    story(
+      scrollArea({ type: "hover" }),
+      given(entered),
+      message(Message.LeftRoot()),
+      Command.resolve(HideAfterDelay, ScrollAreaCommandMessage.Waited())
+    )
+    story(
+      scrollArea({ type: "auto" }),
+      given(entered),
+      message(Message.LeftRoot()),
+      model((current) => expect(current).toEqual(entered))
+    )
   })
 
-  it("drags the thumb and scrolls with the wheel", () => {
-    const measured = update(init({ id: "area" }), Message.Measured({ metrics: metrics() })).model
-    const pressed = update(measured, Message.PressedScrollbar({ axis: "y", pointer: 200, offset: 0, track }))
-    expect(pressed.effect).toEqual({ _tag: "ScrollTo", axis: "y", position: expect.closeTo(400) })
-    const moved = update(pressed.model, Message.MovedPointer({ x: 0, y: 300 }))
-    expect(moved.effect).toEqual({ _tag: "ScrollTo", axis: "y", position: expect.closeTo(910.2, 1) })
-    const sideways = update(
-      update(measured, Message.PressedScrollbar({ axis: "x", pointer: 100, offset: 5, track })).model,
-      Message.MovedPointer({ x: 150, y: 0 })
-    )
-    expect(sideways.effect._tag).toBe("ScrollTo")
-    expect(update(pressed.model, Message.ReleasedPointer()).model.drag).toEqual(Option.none())
-    expect(update(measured, Message.MovedPointer({ x: 0, y: 0 })).effect).toEqual({ _tag: "None" })
+  it("drags the thumb to scroll", () =>
+    story(
+      scrollArea(),
+      given(measuredWith()),
+      message(Message.PressedScrollbar({ axis: "y", pointer: 200, offset: 0, track })),
+      scrolledTo("y", 400),
+      message(Message.MovedPointer({ x: 0, y: 300 })),
+      scrolledTo("y", 910.2),
+      message(Message.ReleasedPointer()),
+      model((current) => expect(current.drag).toEqual(Option.none()))
+    ))
+
+  it("drags the horizontal thumb", () =>
+    story(
+      scrollArea(),
+      given(
+        modelAfter(scrollArea(), measuredWith(), [
+          Message.PressedScrollbar({ axis: "x", pointer: 100, offset: 5, track })
+        ])
+      ),
+      message(Message.MovedPointer({ x: 150, y: 0 })),
+      Command.expectExact(ScrollViewport),
+      Command.resolve(ScrollViewport, ScrollAreaCommandMessage.Scrolled())
+    ))
+
+  it("scrolls with the wheel", () => {
+    story(scrollArea(), given(measuredWith()), message(Message.Wheeled({ axis: "y", delta: 40 })), scrolledTo("y", 40))
+    story(scrollArea(), given(measuredWith()), message(Message.Wheeled({ axis: "x", delta: 40 })), scrolledTo("x", 40))
+  })
+
+  it("does nothing before it is measured or without a drag", () => {
     const blind = init({ id: "area" })
-    expect(update(blind, Message.PressedScrollbar({ axis: "y", pointer: 200, offset: 0, track })).effect).toEqual({
-      _tag: "None"
-    })
-    expect(update(measured, Message.Wheeled({ axis: "y", delta: 40 })).effect).toEqual({
-      _tag: "ScrollTo",
-      axis: "y",
-      position: 40
-    })
-    expect(update(measured, Message.Wheeled({ axis: "x", delta: 40 })).effect).toEqual({
-      _tag: "ScrollTo",
-      axis: "x",
-      position: 40
-    })
-    expect(update(blind, Message.Wheeled({ axis: "y", delta: 40 })).effect).toEqual({ _tag: "None" })
-    expect(update(blind, Message.CompletedScroll()).model).toBe(blind)
+    story(scrollArea(), given(measuredWith()), message(Message.MovedPointer({ x: 0, y: 0 })), Command.expectNone())
+    story(
+      scrollArea(),
+      given(blind),
+      message(Message.PressedScrollbar({ axis: "y", pointer: 200, offset: 0, track })),
+      Command.expectNone()
+    )
+    story(scrollArea(), given(blind), message(Message.Wheeled({ axis: "y", delta: 40 })), Command.expectNone())
+    story(
+      withDefaults,
+      given(blind),
+      message(Message.CompletedScroll()),
+      model((current) => expect(current).toEqual(blind))
+    )
   })
 })

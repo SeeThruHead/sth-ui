@@ -1,5 +1,20 @@
 import { describe, expect, it } from "@effect/vitest"
+import { Story } from "foldkit/test"
+import { listingOutMessages } from "@sth-ui/testing/Story.ts"
 import { fractionAt, handledKeys, init, Message, OutMessage, update, valueAt } from "./model.ts"
+import type { ColorSliderContext, Model } from "./model.ts"
+
+const { expectNoOutMessage, expectOutMessage, given, message, model, story } = Story
+
+type Step = Parameters<typeof story<Model, Message, ReadonlyArray<OutMessage>>>[1]
+
+const colourSlider = (context: ColorSliderContext) =>
+  listingOutMessages((current: Model, sent: Message) => update(current, sent, context))
+
+const keyed = (context: ColorSliderContext, key: string, ...steps: ReadonlyArray<Step>) =>
+  story(colourSlider(context), given(init({ id: "hue" })), message(Message.PressedKey({ key })), ...steps)
+
+const dragging = (expected: boolean) => model<Model>((current) => expect(current.dragging).toBe(expected))
 
 const alpha = { value: 0.5, maxValue: 1, round: false, decimals: 2 }
 
@@ -21,30 +36,41 @@ describe("colour slider values", () => {
 })
 
 describe("colour slider dragging", () => {
-  it("starts on press, follows the pointer and ends on release", () => {
-    const model = init({ id: "alpha" })
-    const pressed = update(model, Message.Pressed({ x: 250, track }), alpha)
-    expect(pressed.model.dragging).toBe(true)
-    expect(pressed.outMessages).toEqual([OutMessage.ScrubStarted(), OutMessage.Changed({ value: 0.75 })])
-    const moved = update(pressed.model, Message.Moved({ x: 120 }), alpha)
-    expect(moved.outMessages).toEqual([OutMessage.Changed({ value: 0.1 })])
-    const released = update(moved.model, Message.Released(), alpha)
-    expect(released.model.dragging).toBe(false)
-    expect(released.outMessages).toEqual([OutMessage.ChangeEnded({ value: 0.1 }), OutMessage.ScrubEnded()])
-    expect(update(model, Message.Moved({ x: 120 }), alpha).outMessages).toEqual([])
-    expect(update(model, Message.Released(), alpha).outMessages).toEqual([])
-  })
+  it("starts on press, follows the pointer and ends on release", () =>
+    story(
+      colourSlider(alpha),
+      given(init({ id: "alpha" })),
+      message(Message.Pressed({ x: 250, track })),
+      dragging(true),
+      expectOutMessage([OutMessage.ScrubStarted(), OutMessage.Changed({ value: 0.75 })]),
+      message(Message.Moved({ x: 120 })),
+      expectOutMessage([OutMessage.Changed({ value: 0.1 })]),
+      message(Message.Released()),
+      dragging(false),
+      expectOutMessage([OutMessage.ChangeEnded({ value: 0.1 }), OutMessage.ScrubEnded()])
+    ))
+
+  it("ignores moves and releases without a press", () =>
+    story(
+      colourSlider(alpha),
+      given(init({ id: "alpha" })),
+      message(Message.Moved({ x: 120 })),
+      expectNoOutMessage(),
+      message(Message.Released()),
+      expectNoOutMessage()
+    ))
 
   it("steps five percent with the arrow keys", () => {
-    const model = init({ id: "hue" })
-    expect(update(model, Message.PressedKey({ key: "ArrowRight" }), hue).outMessages).toEqual([
-      OutMessage.Changed({ value: 198 }),
-      OutMessage.ChangeEnded({ value: 198 })
-    ])
-    expect(update(model, Message.PressedKey({ key: "ArrowLeft" }), { ...hue, value: 0 }).outMessages).toEqual([
-      OutMessage.Changed({ value: 0 }),
-      OutMessage.ChangeEnded({ value: 0 })
-    ])
-    expect(update(model, Message.PressedKey({ key: "Enter" }), hue).outMessages).toEqual([])
+    keyed(
+      hue,
+      "ArrowRight",
+      expectOutMessage([OutMessage.Changed({ value: 198 }), OutMessage.ChangeEnded({ value: 198 })])
+    )
+    keyed(
+      { ...hue, value: 0 },
+      "ArrowLeft",
+      expectOutMessage([OutMessage.Changed({ value: 0 }), OutMessage.ChangeEnded({ value: 0 })])
+    )
+    keyed(hue, "Enter", expectNoOutMessage())
   })
 })

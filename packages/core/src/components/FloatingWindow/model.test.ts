@@ -1,5 +1,7 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Option } from "effect"
+import { Story } from "foldkit/test"
+import { listingOutMessages, modelAfter } from "@sth-ui/testing/Story.ts"
 import { init, Message, OutMessage, placementOf, update } from "./model.ts"
 import type { FloatingWindowRules, Gesture, Model } from "./model.ts"
 
@@ -16,81 +18,137 @@ const gesture = (kind: "drag" | "resize", overrides: Partial<Gesture> = {}): Ges
   ...overrides
 })
 
-const pressed = (kind: "drag" | "resize", overrides: Partial<Gesture> = {}): Model =>
-  update(init({ id: "window" }), Message.Pressed({ gesture: gesture(kind, overrides) })).model
+const { expectNoOutMessage, expectOutMessage, given, message, model, story } = Story
 
-const moveTo = (model: Model, x: number, y: number, rules?: FloatingWindowRules) =>
-  update(model, Message.MovedPointer({ x, y }), rules)
+type Step = Parameters<typeof story<Model, Message, ReadonlyArray<OutMessage>>>[1]
+
+const floatingWindow = (rules: FloatingWindowRules = {}) =>
+  listingOutMessages((current: Model, sent: Message) => update(current, sent, rules))
+
+const withDefaults = listingOutMessages((current: Model, sent: Message) => update(current, sent))
+
+const fresh = init({ id: "window" })
+
+const pressed = (kind: "drag" | "resize", overrides: Partial<Gesture> = {}): Model =>
+  modelAfter(floatingWindow(), fresh, [Message.Pressed({ gesture: gesture(kind, overrides) })])
+
+const position = (expected: { readonly x: number; readonly y: number }) =>
+  model<Model>((current) => expect(current.position).toEqual(Option.some(expected)))
+
+const size = (expected: { readonly width: number; readonly height: number }) =>
+  model<Model>((current) => expect(current.size).toEqual(Option.some(expected)))
+
+const moveTo = (from: Model, x: number, y: number, rules: FloatingWindowRules, ...steps: ReadonlyArray<Step>) =>
+  story(floatingWindow(rules), given(from), message(Message.MovedPointer({ x, y })), ...steps)
+
+const unchanged = (from: Model, sent: Message) =>
+  story(
+    withDefaults,
+    given(from),
+    message(sent),
+    model((current) => expect(current).toEqual(from)),
+    expectNoOutMessage()
+  )
 
 describe("FloatingWindow model", () => {
-  it("places the window once, and setPosition moves it again", () => {
-    const placed = update(init({ id: "window" }), Message.Placed({ x: 10, y: 20 }))
-    expect(placed.model.position).toEqual(Option.some({ x: 10, y: 20 }))
-    expect(placed.outMessages).toEqual([OutMessage.PositionChanged({ x: 10, y: 20 })])
-    expect(update(placed.model, Message.Placed({ x: 99, y: 99 })).model.position).toEqual(Option.some({ x: 10, y: 20 }))
-    expect(update(placed.model, Message.Unplaced()).model).toBe(placed.model)
-    expect(update(placed.model, Message.Positioned({ x: 99, y: 99 })).model.position).toEqual(
-      Option.some({ x: 99, y: 99 })
-    )
-  })
+  it("places the window once, and setPosition moves it again", () =>
+    story(
+      withDefaults,
+      given(fresh),
+      message(Message.Placed({ x: 10, y: 20 })),
+      position({ x: 10, y: 20 }),
+      expectOutMessage([OutMessage.PositionChanged({ x: 10, y: 20 })]),
+      message(Message.Placed({ x: 99, y: 99 })),
+      position({ x: 10, y: 20 }),
+      message(Message.Unplaced()),
+      position({ x: 10, y: 20 }),
+      message(Message.Positioned({ x: 99, y: 99 })),
+      position({ x: 99, y: 99 })
+    ))
+
+  it("starts a drag on press", () =>
+    story(
+      floatingWindow(),
+      given(fresh),
+      message(Message.Pressed({ gesture: gesture("drag") })),
+      expectOutMessage([OutMessage.DragStarted()])
+    ))
 
   it("drags by the pointer's travel, clamped to the viewport", () => {
     const dragging = pressed("drag")
-    expect(update(init({ id: "window" }), Message.Pressed({ gesture: gesture("drag") })).outMessages).toEqual([
-      OutMessage.DragStarted()
-    ])
-    expect(moveTo(dragging, 130, 160).model.position).toEqual(Option.some({ x: 80, y: 100 }))
-    expect(moveTo(dragging, 2000, 2000).model.position).toEqual(Option.some({ x: 600, y: 480 }))
-    expect(moveTo(dragging, -500, -500).model.position).toEqual(Option.some({ x: 0, y: 0 }))
-    expect(moveTo(dragging, 2000, 2000, { constrainOffset: 20 }).model.position).toEqual(
-      Option.some({ x: 580, y: 460 })
-    )
-    expect(moveTo(dragging, 2000, 2000, { constrainToViewport: false }).model.position).toEqual(
-      Option.some({ x: 1950, y: 1940 })
-    )
-    expect(moveTo(dragging, 130, 160, { axis: "x" }).model.position).toEqual(Option.some({ x: 80, y: 40 }))
-    expect(moveTo(dragging, 130, 160, { axis: "y" }).model.position).toEqual(Option.some({ x: 50, y: 100 }))
+    moveTo(dragging, 130, 160, {}, position({ x: 80, y: 100 }))
+    moveTo(dragging, 2000, 2000, {}, position({ x: 600, y: 480 }))
+    moveTo(dragging, -500, -500, {}, position({ x: 0, y: 0 }))
+    moveTo(dragging, 2000, 2000, { constrainOffset: 20 }, position({ x: 580, y: 460 }))
+    moveTo(dragging, 2000, 2000, { constrainToViewport: false }, position({ x: 1950, y: 1940 }))
+    moveTo(dragging, 130, 160, { axis: "x" }, position({ x: 80, y: 40 }))
+    moveTo(dragging, 130, 160, { axis: "y" }, position({ x: 50, y: 100 }))
   })
 
   it("ends a drag or a resize, and ignores pointers without one", () => {
-    const idle = init({ id: "window" })
-    expect(update(pressed("drag"), Message.ReleasedPointer()).outMessages).toEqual([OutMessage.DragEnded()])
-    expect(update(pressed("resize"), Message.ReleasedPointer()).outMessages).toEqual([OutMessage.ResizeEnded()])
-    expect(update(idle, Message.ReleasedPointer()).outMessages).toEqual([])
-    expect(moveTo(idle, 10, 10)).toEqual({ model: idle, commands: [], outMessages: [] })
+    story(
+      withDefaults,
+      given(pressed("drag")),
+      message(Message.ReleasedPointer()),
+      expectOutMessage([OutMessage.DragEnded()])
+    )
+    story(
+      withDefaults,
+      given(pressed("resize")),
+      message(Message.ReleasedPointer()),
+      expectOutMessage([OutMessage.ResizeEnded()])
+    )
+    unchanged(fresh, Message.ReleasedPointer())
+    unchanged(fresh, Message.MovedPointer({ x: 10, y: 10 }))
   })
+
+  it("starts a resize on press", () =>
+    story(
+      floatingWindow(),
+      given(fresh),
+      message(Message.Pressed({ gesture: gesture("resize") })),
+      expectOutMessage([OutMessage.ResizeStarted()])
+    ))
 
   it("resizes from the corner within the dimensions and the viewport", () => {
     const resizing = pressed("resize")
-    expect(update(init({ id: "window" }), Message.Pressed({ gesture: gesture("resize") })).outMessages).toEqual([
-      OutMessage.ResizeStarted()
-    ])
-    expect(moveTo(resizing, 150, 130).model.size).toEqual(Option.some({ width: 250, height: 150 }))
-    expect(moveTo(resizing, 150, 130).outMessages).toEqual([OutMessage.SizeChanged({ width: 250, height: 150 })])
     const dimensions = { minWidth: 180, maxWidth: 300, minHeight: 100, maxHeight: 200 }
-    expect(moveTo(resizing, 1000, 1000, { dimensions }).model.size).toEqual(Option.some({ width: 300, height: 200 }))
-    expect(moveTo(resizing, -1000, -1000, { dimensions }).model.size).toEqual(Option.some({ width: 180, height: 100 }))
-    expect(moveTo(resizing, 5000, 5000).model.size).toEqual(Option.some({ width: 750, height: 560 }))
-    expect(moveTo(resizing, 5000, 5000, { constrainOffset: 10 }).model.size).toEqual(
-      Option.some({ width: 740, height: 550 })
+    moveTo(
+      resizing,
+      150,
+      130,
+      {},
+      size({ width: 250, height: 150 }),
+      expectOutMessage([OutMessage.SizeChanged({ width: 250, height: 150 })])
     )
-    expect(moveTo(resizing, 5000, 5000, { constrainToViewport: false }).model.size).toEqual(
-      Option.some({ width: 5100, height: 5020 })
-    )
+    moveTo(resizing, 1000, 1000, { dimensions }, size({ width: 300, height: 200 }))
+    moveTo(resizing, -1000, -1000, { dimensions }, size({ width: 180, height: 100 }))
+    moveTo(resizing, 5000, 5000, {}, size({ width: 750, height: 560 }))
+    moveTo(resizing, 5000, 5000, { constrainOffset: 10 }, size({ width: 740, height: 550 }))
+    moveTo(resizing, 5000, 5000, { constrainToViewport: false }, size({ width: 5100, height: 5020 }))
   })
 
-  it("resizes from the keyboard in steps of 10", () => {
-    const dimensions = { initialWidth: 200, initialHeight: 150, maxWidth: 205, minHeight: 145 }
-    const right = update(init({ id: "window" }), Message.PressedResizeKey({ key: "ArrowRight" }), { dimensions })
-    expect(right.model.size).toEqual(Option.some({ width: 205, height: 150 }))
-    const up = update(right.model, Message.PressedResizeKey({ key: "ArrowUp" }), { dimensions })
-    expect(up.model.size).toEqual(Option.some({ width: 205, height: 145 }))
-    const plain = update(init({ id: "window" }), Message.PressedResizeKey({ key: "ArrowDown" }))
-    expect(plain.model.size).toEqual(Option.some({ width: 0, height: 10 }))
-    const left = update(plain.model, Message.PressedResizeKey({ key: "ArrowLeft" }))
-    expect(left.model.size).toEqual(Option.some({ width: -10, height: 10 }))
-    expect(update(left.model, Message.PressedResizeKey({ key: "Enter" })).model).toBe(left.model)
-  })
+  it("resizes from the keyboard in steps of 10, within the dimensions", () =>
+    story(
+      floatingWindow({ dimensions: { initialWidth: 200, initialHeight: 150, maxWidth: 205, minHeight: 145 } }),
+      given(fresh),
+      message(Message.PressedResizeKey({ key: "ArrowRight" })),
+      size({ width: 205, height: 150 }),
+      message(Message.PressedResizeKey({ key: "ArrowUp" })),
+      size({ width: 205, height: 145 })
+    ))
+
+  it("resizes from the keyboard without dimensions, and ignores other keys", () =>
+    story(
+      withDefaults,
+      given(fresh),
+      message(Message.PressedResizeKey({ key: "ArrowDown" })),
+      size({ width: 0, height: 10 }),
+      message(Message.PressedResizeKey({ key: "ArrowLeft" })),
+      size({ width: -10, height: 10 }),
+      message(Message.PressedResizeKey({ key: "Enter" })),
+      size({ width: -10, height: 10 })
+    ))
 
   it("places from any side, falling back to where the window is", () => {
     const box = { left: 30, top: 40, width: 200, height: 100 }

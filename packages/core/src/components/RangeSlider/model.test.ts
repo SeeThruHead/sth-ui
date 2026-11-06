@@ -1,5 +1,7 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Option } from "effect"
+import { Story } from "foldkit/test"
+import { listingOutMessages } from "@sth-ui/testing/Story.ts"
 import {
   changeValue,
   init,
@@ -15,11 +17,36 @@ import {
   thumbId,
   update
 } from "./model.ts"
-import type { RangeValue } from "./model.ts"
+import type { Model, RangeContext, RangeValue } from "./model.ts"
+import { FocusMessage, FocusThumb } from "./focus.ts"
 
-const bounds = { min: 0, max: 100, step: 1 }
+const { Command, expectNoOutMessage, expectOutMessage, given, message, model, story } = Story
+
+const rangeSlider = (rangeContext: RangeContext) =>
+  listingOutMessages((current: Model, sent: Message) => update(current, sent, rangeContext))
 
 const box = { left: 100, top: 50, width: 200, height: 20 }
+
+const context: RangeContext = { value: [20, 80] }
+
+const stepped = init({ id: "range", min: 0, max: 100, step: 5 })
+
+const focused = Command.resolve(FocusThumb, FocusMessage.Focused())
+
+const pressing = (
+  rangeContext: RangeContext,
+  press: { readonly x: number; readonly y: number; readonly box: typeof box; readonly thumb: number | null },
+  expected: RangeValue
+) =>
+  story(
+    rangeSlider(rangeContext),
+    given(stepped),
+    message(Message.PressedTrack(press)),
+    expectOutMessage([OutMessage.Changed({ value: expected })]),
+    focused
+  )
+
+const bounds = { min: 0, max: 100, step: 1 }
 
 describe("RangeSlider model", () => {
   it("snaps positions to the step and finds the nearest thumb", () => {
@@ -87,57 +114,84 @@ describe("RangeSlider model", () => {
     expect(keyValue("Enter", at, 0, bounds, {})).toEqual(Option.none())
   })
 
-  it("presses the track, drags the nearest thumb and ends the drag", () => {
-    const model = init({ id: "range" })
-    const value: RangeValue = [20, 80]
-    const context = { value }
-    const pressed = update(model, Message.PressedTrack({ x: 240, y: 60, box, thumb: null }), context)
-    expect(pressed.model.drag).toEqual(Option.some({ thumb: 1, box }))
-    expect(pressed.outMessages).toEqual([OutMessage.Changed({ value: [20, 70] })])
-    expect(pressed.focus).toEqual(Option.some(1))
-    const moved = update(pressed.model, Message.MovedPointer({ x: 300, y: 60 }), context)
-    expect(moved.outMessages).toEqual([OutMessage.Changed({ value: [20, 100] })])
-    const released = update(pressed.model, Message.ReleasedPointer(), context)
-    expect(released.model.drag).toEqual(Option.none())
-    expect(released.outMessages).toEqual([OutMessage.ChangeEnded({ value: [20, 80] })])
-    expect(update(model, Message.ReleasedPointer(), context).outMessages).toEqual([])
-    expect(update(model, Message.MovedPointer({ x: 1, y: 1 }), context).outMessages).toEqual([])
-    expect(update(model, Message.CompletedFocus(), context).model).toBe(model)
-    expect(thumbId(model, 1)).toBe("range-thumb-1")
+  it("presses the track, focuses the nearest thumb and drags it", () =>
+    story(
+      rangeSlider(context),
+      given(init({ id: "range" })),
+      message(Message.PressedTrack({ x: 240, y: 60, box, thumb: null })),
+      model((current) => expect(current.drag).toEqual(Option.some({ thumb: 1, box }))),
+      expectOutMessage([OutMessage.Changed({ value: [20, 70] })]),
+      Command.expectExact(FocusThumb({ id: "range-thumb-1" })),
+      Command.resolve(FocusThumb, FocusMessage.Focused()),
+      message(Message.MovedPointer({ x: 300, y: 60 })),
+      expectOutMessage([OutMessage.Changed({ value: [20, 100] })]),
+      message(Message.ReleasedPointer()),
+      model((current) => expect(current.drag).toEqual(Option.none())),
+      expectOutMessage([OutMessage.ChangeEnded({ value: [20, 80] })])
+    ))
+
+  it("ignores pointer moves, releases and finished focus without a drag", () => {
+    const fresh = init({ id: "range" })
+    story(rangeSlider(context), given(fresh), message(Message.ReleasedPointer()), expectNoOutMessage())
+    story(rangeSlider(context), given(fresh), message(Message.MovedPointer({ x: 1, y: 1 })), expectNoOutMessage())
+    story(
+      rangeSlider(context),
+      given(fresh),
+      message(Message.CompletedFocus()),
+      model((current) => expect(current).toEqual(fresh))
+    )
+    expect(thumbId(fresh, 1)).toBe("range-thumb-1")
   })
 
-  it("presses a given thumb, maps vertical tracks and the domain, and ignores a disabled slider", () => {
-    const model = init({ id: "range", min: 0, max: 100, step: 5 })
-    const value: RangeValue = [20, 80]
-    const context = { value }
-    const onThumb = update(model, Message.PressedTrack({ x: 110, y: 60, box, thumb: 0 }), context)
-    expect(onThumb.outMessages).toEqual([OutMessage.Changed({ value: [5, 80] })])
-    expect(update(onThumb.model, Message.MovedPointer({ x: 150, y: 60 }), context).outMessages).toEqual([
-      OutMessage.Changed({ value: [25, 80] })
-    ])
-    const second = update(model, Message.PressedTrack({ x: 290, y: 60, box, thumb: 1 }), context)
-    expect(second.outMessages).toEqual([OutMessage.Changed({ value: [20, 95] })])
-    const tall = { left: 0, top: 0, width: 16, height: 200 }
-    const vertical = update(model, Message.PressedTrack({ x: 8, y: 50, box: tall, thumb: null }), {
-      ...context,
-      vertical: true
-    })
-    expect(vertical.outMessages).toEqual([OutMessage.Changed({ value: [20, 75] })])
-    const domain = update(model, Message.PressedTrack({ x: 100, y: 60, box, thumb: 0 }), {
-      ...context,
-      domain: [10, 90]
-    })
-    expect(domain.outMessages).toEqual([OutMessage.Changed({ value: [10, 80] })])
-    expect(
-      update(model, Message.PressedTrack({ x: 100, y: 60, box, thumb: 0 }), { ...context, disabled: true }).outMessages
-    ).toEqual([])
-    expect(update(model, Message.PressedKey({ thumb: 1, key: "ArrowLeft" }), context).outMessages).toEqual([
-      OutMessage.Changed({ value: [20, 75] }),
-      OutMessage.ChangeEnded({ value: [20, 75] })
-    ])
-    expect(
-      update(model, Message.PressedKey({ thumb: 0, key: "ArrowLeft" }), { ...context, disabled: true }).outMessages
-    ).toEqual([])
-    expect(update(model, Message.PressedKey({ thumb: 0, key: "Tab" }), context).outMessages).toEqual([])
+  it("presses a given thumb and drags it by the step", () =>
+    story(
+      rangeSlider(context),
+      given(stepped),
+      message(Message.PressedTrack({ x: 110, y: 60, box, thumb: 0 })),
+      expectOutMessage([OutMessage.Changed({ value: [5, 80] })]),
+      focused,
+      message(Message.MovedPointer({ x: 150, y: 60 })),
+      expectOutMessage([OutMessage.Changed({ value: [25, 80] })])
+    ))
+
+  it("presses the second thumb, a vertical track and within the domain", () => {
+    pressing(context, { x: 290, y: 60, box, thumb: 1 }, [20, 95])
+    pressing(
+      { ...context, vertical: true },
+      { x: 8, y: 50, box: { left: 0, top: 0, width: 16, height: 200 }, thumb: null },
+      [20, 75]
+    )
+    pressing({ ...context, domain: [10, 90] }, { x: 100, y: 60, box, thumb: 0 }, [10, 80])
+  })
+
+  it("steps a thumb from the keyboard", () =>
+    story(
+      rangeSlider(context),
+      given(stepped),
+      message(Message.PressedKey({ thumb: 1, key: "ArrowLeft" })),
+      expectOutMessage([OutMessage.Changed({ value: [20, 75] }), OutMessage.ChangeEnded({ value: [20, 75] })])
+    ))
+
+  it("ignores a disabled slider and keys it does not handle", () => {
+    const disabled = { ...context, disabled: true }
+    story(
+      rangeSlider(disabled),
+      given(stepped),
+      message(Message.PressedTrack({ x: 100, y: 60, box, thumb: 0 })),
+      expectNoOutMessage(),
+      Command.expectNone()
+    )
+    story(
+      rangeSlider(disabled),
+      given(stepped),
+      message(Message.PressedKey({ thumb: 0, key: "ArrowLeft" })),
+      expectNoOutMessage()
+    )
+    story(
+      rangeSlider(context),
+      given(stepped),
+      message(Message.PressedKey({ thumb: 0, key: "Tab" })),
+      expectNoOutMessage()
+    )
   })
 })

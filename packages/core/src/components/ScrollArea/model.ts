@@ -1,5 +1,7 @@
 import { Option, Schema } from "effect"
+import * as Command from "foldkit/command"
 import { defineMessageUnion } from "foldkit/message"
+import { HideAfterDelay, ScrollViewport } from "./commands.ts"
 
 export const Metrics = Schema.Struct({
   scrollTop: Schema.Finite,
@@ -91,14 +93,14 @@ export type OutMessage = typeof OutMessage.Type
 
 export type ScrollAreaType = "auto" | "always" | "scroll" | "hover" | "never"
 
-export type ScrollAreaContext = { readonly type?: ScrollAreaType }
+export type ScrollAreaContext = { readonly type?: ScrollAreaType; readonly scrollHideDelay?: number }
 
-export type Effects =
+type Effects =
   | { readonly _tag: "None" }
   | { readonly _tag: "ScrollTo"; readonly axis: Axis; readonly position: number }
   | { readonly _tag: "HideAfterDelay"; readonly generation: number }
 
-export type Result = {
+type Step = {
   readonly model: Model
   readonly effect: Effects
   readonly outMessages: ReadonlyArray<OutMessage>
@@ -172,7 +174,7 @@ const overflowChange = (model: Model, metrics: Metrics): ReadonlyArray<OutMessag
   return model.overflowing.value === overflowing ? [] : [OutMessage.OverflowChanged({ overflowing })]
 }
 
-const hideLater = (model: Model): Result => {
+const hideLater = (model: Model): Step => {
   const generation = model.generation + 1
 
   const effect: Effects = { _tag: "HideAfterDelay", generation }
@@ -180,14 +182,14 @@ const hideLater = (model: Model): Result => {
   return { model: { ...model, generation }, effect, outMessages: [] }
 }
 
-const unchanged = (model: Model): Result => ({ model, effect: none, outMessages: [] })
+const unchanged = (model: Model): Step => ({ model, effect: none, outMessages: [] })
 
 const sizesOf = (metrics: Metrics, drag: Drag): Sizes =>
   drag.axis === "y"
     ? { content: metrics.scrollHeight, viewport: metrics.clientHeight, track: drag.track }
     : { content: metrics.scrollWidth, viewport: metrics.clientWidth, track: drag.track }
 
-const dragTo = (model: Model, drag: Drag, pointer: number): Result =>
+const dragTo = (model: Model, drag: Drag, pointer: number): Step =>
   Option.match(model.metrics, {
     onNone: () => unchanged(model),
     onSome: (metrics) => ({
@@ -200,7 +202,7 @@ const dragTo = (model: Model, drag: Drag, pointer: number): Result =>
     })
   })
 
-const scrolled = (model: Model, metrics: Metrics, context: ScrollAreaContext): Result => {
+const scrolled = (model: Model, metrics: Metrics, context: ScrollAreaContext): Step => {
   const edges = edgesOf(metrics)
   const next = { ...model, metrics: Option.some(metrics), edges, overflowing: Option.some(overflowsY(metrics)) }
   const outMessages = [
@@ -213,8 +215,8 @@ const scrolled = (model: Model, metrics: Metrics, context: ScrollAreaContext): R
   return { ...hiding, outMessages }
 }
 
-export const update = (model: Model, message: Message, context: ScrollAreaContext = {}): Result =>
-  Message.match<Result>(message, {
+const handle = (model: Model, message: Message, context: ScrollAreaContext): Step =>
+  Message.match<Step>(message, {
     Measured: ({ metrics }) => ({
       model: { ...model, metrics: Option.some(metrics), overflowing: Option.some(overflowsY(metrics)) },
       effect: none,
@@ -252,3 +254,40 @@ export const update = (model: Model, message: Message, context: ScrollAreaContex
       }),
     CompletedScroll: () => unchanged(model)
   })
+
+export type Result = {
+  readonly model: Model
+  readonly commands: ReadonlyArray<Command.Command<Message>>
+  readonly outMessages: ReadonlyArray<OutMessage>
+}
+
+export const viewportId = (model: Model): string => `${model.id}-viewport`
+
+const commandsOf = (
+  model: Model,
+  effect: Effects,
+  context: ScrollAreaContext
+): ReadonlyArray<Command.Command<Message>> => {
+  if (effect._tag === "ScrollTo") {
+    return [
+      Command.mapMessage(ScrollViewport({ id: viewportId(model), axis: effect.axis, position: effect.position }), () =>
+        Message.CompletedScroll()
+      )
+    ]
+  }
+  if (effect._tag === "HideAfterDelay") {
+    return [
+      Command.mapMessage(HideAfterDelay({ delay: context.scrollHideDelay ?? 1000 }), () =>
+        Message.HideElapsed({ generation: effect.generation })
+      )
+    ]
+  }
+
+  return []
+}
+
+export const update = (model: Model, message: Message, context: ScrollAreaContext = {}): Result => {
+  const result = handle(model, message, context)
+
+  return { model: result.model, commands: commandsOf(model, result.effect, context), outMessages: result.outMessages }
+}

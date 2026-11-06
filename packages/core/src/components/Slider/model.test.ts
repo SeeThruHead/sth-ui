@@ -1,6 +1,15 @@
 import { describe, expect, it } from "@effect/vitest"
 import * as FoldkitSlider from "@foldkit/ui/slider"
+import { Story } from "foldkit/test"
+import { listingOutMessages, modelAfter } from "@sth-ui/testing/Story.ts"
 import { restrictedValue, SliderOutMessage, updateWith } from "./model.ts"
+
+const { expectNoOutMessage, expectOutMessage, given, message, story } = Story
+
+const slider = (value: number) =>
+  listingOutMessages((current: FoldkitSlider.Model, sent: FoldkitSlider.Message) =>
+    updateWith(current, sent, { value })
+  )
 
 const model = FoldkitSlider.init({ id: "slider", min: 0, max: 100, step: 1 })
 
@@ -18,22 +27,29 @@ describe("Slider extras, as Mantine's", () => {
     expect(restrictedValue({ value: 50, marks }, 42, false)).toBe(42)
   })
 
-  it("reports changed values and the end of a change", () => {
-    const keyed = updateWith(
-      model,
-      FoldkitSlider.Message.PressedKeyboardNavigation({ direction: "StepIncrement", value: 40 }),
-      { value: 40 }
+  it("reports the changed value and the end of the change from the keyboard", () =>
+    story(
+      slider(40),
+      given(model),
+      message(FoldkitSlider.Message.PressedKeyboardNavigation({ direction: "StepIncrement", value: 40 })),
+      expectOutMessage([SliderOutMessage.ChangedValue({ value: 41 }), SliderOutMessage.ChangeEnded({ value: 41 })])
+    ))
+
+  it("reports a changed value on press and the end of the change on release", () => {
+    story(
+      slider(40),
+      given(model),
+      message(FoldkitSlider.Message.PressedPointer({ value: 30, originValue: 40 })),
+      expectOutMessage([SliderOutMessage.ChangedValue({ value: 30 })])
     )
-    expect(keyed.outMessages).toEqual([
-      SliderOutMessage.ChangedValue({ value: 41 }),
-      SliderOutMessage.ChangeEnded({ value: 41 })
-    ])
-    const pressed = updateWith(model, FoldkitSlider.Message.PressedPointer({ value: 30, originValue: 40 }), {
-      value: 40
-    })
-    expect(pressed.outMessages).toEqual([SliderOutMessage.ChangedValue({ value: 30 })])
-    const released = updateWith(pressed.model, FoldkitSlider.Message.ReleasedDragPointer(), { value: 30 })
-    expect(released.outMessages).toEqual([SliderOutMessage.ChangeEnded({ value: 30 })])
-    expect(updateWith(model, FoldkitSlider.Message.CancelledDrag(), { value: 30 }).outMessages).toEqual([])
+    story(
+      slider(30),
+      given(modelAfter(slider(40), model, [FoldkitSlider.Message.PressedPointer({ value: 30, originValue: 40 })])),
+      message(FoldkitSlider.Message.ReleasedDragPointer()),
+      expectOutMessage([SliderOutMessage.ChangeEnded({ value: 30 })])
+    )
   })
+
+  it("reports nothing when a drag is cancelled", () =>
+    story(slider(30), given(model), message(FoldkitSlider.Message.CancelledDrag()), expectNoOutMessage()))
 })

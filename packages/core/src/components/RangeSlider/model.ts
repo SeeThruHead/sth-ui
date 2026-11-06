@@ -1,5 +1,7 @@
 import { Option, Schema } from "effect"
+import * as Command from "foldkit/command"
 import { defineMessageUnion } from "foldkit/message"
+import { FocusThumb } from "./focus.ts"
 
 export type RangeValue = readonly [number, number]
 
@@ -209,7 +211,7 @@ const fractionAt = (box: Box, x: number, y: number, vertical: boolean) =>
 
 export const thumbId = (model: Model, thumb: number): string => `${model.id}-thumb-${thumb}`
 
-export type Result = {
+type Step = {
   readonly model: Model
   readonly focus: Option.Option<number>
   readonly outMessages: ReadonlyArray<OutMessage>
@@ -225,9 +227,9 @@ const valueAt = (model: Model, context: RangeContext, x: number, y: number, box:
   )
 }
 
-const unchanged = (model: Model): Result => ({ model, focus: Option.none(), outMessages: [] })
+const unchanged = (model: Model): Step => ({ model, focus: Option.none(), outMessages: [] })
 
-export const update = (model: Model, message: Message, context: RangeContext): Result =>
+const handle = (model: Model, message: Message, context: RangeContext): Step =>
   Message.match(message, {
     PressedTrack: ({ x, y, box, thumb }) => {
       if (context.disabled === true) return unchanged(model)
@@ -282,3 +284,22 @@ export const update = (model: Model, message: Message, context: RangeContext): R
       ),
     CompletedFocus: () => unchanged(model)
   })
+
+export type Result = {
+  readonly model: Model
+  readonly commands: ReadonlyArray<Command.Command<Message>>
+  readonly outMessages: ReadonlyArray<OutMessage>
+}
+
+export const update = (model: Model, message: Message, context: RangeContext): Result => {
+  const result = handle(model, message, context)
+
+  return {
+    model: result.model,
+    commands: Option.match(result.focus, {
+      onNone: () => [],
+      onSome: (thumb) => [Command.mapMessage(FocusThumb({ id: thumbId(model, thumb) }), () => Message.CompletedFocus())]
+    }),
+    outMessages: result.outMessages
+  }
+}

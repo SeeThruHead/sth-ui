@@ -1,7 +1,6 @@
 import * as stylex from "@stylexjs/stylex"
-import { Effect, Option, Queue, Schema, Stream } from "effect"
+import { Effect, Option, Predicate, Queue, Stream } from "effect"
 import type { Cause } from "effect"
-import * as Command from "foldkit/command"
 import type { Html, HtmlBuilder } from "foldkit/html"
 import * as Mount from "foldkit/mount"
 import type { Child } from "../../content.ts"
@@ -11,8 +10,8 @@ import { themeColor } from "../../theme/accent.ts"
 import { colors } from "../../theme/tokens.stylex.ts"
 import { rem } from "../../theme/units.ts"
 import { AccordionChevron } from "../Accordion/Accordion.ts"
-import { Action, Message, scrollState, update as updateModel } from "./model.ts"
-import type { Model, ScrollerContext } from "./model.ts"
+import { Message, scrollState, update } from "./model.ts"
+import type { Model } from "./model.ts"
 import { scrollerVars } from "./Scroller.stylex.ts"
 
 export { init, Message, Model, scrollState } from "./model.ts"
@@ -44,33 +43,7 @@ export type ScrollerConfig = ComponentConfig<ScrollerOptions, ScrollerPart>
 
 const containerId = (model: Model) => `${model.id}-container`
 
-const containerOf = (id: string): Option.Option<HTMLElement> => Option.fromNullishOr(document.getElementById(id))
-
 const isRtl = (element: Element): boolean => getComputedStyle(element).direction === "rtl"
-
-const ScrollBy = Command.define("ScrollerScrollBy", {
-  args: { id: Schema.String, amount: Schema.Finite },
-  messages: [Message.CompletedScroll],
-  execute: ({ id, amount }) =>
-    Effect.sync(() => {
-      Option.map(containerOf(id), (container) =>
-        container.scrollBy({ left: isRtl(container) ? -amount : amount, behavior: "smooth" })
-      )
-
-      return Message.CompletedScroll()
-    })
-})
-
-const ScrollTo = Command.define("ScrollerScrollTo", {
-  args: { id: Schema.String, left: Schema.Finite },
-  messages: [Message.CompletedScroll],
-  execute: ({ id, left }) =>
-    Effect.sync(() => {
-      Option.map(containerOf(id), (container) => container.scrollTo({ left, behavior: "instant" }))
-
-      return Message.CompletedScroll()
-    })
-})
 
 const draggedMark = "data-dragged"
 
@@ -92,24 +65,7 @@ const swallowDraggedClick = (container: HTMLElement) => (event: Event) => {
   event.preventDefault()
 }
 
-export const update = (
-  model: Model,
-  message: Message,
-  context: ScrollerContext
-): { readonly model: Model; readonly commands: ReadonlyArray<Command.Command<Message>> } => {
-  const result = updateModel(model, message, context)
-  const id = containerId(model)
-
-  return {
-    model: result.model,
-    commands: result.actions.map((action) =>
-      Action.match(action, {
-        ScrollBy: ({ amount }) => ScrollBy({ id, amount }),
-        ScrollTo: ({ left }) => ScrollTo({ id, left })
-      })
-    )
-  }
-}
+export { update }
 
 const reporter = (queue: Queue.Queue<typeof Message.Scrolled.Type, Cause.Done>, container: HTMLElement) => (): void => {
   Queue.offerUnsafe(
@@ -214,7 +170,7 @@ const styles = stylex.create({
   endChevron: { rotate: "-90deg" }
 })
 
-const sizeOf = (size: number | string): string => (typeof size === "number" ? rem(size) : size)
+const sizeOf = (size: number | string): string => (Predicate.isNumber(size) ? rem(size) : size)
 
 export const Scroller =
   (config: { readonly Scroller?: ScrollerConfig }) =>
