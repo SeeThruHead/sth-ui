@@ -25,6 +25,18 @@ item's `value`. `items` are Mantine's `Menu.Item`s: a `value`, a `label`, `leftS
 `Menu.open(model)` and `Menu.close(model)` open and close it from your own messages, and `Menu.selectItem(model,
 value, index)` chooses an item, as Mantine's `opened` and `onChange`.
 
+## Hover trigger
+
+`trigger="hover"` opens the menu while the pointer is over the target or the dropdown, and `"click-hover"` also opens
+and closes it on click. `openDelay` (0) and `closeDelay` (100) set how long the pointer must stay or leave, in
+milliseconds.
+
+<Example
+  height={420}
+  story="overlays-menu--hover"
+  caption="Hover to open after 100ms; it closes 400ms after the pointer leaves"
+/>
+
 ## Disabled items
 
 A `disabled` item stays in the list but can't be chosen, by pointer or keyboard; arrow keys skip it. Groups without
@@ -66,5 +78,6 @@ target, the target has `aria-haspopup="menu"`, `aria-expanded` and, while open, 
 - Items are data (`items`, `labels`) instead of `Menu.Item`, `Menu.Label` and `Menu.Divider` children; a divider sits
   between each pair of groups.
 - No dropdown arrow: `@foldkit/ui`'s menu has no slot for one.
-- `trigger="hover"`, `closeOnItemClick: false`, submenus, checkbox and radio items, search and `Menu.ContextMenu`
-  are not ported yet.
+- `closeOnItemClick: false`, submenus, checkbox and radio items, search and `Menu.ContextMenu` are not ported yet:
+  `@foldkit/ui`'s menu items take no role or keep-open option and it has no nested menus, and a context menu needs
+  the dropdown anchored at the pointer rather than at a button.

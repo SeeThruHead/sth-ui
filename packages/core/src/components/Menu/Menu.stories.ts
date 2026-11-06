@@ -1,10 +1,11 @@
 import type { Meta, StoryObj } from "@storybook/html-vite"
-import { expect, userEvent, waitFor, within } from "storybook/test"
+import { expect, screen, userEvent, waitFor, within } from "storybook/test"
 import { present } from "../../stories/dom.ts"
 import { demoApp } from "../../stories/harness.ts"
 import * as DisabledDemo from "./demos/disabled.ts"
 import * as OptionsDemo from "./demos/options.ts"
 import * as PositionDemo from "./demos/position.ts"
+import * as HoverDemo from "./demos/hover.ts"
 import * as UsageDemo from "./demos/usage.ts"
 
 const meta: Meta = { title: "Overlays/Menu" }
@@ -199,5 +200,30 @@ export const Options: StoryObj = {
     await expect(Math.round(box(menu).width)).toBe(Math.round(box(button).width))
     await userEvent.click(within(menu).getByRole("menuitem", { name: "Cancel" }))
     await waitFor(() => expect(canvas.getByText("Chose cancel")).toBeVisible(), settled)
+  }
+}
+
+const pointAt = (element: Element) => {
+  const rect = element.getBoundingClientRect()
+  document
+    .elementFromPoint(rect.left + 4, rect.top + 4)
+    ?.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, clientX: rect.left + 4, clientY: rect.top + 4 }))
+}
+
+export const Hover: StoryObj = {
+  render: demoApp(HoverDemo, { centered: "spacious" }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const button = await canvas.findByRole("button", { name: "Hover to open" })
+    pointAt(button)
+    const menu = await screen.findByRole("menu")
+    pointAt(await within(menu).findByRole("menuitem", { name: "Settings" }))
+    await expect(screen.getByRole("menu")).toBeInTheDocument()
+    document.body.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, clientX: 1, clientY: 1 }))
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull(), { timeout: 3000 })
+    pointAt(canvas.getByRole("button", { name: "Hover or click" }))
+    await expect(await screen.findByRole("menu")).toBeInTheDocument()
+    document.body.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, clientX: 1, clientY: 1 }))
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull(), { timeout: 3000 })
   }
 }

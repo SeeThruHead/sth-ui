@@ -1,6 +1,7 @@
 import * as stylex from "@stylexjs/stylex"
 import * as FoldkitMenu from "@foldkit/ui/menu"
-import { Array as Arr, Option } from "effect"
+import { Array as Arr, Duration, Effect, Option, Schema, Stream } from "effect"
+import * as Mount from "foldkit/mount"
 import { childAttributes } from "foldkit/html"
 import type { Html, HtmlBuilder } from "foldkit/html"
 import type { Child } from "../../content.ts"
@@ -47,7 +48,36 @@ export type MenuItem = {
   readonly searchText?: string
 }
 
+export type MenuTrigger = "click" | "hover" | "click-hover"
+
+const isInside = (target: EventTarget | null, ids: ReadonlyArray<string>): boolean =>
+  target instanceof Node && ids.some((id) => document.getElementById(id)?.contains(target) === true)
+
+const hovering = (ids: ReadonlyArray<string>): Stream.Stream<boolean> =>
+  Stream.fromEventListener<PointerEvent>(document, "pointermove").pipe(
+    Stream.map((event) => isInside(event.target, ids))
+  )
+
+const MenuHover = Mount.defineStream("MenuHover", {
+  args: { id: Schema.String, openDelay: Schema.Finite, closeDelay: Schema.Finite },
+  messages: [Message.Opened, Message.Closed],
+  execute: ({ id, openDelay, closeDelay }) =>
+    hovering([buttonId(id), `${id}-items`]).pipe(
+      Stream.changes,
+      Stream.switchMap((hovered) =>
+        Stream.fromEffect(
+          Effect.sleep(Duration.millis(hovered ? openDelay : closeDelay)).pipe(
+            Effect.as(hovered ? Message.Opened({ maybeActiveItemIndex: Option.none() }) : Message.Closed())
+          )
+        )
+      )
+    )
+})
+
 export type MenuOptions = {
+  readonly trigger?: MenuTrigger
+  readonly openDelay?: number
+  readonly closeDelay?: number
   readonly position?: FloatingPlacement
   readonly offset?: number
   readonly width?: "target" | number | (string & {})
@@ -189,7 +219,23 @@ export const Menu =
           isButtonDisabled: props.disabled === true,
           buttonContent: h.span(sx(h, styles.contents), children),
           buttonAttributes: attributes,
-          attributes: childAttributes(sx(h, styles.contents)),
+          attributes: childAttributes([
+            ...sx(h, styles.contents),
+            ...((props.trigger ?? "click") === "click"
+              ? []
+              : [
+                  h.OnMount(
+                    Mount.mapMessage(
+                      MenuHover({
+                        id: props.model.id,
+                        openDelay: props.openDelay ?? 0,
+                        closeDelay: props.closeDelay ?? 100
+                      }),
+                      props.toParentMessage
+                    )
+                  )
+                ])
+          ]),
           itemsAttributes: dropdownAttributes,
           ...(grouped
             ? {

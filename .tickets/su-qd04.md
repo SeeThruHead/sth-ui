@@ -24,3 +24,7 @@ Blocked upstream in part: @foldkit/ui/menu's ItemConfig takes only content and c
 **2026-11-05T23:06:04Z**
 
 When alignItemsLabels lands, add Menu's configurator (demos/configurator.ts with Mantine's alignItemsLabels control, a Configurator story, <Configurator> on the docs page).
+
+**2026-11-05T23:58:42Z**
+
+Hover trigger done: trigger hover/click-hover with openDelay/closeDelay, via a Mount that watches pointermove over the button and the portaled dropdown and emits FoldkitMenu Opened/Closed after the delay (switchMap cancels a pending one); Menu.Model unchanged so Menubar is untouched. Still blocked: checkbox/radio items, closeOnItemClick false, submenus, search, arrow (no hooks in @foldkit/ui menu); Menu.ContextMenu needs anchoring at the pointer, which @foldkit/ui's anchor (button-based) doesn't offer.
