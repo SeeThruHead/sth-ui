@@ -76,6 +76,14 @@ target's width), `radius`, `shadow`, `zIndex` (300) and `withinPortal` (true) wo
 
 <Example height={240} story="overlays-menu--position" caption="right-start, 16px away, 14rem wide" />
 
+## Arrow
+
+`withArrow` adds an arrow pointing at the target, styled like [Popover](/overlays/popover)'s: `arrowSize` (7),
+`arrowOffset` (5, from the dropdown's edge when the position ends in `-start` or `-end`), `arrowRadius` (0) and
+`arrowPosition` (`side`, or `center` for the middle of the dropdown).
+
+<Example height={320} story="overlays-menu--arrow" caption="Open it: bottom-start, a 10px arrow 12px from the edge" />
+
 ## Custom component as target
 
 `target` gets `renderRoot` and passes it to the component that opens the menu, Mantine's `renderRoot`: the
@@ -100,7 +108,7 @@ target, the target has `aria-haspopup="menu"`, `aria-expanded` and, while open, 
   `onClick`.
 - Items are data (`items`, `labels`) instead of `Menu.Item`, `Menu.Label` and `Menu.Divider` children; a divider sits
   between each pair of groups.
-- No dropdown arrow: `@foldkit/ui`'s menu has no slot for one.
+- `arrowPosition: "center"` centres the arrow on the dropdown, not on the target.
 - `Menu.ContextMenu` is the `contextMenu` prop.
 - Checkbox and radio items are items with `kind` and `checked` instead of `Menu.CheckboxItem`, `Menu.RadioItem` and
   their groups: your model holds what is checked. `closeOnItemClick` and the items are also passed to

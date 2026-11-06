@@ -6,6 +6,7 @@ import * as DisabledDemo from "./demos/disabled.ts"
 import * as OptionsDemo from "./demos/options.ts"
 import * as PositionDemo from "./demos/position.ts"
 import * as ContextMenuDemo from "./demos/context-menu.ts"
+import * as ArrowDemo from "./demos/arrow.ts"
 import * as HoverDemo from "./demos/hover.ts"
 import * as SelectableDemo from "./demos/selectable.ts"
 import * as UsageDemo from "./demos/usage.ts"
@@ -331,5 +332,26 @@ export const ChoosingSelectableItems: StoryObj = {
       expect(screen.getByRole("menuitemradio", { name: "Compact" })).toHaveAttribute("aria-checked", "true")
     )
     await expect(canvas.getByText("Showing nothing, oldest, compact")).toBeVisible()
+  }
+}
+
+export const Arrow: StoryObj = {
+  render: demoApp(ArrowDemo, { centered: "spacious" }),
+  play: async ({ canvasElement }) => {
+    await expect(await within(canvasElement).findByRole("button", { name: "Menu with an arrow" })).toBeVisible()
+  }
+}
+
+export const OpeningArrow: StoryObj = {
+  render: demoApp(ArrowDemo, { centered: "spacious" }),
+  play: async ({ canvasElement }) => {
+    await userEvent.click(await within(canvasElement).findByRole("button", { name: "Menu with an arrow" }))
+    const menu = await screen.findByRole("menu")
+    await waitFor(() => expect(menu).toBeVisible())
+    const arrow = present(menu.querySelector<HTMLElement>(":scope > [aria-hidden='true']"))
+    await waitFor(() => expect(arrow.getBoundingClientRect().top).toBeLessThan(menu.getBoundingClientRect().top))
+    await expect(getComputedStyle(arrow).width).toBe("10px")
+    await expect(arrow.offsetLeft).toBe(12)
+    await expect(getComputedStyle(arrow).borderTopLeftRadius).toBe("2px")
   }
 }

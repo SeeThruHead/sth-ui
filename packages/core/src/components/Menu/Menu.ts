@@ -16,6 +16,7 @@ import { colors, fontSize, fontWeight, radius, space } from "../../theme/tokens.
 import type { FloatingPlacement } from "../Floating/FloatingArrow.ts"
 import type { RenderRoot } from "../Button/Button.ts"
 import { CheckboxIcon } from "../Checkbox/Checkbox.ts"
+import { arrowStyles, arrowVars } from "../Floating/FloatingArrow.ts"
 import { dropdownStyles, dropdownWidth } from "../Popover/Popover.ts"
 import { RadioIcon } from "../Radio/Radio.ts"
 import { popoverVars } from "../Popover/Popover.stylex.ts"
@@ -38,7 +39,15 @@ export type OutMessage = FoldkitMenu.OutMessage
 export const init = (config: FoldkitMenu.InitConfig): Model =>
   FoldkitMenu.init({ isAnimated: true, isModal: false, ...config })
 
-export type MenuPart = "dropdown" | "item" | "itemLabel" | "itemSection" | "itemIndicator" | "label" | "divider"
+export type MenuPart =
+  | "dropdown"
+  | "arrow"
+  | "item"
+  | "itemLabel"
+  | "itemSection"
+  | "itemIndicator"
+  | "label"
+  | "divider"
 
 export type MenuItem = {
   readonly value: string
@@ -188,6 +197,11 @@ export type MenuOptions = {
   readonly closeOnItemClick?: boolean
   readonly alignItemsLabels?: "all" | "with-indicators" | "none"
   readonly checkIcon?: Child
+  readonly withArrow?: boolean
+  readonly arrowSize?: number
+  readonly arrowOffset?: number
+  readonly arrowRadius?: number
+  readonly arrowPosition?: "side" | "center"
 }
 
 type ViewInputs = Parameters<typeof bundle.view>[1]
@@ -216,34 +230,45 @@ const withRole = (node: Node, selectable: Selectable): Node => {
 
 const isNode = (child: Node | string): child is Node => !Predicate.isString(child)
 
-const retag = (node: Node, roles: ReadonlyMap<PropertyKey | undefined, Selectable>): Node => {
+type Rewrite = (node: Node) => Node
+
+type Rewrites = ReadonlyMap<PropertyKey | undefined, Rewrite>
+
+const rewrite = (node: Node, rewrites: Rewrites): Node => {
   const children = Option.getOrUndefined(
     Option.map(Option.fromNullishOr(node.children), (list) =>
       list.flatMap((child) => [
         ...[child].filter(Predicate.isString),
-        ...[child].filter(isNode).map((inner) => retag(inner, roles))
+        ...[child].filter(isNode).map((inner) => rewrite(inner, rewrites))
       ])
     )
   )
   const own = { ...node, children }
 
-  return Option.match(Option.fromNullishOr(roles.get(node.key)), {
+  return Option.match(Option.fromNullishOr(rewrites.get(node.key)), {
     onNone: () => own,
-    onSome: (selectable) => withRole(own, selectable)
+    onSome: (change) => change(own)
   })
 }
 
-type Roles = ReadonlyMap<PropertyKey | undefined, Selectable>
+const appended =
+  (extra: Node): Rewrite =>
+  (node) => ({ ...node, children: [...Option.toArray(Option.fromNullishOr(node.children)).flat(), extra] })
 
-const rolesOf = (id: string, items: ReadonlyArray<MenuItem>): Roles =>
-  new Map(
-    items.flatMap((item, index) =>
-      Option.toArray(Option.map(roleOf(item), (role) => [`${id}-item-${index}`, role] as const))
-    )
+const rewritesOf = (id: string, items: ReadonlyArray<MenuItem>, arrow: Option.Option<Node>): Rewrites =>
+  new Map([
+    ...items.flatMap((item, index) =>
+      Option.toArray(
+        Option.map(roleOf(item), (role) => [`${id}-item-${index}`, (node: Node) => withRole(node, role)] as const)
+      )
+    ),
+    ...Option.toArray(Option.map(arrow, (node) => [`${id}-items-container`, appended(node)] as const))
+  ])
+
+const rewrittenView = defineView<Model, Message, ViewInputs & { readonly rewrites: Rewrites }>((model, inputs, h) =>
+  Option.getOrNull(
+    Option.map(Option.fromNullishOr(bundle.view(model, inputs, h)), (node) => rewrite(node, inputs.rewrites))
   )
-
-const selectableView = defineView<Model, Message, ViewInputs & { readonly roles: Roles }>((model, inputs, h) =>
-  Option.getOrNull(Option.map(Option.fromNullishOr(bundle.view(model, inputs, h)), (node) => retag(node, inputs.roles)))
 )
 
 export type MenuContextMenu = {
@@ -351,6 +376,14 @@ export const Menu =
     const getStyles = stylesApi<M, MenuPart>(h, props, config.Menu, "dropdown")
     const position = props.position ?? "bottom"
     const items = props.items
+    const withArrow = props.withArrow === true
+    const arrowSize = props.arrowSize ?? 7
+    const arrow = Option.filter(
+      Option.fromNullishOr(
+        h.div([...getStyles("arrow", arrowStyles.arrow, arrowStyles.bordered), h.AriaHidden(true)], [])
+      ),
+      () => withArrow
+    )
     const itemAt = (index: number): MenuItem => Option.getOrThrow(Arr.get(items, index))
     const itemOf = (value: string): MenuItem => Option.getOrThrow(Arr.findFirst(items, (item) => item.value === value))
     const section = (side: "left" | "right", content: Child | undefined): ReadonlyArray<Html> =>
@@ -410,6 +443,14 @@ export const Menu =
         styles.dropdown,
         stylex.defaultMarker(),
         setVars([popoverVars.zIndex, String(props.zIndex ?? 300)], [popoverVars.width, dropdownWidth(props.width)]),
+        arrowVars({
+          position,
+          arrowSize,
+          arrowOffset: props.arrowOffset ?? 5,
+          arrowRadius: props.arrowRadius ?? 0,
+          arrowPosition: props.arrowPosition ?? "side",
+          centre: "self"
+        }),
         setDefinedStyle(
           ["borderRadius", mapDefined(props.radius, radiusValue)],
           ["boxShadow", mapDefined(props.shadow, shadowValue)]
@@ -421,11 +462,11 @@ export const Menu =
       h.submodel({
         slotId: props.model.id,
         model: props.model,
-        view: selectableView,
+        view: rewrittenView,
         toParentMessage: props.toParentMessage,
         viewInputs: {
           items: values,
-          roles: rolesOf(props.model.id, items),
+          rewrites: rewritesOf(props.model.id, items, arrow),
           itemToConfig: (value, context) => ({ content: itemView(itemOf(value), context.isActive) }),
           isItemDisabled: (_value, index) => itemAt(index).disabled === true,
           itemToSearchText: (value, index) => itemAt(index).searchText ?? value,
@@ -462,7 +503,7 @@ export const Menu =
             : {}),
           anchor: {
             placement: position,
-            gap: props.offset ?? 8,
+            gap: (props.offset ?? 8) + (withArrow ? arrowSize / 2 : 0),
             portal: props.withinPortal ?? true
           },
           ...(props.ariaLabel === undefined ? {} : { ariaLabel: props.ariaLabel })

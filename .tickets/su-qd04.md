@@ -36,3 +36,7 @@ Context menu done (right-click) as the contextMenu prop: the menu's target becom
 **2026-11-06T05:47:45Z**
 
 Checkbox and radio items, closeOnItemClick, closeMenuOnClick, alignItemsLabels and checkIcon done. Items take kind and checked; the rendered tree from foldkit's menu view is rewritten (items found by their key, the item id) to give them role menuitemcheckbox/menuitemradio and aria-checked, which is safe because foldkit finds items by id. Menu.update takes { items, closeOnItemClick } and returns Selected without closing for items that stay open. The view must be one module-level defineView (roles passed as a view input): a new view function per render left the open animation stuck at data-enter, which is likely what broke the long press too. Left: submenus, Menu.Search, arrow, long press.
+
+**2026-11-06T06:02:55Z**
+
+Long press (longPressDelay, touch events) and the dropdown arrow (withArrow, arrowSize, arrowOffset, arrowRadius, arrowPosition with centre self) done. The arrow is appended to foldkit's items container through the same tree rewrite (keyed id-items-container), which is now a map from key to change. Left: submenus, Menu.Search.
