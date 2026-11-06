@@ -1,24 +1,61 @@
 import { describe, expect, it } from "@effect/vitest"
 import { emptyFields } from "../time/clock.ts"
-import { FocusField } from "./focus.ts"
+import { Array as Arr } from "effect"
+import { Story } from "foldkit/test"
+import { listingOutMessages } from "@sth-ui/testing/Story.ts"
+import { FocusField, FocusMessage } from "./focus.ts"
 import { boundsOf, fieldId, formatOf, hiddenValue, init, Message, OutMessage, setValue, update } from "./model.ts"
-import type { TimePickerContext } from "./model.ts"
+import type { Model, TimePickerContext } from "./model.ts"
 
 const twelve: TimePickerContext = { format: "12h" }
 const seconds: TimePickerContext = { withSeconds: true }
 
-const focusOn = (field: string) => [{ selector: `#t-${field}` }]
+const { Command, expectNoOutMessage, expectOutMessage, given, message, model, story } = Story
 
-const targets = (commands: ReadonlyArray<unknown>) => commands.map((command) => Reflect.get(Object(command), "args"))
+type Step = Parameters<typeof story<Model, Message, ReadonlyArray<OutMessage>>>[1]
+
+const timePicker = (context: TimePickerContext) =>
+  listingOutMessages((current: Model, sent: Message) => update(current, sent, context))
+
+const withDefaults = listingOutMessages((current: Model, sent: Message) => update(current, sent))
+
+const step = (from: Model, sent: Message, context: TimePickerContext, ...steps: ReadonlyArray<Step>) =>
+  story(timePicker(context), given(from), message(sent), ...steps, settled)
+
+const focusOn = (field: string) =>
+  Story.steps(
+    Command.expectExact(FocusField({ selector: `#t-${field}` })),
+    Command.resolve(FocusField, FocusMessage.CompletedFocus())
+  )
+
+const settled = Command.resolveAll(...Arr.makeBy(3, () => [FocusField, FocusMessage.CompletedFocus()] as const))
+
+const changed = (value: string) => expectOutMessage([OutMessage.Changed({ value })])
+
+const has = (expected: object) => model<Model>((current) => expect(current).toMatchObject(expected))
+
+const unchanged = (from: Model, sent: Message, context: TimePickerContext = {}) =>
+  step(
+    from,
+    sent,
+    context,
+    model((current) => expect(current).toEqual(from)),
+    expectNoOutMessage(),
+    Command.expectNone()
+  )
 
 const empty = init({ id: "t" })
 
 const filled = init({ id: "t", value: "14:30" })
 
+const pm = init({ id: "t", value: "14:30" }, twelve)
+
 const type = (field: "hours" | "minutes" | "seconds", text: string) => Message.Typed({ field, text })
 
 const key = (field: "hours" | "minutes" | "seconds", pressed: string, wholeSelected = false) =>
   Message.PressedKey({ field, key: pressed, wholeSelected })
+
+const amPmKey = (pressed: string, code = "") => Message.PressedAmPmKey({ key: pressed, code })
 
 describe("time picker state, as Mantine's useTimePicker", () => {
   it("reads the value into fields", () => {
@@ -43,136 +80,149 @@ describe("time picker state, as Mantine's useTimePicker", () => {
     expect(boundsOf("seconds", { secondsStep: 10 })).toEqual({ min: 0, max: 59, step: 10 })
   })
 
-  it("reports the value once the shown fields are filled, and empty once when it stops being whole", () => {
-    const hours = update(empty, type("hours", "9"))
-    expect(hours.model.fields.hours).toBe(9)
-    expect(hours.outMessages).toEqual([])
-    expect(targets(hours.commands)).toEqual(focusOn("minutes"))
-    const minutes = update(hours.model, type("minutes", "07"))
-    expect(minutes.outMessages).toEqual([OutMessage.Changed({ value: "09:07" })])
-    const cleared = update(minutes.model, key("minutes", "Backspace"))
-    expect(cleared.outMessages).toEqual([OutMessage.Changed({ value: "" })])
-    expect(update(cleared.model, key("hours", "Backspace")).outMessages).toEqual([])
-    expect(targets(update(empty, type("hours", "1")).commands)).toEqual(focusOn("hours"))
-    expect(update(empty, type("hours", "x"))).toEqual({ model: empty, commands: [], outMessages: [] })
+  it("reports the value once the shown fields are filled, and empty once when it stops being whole", () =>
+    story(
+      timePicker({}),
+      given(empty),
+      message(type("hours", "9")),
+      has({ fields: { hours: 9 } }),
+      expectNoOutMessage(),
+      focusOn("minutes"),
+      message(type("minutes", "07")),
+      changed("09:07"),
+      settled,
+      message(key("minutes", "Backspace")),
+      changed(""),
+      settled,
+      message(key("hours", "Backspace")),
+      expectNoOutMessage(),
+      settled
+    ))
+
+  it("waits for a second digit that could still follow, and ignores what is not a digit", () => {
+    step(empty, type("hours", "1"), {}, focusOn("hours"))
+    unchanged(empty, type("hours", "x"))
+    step(empty, type("hours", "5"), { type: "duration" }, focusOn("hours"))
   })
 
-  it("moves between fields with the keys and auto-advance", () => {
-    expect(targets(update(filled, key("hours", "ArrowRight")).commands)).toEqual(focusOn("minutes"))
-    expect(targets(update(filled, key("hours", "ArrowLeft")).commands)).toEqual([])
-    expect(targets(update(filled, key("minutes", "ArrowLeft")).commands)).toEqual(focusOn("hours"))
-    expect(targets(update(filled, key("minutes", "ArrowRight")).commands)).toEqual([])
-    expect(targets(update(filled, key("minutes", "ArrowRight"), seconds).commands)).toEqual(focusOn("seconds"))
-    expect(targets(update(filled, key("seconds", "ArrowLeft"), seconds).commands)).toEqual(focusOn("minutes"))
-    expect(targets(update(filled, key("minutes", "ArrowRight"), twelve).commands)).toEqual(focusOn("amPm"))
-    expect(targets(update(filled, key("seconds", "ArrowRight"), { ...twelve, withSeconds: true }).commands)).toEqual(
-      focusOn("amPm")
-    )
-    expect(update(filled, key("hours", "ArrowUp")).outMessages).toEqual([OutMessage.Changed({ value: "15:30" })])
-    expect(update(filled, key("hours", "x"))).toEqual({ model: filled, commands: [], outMessages: [] })
-    expect(targets(update(empty, type("hours", "5"), { type: "duration" }).commands)).toEqual(focusOn("hours"))
+  it("moves between fields with the arrow keys", () => {
+    step(filled, key("hours", "ArrowRight"), {}, focusOn("minutes"))
+    step(filled, key("hours", "ArrowLeft"), {}, Command.expectNone())
+    step(filled, key("minutes", "ArrowLeft"), {}, focusOn("hours"))
+    step(filled, key("minutes", "ArrowRight"), {}, Command.expectNone())
+    step(filled, key("minutes", "ArrowRight"), seconds, focusOn("seconds"))
+    step(filled, key("seconds", "ArrowLeft"), seconds, focusOn("minutes"))
+    step(filled, key("minutes", "ArrowRight"), twelve, focusOn("amPm"))
+    step(filled, key("seconds", "ArrowRight"), { ...twelve, withSeconds: true }, focusOn("amPm"))
+  })
+
+  it("steps a field with the arrow keys, and ignores other keys", () => {
+    step(filled, key("hours", "ArrowUp"), {}, changed("15:30"))
+    unchanged(filled, key("hours", "x"))
   })
 
   it("wraps 12 hour input and turns a left-behind zero into 12", () => {
-    const pm = init({ id: "t", value: "14:30" }, twelve)
-    expect(update(pm, Message.ChoseNumber({ field: "hours", value: 13 }), twelve).model.fields.hours).toBe(1)
-    expect(update(pm, Message.LeftHours({ text: "00" }), twelve).outMessages).toEqual([
-      OutMessage.Changed({ value: "12:30" })
-    ])
-    expect(update(pm, Message.LeftHours({ text: "05" }), twelve).outMessages).toEqual([])
-    expect(update(pm, Message.LeftHours({ text: "" }), twelve).outMessages).toEqual([])
-    expect(update(filled, Message.LeftHours({ text: "00" })).outMessages).toEqual([])
+    step(pm, Message.ChoseNumber({ field: "hours", value: 13 }), twelve, has({ fields: { hours: 1 } }))
+    step(pm, Message.LeftHours({ text: "00" }), twelve, changed("12:30"))
+    step(pm, Message.LeftHours({ text: "05" }), twelve, expectNoOutMessage())
+    step(pm, Message.LeftHours({ text: "" }), twelve, expectNoOutMessage())
+    step(filled, Message.LeftHours({ text: "00" }), {}, expectNoOutMessage())
   })
 
   it("follows Mantine's am/pm keys", () => {
-    const pm = init({ id: "t", value: "14:30" }, twelve)
-    const amPm = (pressed: string, code = "") => update(pm, Message.PressedAmPmKey({ key: pressed, code }), twelve)
-    expect(amPm("Home").outMessages).toEqual([OutMessage.Changed({ value: "02:30" })])
-    expect(amPm("a", "KeyA").model.fields.amPm).toBe("AM")
-    expect(amPm("End").model.fields.amPm).toBe("PM")
-    expect(amPm("p", "KeyP").model.fields.amPm).toBe("PM")
-    expect(amPm("ArrowUp").model.fields.amPm).toBe("AM")
-    expect(
-      update(
-        { ...pm, fields: { ...pm.fields, amPm: "AM" } },
-        Message.PressedAmPmKey({ key: "ArrowDown", code: "" }),
-        twelve
-      ).model.fields.amPm
-    ).toBe("PM")
-    expect(amPm("Backspace").model.fields.amPm).toBeNull()
-    const blank = { ...pm, fields: { ...pm.fields, amPm: null } }
-    expect(targets(update(blank, Message.PressedAmPmKey({ key: "Delete", code: "" }), twelve).commands)).toEqual(
-      focusOn("minutes")
+    step(pm, amPmKey("Home"), twelve, changed("02:30"))
+    step(pm, amPmKey("a", "KeyA"), twelve, has({ fields: { amPm: "AM" } }))
+    step(pm, amPmKey("End"), twelve, has({ fields: { amPm: "PM" } }))
+    step(pm, amPmKey("p", "KeyP"), twelve, has({ fields: { amPm: "PM" } }))
+    step(pm, amPmKey("ArrowUp"), twelve, has({ fields: { amPm: "AM" } }))
+    step({ ...pm, fields: { ...pm.fields, amPm: "AM" } }, amPmKey("ArrowDown"), twelve, has({ fields: { amPm: "PM" } }))
+    step(
+      pm,
+      amPmKey("Backspace"),
+      twelve,
+      model((current) => expect(current.fields.amPm).toBeNull())
     )
-    expect(targets(amPm("ArrowLeft").commands)).toEqual(focusOn("minutes"))
-    const fromAmPm = update(pm, Message.PressedAmPmKey({ key: "ArrowLeft", code: "" }), {
-      ...twelve,
-      withSeconds: true
-    })
-    expect(targets(fromAmPm.commands)).toEqual(focusOn("seconds"))
-    expect(amPm("x").outMessages).toEqual([])
-    expect(update(pm, Message.ChoseAmPm({ value: "AM" }), twelve).outMessages).toEqual([
-      OutMessage.Changed({ value: "02:30" })
-    ])
+    step({ ...pm, fields: { ...pm.fields, amPm: null } }, amPmKey("Delete"), twelve, focusOn("minutes"))
+    step(pm, amPmKey("ArrowLeft"), twelve, focusOn("minutes"))
+    step(pm, amPmKey("ArrowLeft"), { ...twelve, withSeconds: true }, focusOn("seconds"))
+    step(pm, amPmKey("x"), twelve, expectNoOutMessage())
+    step(pm, Message.ChoseAmPm({ value: "AM" }), twelve, changed("02:30"))
   })
 
   it("parses and clamps a paste", () => {
-    expect(update(empty, Message.Pasted({ text: "25:61" }), { max: "20:00" }).outMessages).toEqual([
-      OutMessage.Changed({ value: "20:00" })
-    ])
-    expect(update(empty, Message.Pasted({ text: "07:15" })).model.fields).toEqual({
-      hours: 7,
-      minutes: 15,
-      seconds: null,
-      amPm: null
-    })
-    expect(
-      update(empty, Message.Pasted({ text: "30:00:00" }), { type: "duration", withSeconds: true }).outMessages
-    ).toEqual([OutMessage.Changed({ value: "30:00:00" })])
-    expect(update(empty, Message.Pasted({ text: "nope" })).outMessages).toEqual([])
-    expect(
-      update(empty, Message.Pasted({ text: "7.15" }), {
-        pasteSplit: () => ({ hours: 7, minutes: 15, seconds: null, amPm: null })
-      }).outMessages
-    ).toEqual([OutMessage.Changed({ value: "07:15" })])
+    step(empty, Message.Pasted({ text: "25:61" }), { max: "20:00" }, changed("20:00"))
+    step(
+      empty,
+      Message.Pasted({ text: "07:15" }),
+      {},
+      model((current) => expect(current.fields).toEqual({ hours: 7, minutes: 15, seconds: null, amPm: null }))
+    )
+    step(empty, Message.Pasted({ text: "30:00:00" }), { type: "duration", withSeconds: true }, changed("30:00:00"))
+    step(empty, Message.Pasted({ text: "nope" }), {}, expectNoOutMessage())
+    step(
+      empty,
+      Message.Pasted({ text: "7.15" }),
+      { pasteSplit: () => ({ hours: 7, minutes: 15, seconds: null, amPm: null }) },
+      changed("07:15")
+    )
   })
 
-  it("opens on focus, reports focus once, and clamps on leaving", () => {
-    const opened = update(empty, Message.FocusedField())
-    expect(opened.model).toMatchObject({ opened: true, focused: true })
-    expect(opened.outMessages).toEqual([OutMessage.Focused()])
-    expect(update(opened.model, Message.FocusedField()).outMessages).toEqual([])
-    expect(update(empty, Message.FocusedField(), { disabled: true }).model.opened).toBe(false)
-    expect(targets(update(empty, Message.ClickedRoot()).commands)).toEqual(focusOn("hours"))
+  it("opens on focus and reports focus once", () =>
+    story(
+      timePicker({}),
+      given(empty),
+      message(Message.FocusedField()),
+      has({ opened: true, focused: true }),
+      expectOutMessage([OutMessage.Focused()]),
+      message(Message.FocusedField()),
+      expectNoOutMessage()
+    ))
+
+  it("stays closed while disabled, and focuses the hours on a click", () => {
+    step(empty, Message.FocusedField(), { disabled: true }, has({ opened: false }))
+    step(empty, Message.ClickedRoot(), {}, focusOn("hours"))
+  })
+
+  it("clamps on leaving", () => {
     const late = { ...filled, opened: true, focused: true }
-    const clamped = update(late, Message.LeftFields(), { max: "12:00" })
-    expect(clamped.model).toMatchObject({ opened: false, focused: false, fields: { hours: 12, minutes: 0 } })
-    expect(clamped.outMessages).toEqual([OutMessage.Changed({ value: "12:00" }), OutMessage.Blurred()])
-    expect(update(late, Message.LeftFields(), { min: "12:00" }).outMessages).toEqual([OutMessage.Blurred()])
-    expect(update(late, Message.LeftFields()).outMessages).toEqual([OutMessage.Blurred()])
+    step(
+      late,
+      Message.LeftFields(),
+      { max: "12:00" },
+      has({ opened: false, focused: false, fields: { hours: 12, minutes: 0 } }),
+      expectOutMessage([OutMessage.Changed({ value: "12:00" }), OutMessage.Blurred()])
+    )
+    step(late, Message.LeftFields(), { min: "12:00" }, expectOutMessage([OutMessage.Blurred()]))
+    step(late, Message.LeftFields(), {}, expectOutMessage([OutMessage.Blurred()]))
   })
 
-  it("clears, takes presets and ignores edits when read only", () => {
-    const cleared = update(filled, Message.Cleared())
-    expect(cleared.model).toEqual({ ...filled, fields: emptyFields, wasInvalid: true })
-    expect(targets(cleared.commands)).toEqual(focusOn("hours"))
-    expect(cleared.outMessages).toEqual([OutMessage.Changed({ value: "" })])
+  it("clears and focuses the hours", () => {
+    step(
+      filled,
+      Message.Cleared(),
+      {},
+      model((current) => expect(current).toEqual({ ...filled, fields: emptyFields, wasInvalid: true })),
+      changed(""),
+      focusOn("hours")
+    )
     expect(FocusField({ selector: "#x" }).name).toBe("TimePickerFocusField")
+  })
+
+  it("takes presets, closing the dropdown when asked", () => {
     const open = { ...filled, opened: true }
-    expect(update(open, Message.ChosePreset({ value: "09:15" })).model).toMatchObject({
-      opened: true,
-      fields: { hours: 9, minutes: 15 }
-    })
-    expect(
-      update(open, Message.ChosePreset({ value: "09:15" }), { closeDropdownOnPresetSelect: true }).model.opened
-    ).toBe(false)
-    expect(update(filled, type("hours", "9"), { readOnly: true })).toEqual({
-      model: filled,
-      commands: [],
-      outMessages: []
-    })
-    expect(update(filled, Message.FocusedField(), { readOnly: true }).model.focused).toBe(true)
-    expect(update(filled, Message.CompletedFocus())).toEqual({ model: filled, commands: [], outMessages: [] })
+    step(open, Message.ChosePreset({ value: "09:15" }), {}, has({ opened: true, fields: { hours: 9, minutes: 15 } }))
+    step(open, Message.ChosePreset({ value: "09:15" }), { closeDropdownOnPresetSelect: true }, has({ opened: false }))
+  })
+
+  it("ignores edits when read only, and finished focus", () => {
+    unchanged(filled, type("hours", "9"), { readOnly: true })
+    step(filled, Message.FocusedField(), { readOnly: true }, has({ focused: true }))
+    story(
+      withDefaults,
+      given(filled),
+      message(Message.CompletedFocus()),
+      model((current) => expect(current).toEqual(filled))
+    )
   })
 
   it("can be given a value and gives the hidden value", () => {

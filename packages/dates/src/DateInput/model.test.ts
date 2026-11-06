@@ -1,7 +1,26 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Option } from "effect"
 import * as Calendar from "../Calendar/model.ts"
+import { Story } from "foldkit/test"
+import { listingOutMessages, modelAfter } from "@sth-ui/testing/Story.ts"
 import { init, Message, OutMessage, setValue, update } from "./model.ts"
+import type { DateInputContext, Model } from "./model.ts"
+
+const { expectNoOutMessage, expectOutMessage, given, message, model, story } = Story
+
+type Step = Parameters<typeof story<Model, Message, ReadonlyArray<OutMessage>>>[1]
+
+const dateInput = (context: DateInputContext) =>
+  listingOutMessages((current: Model, sent: Message) => update(current, sent, context))
+
+const withDefaults = listingOutMessages((current: Model, sent: Message) => update(current, sent))
+
+const step = (from: Model, sent: Message, context: DateInputContext, ...steps: ReadonlyArray<Step>) =>
+  story(dateInput(context), given(from), message(sent), ...steps)
+
+const has = (expected: object) => model<Model>((current) => expect(current).toMatchObject(expected))
+
+const changed = (value: string | null) => expectOutMessage([OutMessage.Changed({ value })])
 
 const today = "2024-05-09"
 
@@ -19,65 +38,92 @@ describe("date input state, as Mantine's DateInput", () => {
   })
 
   it("opens on focus and click, and closes on Escape", () => {
-    expect(update(empty, Message.Focused()).model.opened).toBe(true)
-    const open = update(empty, Message.Clicked()).model
-    expect(open.opened).toBe(true)
-    expect(update(open, Message.PressedEscape()).model.opened).toBe(false)
-    expect(update(open, Message.Anchored())).toEqual({ model: open, outMessages: [] })
+    story(withDefaults, given(empty), message(Message.Focused()), has({ opened: true }))
+    story(
+      withDefaults,
+      given(empty),
+      message(Message.Clicked()),
+      has({ opened: true }),
+      message(Message.Anchored()),
+      has({ opened: true }),
+      expectNoOutMessage(),
+      message(Message.PressedEscape()),
+      has({ opened: false })
+    )
   })
 
   it("takes a typed date that parses and is within the limits", () => {
-    const typed = update(empty, Message.Typed({ text: "June 3, 2024" }))
-    expect(typed.outMessages).toEqual([OutMessage.Changed({ value: "2024-06-03" })])
-    expect(typed.model.calendar.date).toBe("2024-06-01")
-    expect(typed.model.text).toBe("June 3, 2024")
-    expect(typed.model.opened).toBe(true)
-    expect(update(empty, Message.Typed({ text: "June 3" })).outMessages).toEqual([])
-    expect(update(empty, Message.Typed({ text: "2024-06-03" }), { maxDate: "2024-05-31" }).outMessages).toEqual([])
-    expect(
-      update(empty, Message.Typed({ text: "3.6.24" }), { dateParser: () => Option.some("2024-06-03") }).model.value
-    ).toBe("2024-06-03")
+    step(
+      empty,
+      Message.Typed({ text: "June 3, 2024" }),
+      {},
+      changed("2024-06-03"),
+      has({ text: "June 3, 2024", opened: true, calendar: { date: "2024-06-01" } })
+    )
+    step(empty, Message.Typed({ text: "June 3" }), {}, expectNoOutMessage())
+    step(empty, Message.Typed({ text: "2024-06-03" }), { maxDate: "2024-05-31" }, expectNoOutMessage())
+    step(
+      empty,
+      Message.Typed({ text: "3.6.24" }),
+      { dateParser: () => Option.some("2024-06-03") },
+      has({ value: "2024-06-03" })
+    )
   })
 
   it("clears on empty text only when clearable or deselectable", () => {
-    expect(update(filled, Message.Typed({ text: " " })).outMessages).toEqual([])
-    expect(update(filled, Message.Typed({ text: "" }), { clearable: true }).outMessages).toEqual([
-      OutMessage.Changed({ value: null })
-    ])
-    expect(update(filled, Message.Typed({ text: "" }), { allowDeselect: true }).model.value).toBeNull()
+    step(filled, Message.Typed({ text: " " }), {}, expectNoOutMessage())
+    step(filled, Message.Typed({ text: "" }), { clearable: true }, changed(null))
+    step(filled, Message.Typed({ text: "" }), { allowDeselect: true }, has({ value: null }))
   })
 
   it("puts the formatted value back on blur unless fixOnBlur is off", () => {
-    const half = update({ ...filled, opened: true }, Message.Typed({ text: "May 1" })).model
-    expect(update(half, Message.Blurred()).model).toEqual({ ...half, opened: false, text: "May 14, 2024" })
-    expect(update(half, Message.Blurred(), { fixOnBlur: false }).model.text).toBe("May 1")
+    const half = modelAfter(withDefaults, { ...filled, opened: true }, [Message.Typed({ text: "May 1" })])
+    step(
+      half,
+      Message.Blurred(),
+      {},
+      model((current) => expect(current).toEqual({ ...half, opened: false, text: "May 14, 2024" }))
+    )
+    step(half, Message.Blurred(), { fixOnBlur: false }, has({ text: "May 1" }))
   })
 
   it("picks a day, deselecting it when clearable", () => {
-    const picked = update({ ...empty, opened: true }, Message.PickedDay({ date: "2024-05-20" }))
-    expect(picked.model).toMatchObject({ value: "2024-05-20", text: "May 20, 2024", opened: false })
-    expect(update(filled, Message.PickedDay({ date: "2024-05-14" })).model.value).toBe("2024-05-14")
-    expect(update(filled, Message.PickedDay({ date: "2024-05-14" }), { clearable: true }).model).toMatchObject({
-      value: null,
-      text: ""
-    })
-    expect(
-      update(filled, Message.PickedDay({ date: "2024-05-14" }), { clearable: true, allowDeselect: false }).model.value
-    ).toBe("2024-05-14")
+    step(
+      { ...empty, opened: true },
+      Message.PickedDay({ date: "2024-05-20" }),
+      {},
+      has({ value: "2024-05-20", text: "May 20, 2024", opened: false })
+    )
+    step(filled, Message.PickedDay({ date: "2024-05-14" }), {}, has({ value: "2024-05-14" }))
+    step(filled, Message.PickedDay({ date: "2024-05-14" }), { clearable: true }, has({ value: null, text: "" }))
+    step(
+      filled,
+      Message.PickedDay({ date: "2024-05-14" }),
+      { clearable: true, allowDeselect: false },
+      has({ value: "2024-05-14" })
+    )
   })
 
   it("applies presets, clears and pages", () => {
-    expect(update(empty, Message.ChosePreset({ value: "2023-12-25" })).model).toMatchObject({
-      value: "2023-12-25",
-      calendar: { date: "2023-12-01" }
-    })
-    expect(update(filled, Message.ChosePreset({ value: null })).model.value).toBeNull()
-    expect(update(filled, Message.Cleared())).toEqual({
-      model: { ...filled, value: null, text: "" },
-      outMessages: [OutMessage.Changed({ value: null })]
-    })
-    expect(update(empty, Message.GotCalendar({ message: Calendar.Message.Next() })).model.calendar.date).toBe(
-      "2024-06-01"
+    step(
+      empty,
+      Message.ChosePreset({ value: "2023-12-25" }),
+      {},
+      has({ value: "2023-12-25", calendar: { date: "2023-12-01" } })
+    )
+    step(filled, Message.ChosePreset({ value: null }), {}, has({ value: null }))
+    story(
+      withDefaults,
+      given(filled),
+      message(Message.Cleared()),
+      model((current) => expect(current).toEqual({ ...filled, value: null, text: "" })),
+      changed(null)
+    )
+    step(
+      empty,
+      Message.GotCalendar({ message: Calendar.Message.Next() }),
+      {},
+      has({ calendar: { date: "2024-06-01" } })
     )
   })
 

@@ -1,86 +1,134 @@
 import { describe, expect, it } from "@effect/vitest"
 import * as Popover from "@foldkit/ui/popover"
+import { Story } from "foldkit/test"
+import { popoverClosed, popoverOpened } from "@sth-ui/core/testing/popover.ts"
+import { listingOutMessages, modelAfter } from "@sth-ui/testing/Story.ts"
 import * as Calendar from "../Calendar/model.ts"
 import * as Picker from "./model.ts"
 import { defaultDateFormatter, hiddenValue } from "./format.ts"
 import { gotPopover, init, Message, OutMessage, setValue, update } from "./inputModel.ts"
+import type { Model, PickerInputOptions } from "./inputModel.ts"
 
 const today = "2024-05-09"
 
-const opened = (model: ReturnType<typeof init>) => ({ ...model, popover: Popover.open(model.popover).model })
+const { expectNoOutMessage, expectOutMessage, given, message, model, story } = Story
+
+type Step = Parameters<typeof story<Model, Message, ReadonlyArray<OutMessage>>>[1]
+
+const pickerInput = (options: PickerInputOptions) =>
+  listingOutMessages((current: Model, sent: Message) => update(current, sent, options))
+
+const withDefaults = listingOutMessages((current: Model, sent: Message) => update(current, sent))
+
+const step = (from: Model, sent: Message, options: PickerInputOptions, ...steps: ReadonlyArray<Step>) =>
+  story(pickerInput(options), given(from), message(sent), ...steps)
+
+const opened = (from: Model) => ({ ...from, popover: Popover.open(from.popover).model })
 
 const pick = (date: string) => Message.GotPicker({ message: Picker.Message.Picked({ date }) })
 
 const clicked = Message.GotPopover({ message: Popover.Message.ClickedButton() })
 
+const isOpen = (expected: boolean) => model<Model>((current) => expect(current.popover.isOpen).toBe(expected))
+
+const selected = (expected: ReadonlyArray<string>) =>
+  model<Model>((current) => expect(current.picker.selection.value).toEqual(expected))
+
+const range = () => opened(init({ id: "input", today, type: "range" }))
+
 describe("picker inputs, as Mantine's useDatesInput", () => {
   it("opens and closes with the button", () => {
     expect(gotPopover(Popover.Message.ClickedButton())).toEqual(clicked)
-    const model = init({ id: "input", today })
-    const open = update(model, clicked)
-    expect(open.model.popover.isOpen).toBe(true)
-    expect(open.outMessages).toEqual([OutMessage.Opened()])
-    expect(update(open.model, clicked).outMessages).toEqual([OutMessage.Closed()])
-    expect(update(model, Message.GotPopover({ message: Popover.Message.CompletedFocusButton() })).outMessages).toEqual(
-      []
+    story(
+      withDefaults,
+      given(init({ id: "input", today })),
+      message(clicked),
+      isOpen(true),
+      expectOutMessage([OutMessage.Opened()]),
+      popoverOpened(),
+      message(clicked),
+      expectOutMessage([OutMessage.Closed()]),
+      popoverClosed()
+    )
+    step(
+      init({ id: "input", today }),
+      Message.GotPopover({ message: Popover.Message.CompletedFocusButton() }),
+      {},
+      expectNoOutMessage()
     )
   })
 
   it("closes after one date, unless closeOnChange is off", () => {
-    const model = opened(init({ id: "input", today }))
-    const picked = update(model, pick("2024-05-12"))
-    expect(picked.outMessages).toEqual([OutMessage.Changed({ value: ["2024-05-12"] }), OutMessage.Closed()])
-    expect(picked.model.popover.isOpen).toBe(false)
-    const kept = update(model, pick("2024-05-12"), { closeOnChange: false })
-    expect(kept.model.popover.isOpen).toBe(true)
-    expect(kept.outMessages).toEqual([OutMessage.Changed({ value: ["2024-05-12"] })])
+    step(
+      opened(init({ id: "input", today })),
+      pick("2024-05-12"),
+      {},
+      expectOutMessage([OutMessage.Changed({ value: ["2024-05-12"] }), OutMessage.Closed()]),
+      isOpen(false),
+      popoverClosed(1)
+    )
+    step(
+      opened(init({ id: "input", today })),
+      pick("2024-05-12"),
+      { closeOnChange: false },
+      isOpen(true),
+      expectOutMessage([OutMessage.Changed({ value: ["2024-05-12"] })])
+    )
   })
 
-  it("keeps a range open until it has both ends", () => {
-    const model = opened(init({ id: "input", today, type: "range" }))
-    const started = update(model, pick("2024-05-12"))
-    expect(started.model.popover.isOpen).toBe(true)
-    expect(started.model.picker.selection.value).toEqual(["2024-05-12"])
-    expect(
-      update(update(model, pick("2024-05-12"), { closeOnChange: false }).model, pick("2024-05-10"), {
-        closeOnChange: false
-      }).model.popover.isOpen
-    ).toBe(true)
-    const done = update(started.model, pick("2024-05-10"))
-    expect(done.outMessages).toEqual([OutMessage.Changed({ value: ["2024-05-10", "2024-05-12"] }), OutMessage.Closed()])
-  })
+  it("keeps a range open until it has both ends", () =>
+    story(
+      withDefaults,
+      given(range()),
+      message(pick("2024-05-12")),
+      isOpen(true),
+      selected(["2024-05-12"]),
+      message(pick("2024-05-10")),
+      expectOutMessage([OutMessage.Changed({ value: ["2024-05-10", "2024-05-12"] }), OutMessage.Closed()]),
+      popoverClosed(1)
+    ))
 
-  it("drops a half-picked range when it closes", () => {
-    const started = update(opened(init({ id: "input", today, type: "range" })), pick("2024-05-12")).model
-    const closed = update(started, clicked)
-    expect(closed.model.picker.selection.value).toEqual([])
-    expect(closed.outMessages).toEqual([OutMessage.Changed({ value: [] }), OutMessage.Closed()])
-  })
+  it("keeps a whole range open without closeOnChange", () =>
+    story(
+      pickerInput({ closeOnChange: false }),
+      given(range()),
+      message(pick("2024-05-12")),
+      message(pick("2024-05-10")),
+      isOpen(true)
+    ))
+
+  it("drops a half-picked range when it closes", () =>
+    story(
+      withDefaults,
+      given(modelAfter(withDefaults, range(), [pick("2024-05-12")])),
+      message(clicked),
+      selected([]),
+      expectOutMessage([OutMessage.Changed({ value: [] }), OutMessage.Closed()]),
+      popoverClosed(1)
+    ))
 
   it("sorts several dates unless sortDates is off, and stays open", () => {
-    const model = opened(init({ id: "input", today, type: "multiple", value: ["2024-05-20"] }))
-    const picked = update(model, pick("2024-05-02"))
-    expect(picked.model.picker.selection.value).toEqual(["2024-05-02", "2024-05-20"])
-    expect(picked.model.popover.isOpen).toBe(true)
-    expect(update(model, pick("2024-05-02"), { sortDates: false }).model.picker.selection.value).toEqual([
-      "2024-05-20",
-      "2024-05-02"
-    ])
+    const several = opened(init({ id: "input", today, type: "multiple", value: ["2024-05-20"] }))
+    step(several, pick("2024-05-02"), {}, selected(["2024-05-02", "2024-05-20"]), isOpen(true))
+    step(several, pick("2024-05-02"), { sortDates: false }, selected(["2024-05-20", "2024-05-02"]))
   })
 
   it("passes calendar paging through and clears", () => {
-    const model = init({ id: "input", today, value: ["2024-05-12"] })
-    const paged = update(
-      model,
-      Message.GotPicker({ message: Picker.Message.GotCalendar({ message: Calendar.Message.Next() }) })
+    const valued = init({ id: "input", today, value: ["2024-05-12"] })
+    step(
+      valued,
+      Message.GotPicker({ message: Picker.Message.GotCalendar({ message: Calendar.Message.Next() }) }),
+      {},
+      model((current) => expect(current.picker.calendar.date).toBe("2024-06-01")),
+      expectNoOutMessage()
     )
-    expect(paged.model.picker.calendar.date).toBe("2024-06-01")
-    expect(paged.outMessages).toEqual([])
-    expect(update(model, Message.Cleared())).toEqual({
-      model: setValue(model, []),
-      commands: [],
-      outMessages: [OutMessage.Changed({ value: [] })]
-    })
+    step(
+      valued,
+      Message.Cleared(),
+      {},
+      model((current) => expect(current).toEqual(setValue(valued, []))),
+      expectOutMessage([OutMessage.Changed({ value: [] })])
+    )
   })
 })
 

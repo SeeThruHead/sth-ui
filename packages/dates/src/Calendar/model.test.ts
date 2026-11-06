@@ -1,9 +1,30 @@
 import { describe, expect, it } from "@effect/vitest"
+import { Story } from "foldkit/test"
+import { listingOutMessages } from "@sth-ui/testing/Story.ts"
 import { clampLevel, init, Message, OutMessage, setDate, update } from "./model.ts"
+import type { CalendarContext as Context, Model } from "./model.ts"
+
+const { expectNoOutMessage, expectOutMessage, given, message, model, story } = Story
+
+type Step = Parameters<typeof story<Model, Message, ReadonlyArray<OutMessage>>>[1]
 
 const start = init({ id: "calendar", date: "2024-05-17" })
 
+const calendar = (context: Context) =>
+  listingOutMessages((current: Model, sent: Message) => update(current, sent, context))
+
+const withDefaults = listingOutMessages((current: Model, sent: Message) => update(current, sent))
+
+const step = (from: Model, sent: Message, context: Context, ...steps: ReadonlyArray<Step>) =>
+  story(calendar(context), given(from), message(sent), ...steps)
+
 const key = (k: string, ctrlKey = false, shiftKey = false) => Message.PressedPageKey({ key: k, ctrlKey, shiftKey })
+
+const date = (expected: string) => model<Model>((current) => expect(current.date).toBe(expected))
+
+const level = (expected: string) => model<Model>((current) => expect(current.level).toBe(expected))
+
+const is = (expected: Model) => model<Model>((current) => expect(current).toEqual(expected))
 
 describe("calendar state, as Mantine's Calendar", () => {
   it("starts at the month of the date, at the lowest allowed level", () => {
@@ -14,59 +35,78 @@ describe("calendar state, as Mantine's Calendar", () => {
   })
 
   it("pages by month, year or decade, by the columns to scroll", () => {
-    expect(update(start, Message.Next())).toEqual({
-      model: { ...start, date: "2024-06-01" },
-      outMessages: [OutMessage.DateChanged({ date: "2024-06-01" })]
-    })
-    expect(update(start, Message.Previous(), { numberOfColumns: 3 }).model.date).toBe("2024-02-01")
-    expect(update(start, Message.Previous(), { numberOfColumns: 3, columnsToScroll: 1 }).model.date).toBe("2024-04-01")
-    expect(update({ ...start, level: "year" }, Message.Next()).model.date).toBe("2025-05-01")
-    expect(update({ ...start, level: "decade" }, Message.Previous(), { numberOfColumns: 2 }).model.date).toBe(
-      "2004-05-01"
+    story(
+      withDefaults,
+      given(start),
+      message(Message.Next()),
+      is({ ...start, date: "2024-06-01" }),
+      expectOutMessage([OutMessage.DateChanged({ date: "2024-06-01" })])
     )
+    step(start, Message.Previous(), { numberOfColumns: 3 }, date("2024-02-01"))
+    step(start, Message.Previous(), { numberOfColumns: 3, columnsToScroll: 1 }, date("2024-04-01"))
+    step({ ...start, level: "year" }, Message.Next(), {}, date("2025-05-01"))
+    step({ ...start, level: "decade" }, Message.Previous(), { numberOfColumns: 2 }, date("2004-05-01"))
   })
 
   it("goes up a level unless it is the highest allowed", () => {
-    expect(update(start, Message.LevelUp())).toEqual({
-      model: { ...start, level: "year" },
-      outMessages: [OutMessage.LevelChanged({ level: "year" })]
-    })
-    expect(update({ ...start, level: "year" }, Message.LevelUp()).model.level).toBe("decade")
-    expect(update({ ...start, level: "year" }, Message.LevelUp(), { maxLevel: "year" })).toEqual({
-      model: { ...start, level: "year" },
-      outMessages: []
-    })
+    step(
+      start,
+      Message.LevelUp(),
+      {},
+      is({ ...start, level: "year" }),
+      expectOutMessage([OutMessage.LevelChanged({ level: "year" })])
+    )
+    step({ ...start, level: "year" }, Message.LevelUp(), {}, level("decade"))
+    step(
+      { ...start, level: "year" },
+      Message.LevelUp(),
+      { maxLevel: "year" },
+      is({ ...start, level: "year" }),
+      expectNoOutMessage()
+    )
   })
 
   it("goes down into a chosen year or month, and reports the choice", () => {
-    expect(update({ ...start, level: "decade" }, Message.ChoseYear({ year: "2027-01-01" }))).toEqual({
-      model: { ...start, level: "year", date: "2027-01-01" },
-      outMessages: [OutMessage.YearSelected({ year: "2027-01-01" }), OutMessage.LevelChanged({ level: "year" })]
-    })
-    expect(update({ ...start, level: "year" }, Message.ChoseMonth({ month: "2024-09-01" }))).toEqual({
-      model: { ...start, level: "month", date: "2024-09-01" },
-      outMessages: [OutMessage.MonthSelected({ month: "2024-09-01" }), OutMessage.LevelChanged({ level: "month" })]
-    })
-    expect(
-      update({ ...start, level: "year" }, Message.ChoseMonth({ month: "2024-09-01" }), { minLevel: "year" })
-    ).toEqual({
-      model: { ...start, level: "year" },
-      outMessages: [OutMessage.MonthSelected({ month: "2024-09-01" })]
-    })
-    expect(
-      update({ ...start, level: "decade" }, Message.ChoseYear({ year: "2027-01-01" }), { minLevel: "decade" }).model
-        .level
-    ).toBe("decade")
+    step(
+      { ...start, level: "decade" },
+      Message.ChoseYear({ year: "2027-01-01" }),
+      {},
+      is({ ...start, level: "year", date: "2027-01-01" }),
+      expectOutMessage([OutMessage.YearSelected({ year: "2027-01-01" }), OutMessage.LevelChanged({ level: "year" })])
+    )
+    step(
+      { ...start, level: "year" },
+      Message.ChoseMonth({ month: "2024-09-01" }),
+      {},
+      is({ ...start, level: "month", date: "2024-09-01" }),
+      expectOutMessage([OutMessage.MonthSelected({ month: "2024-09-01" }), OutMessage.LevelChanged({ level: "month" })])
+    )
+  })
+
+  it("stays at the lowest allowed level when choosing", () => {
+    step(
+      { ...start, level: "year" },
+      Message.ChoseMonth({ month: "2024-09-01" }),
+      { minLevel: "year" },
+      is({ ...start, level: "year" }),
+      expectOutMessage([OutMessage.MonthSelected({ month: "2024-09-01" })])
+    )
+    step(
+      { ...start, level: "decade" },
+      Message.ChoseYear({ year: "2027-01-01" }),
+      { minLevel: "decade" },
+      level("decade")
+    )
   })
 
   it("follows Mantine's page keys", () => {
-    expect(update(start, key("ArrowUp", true)).model.date).toBe("2023-05-01")
-    expect(update(start, key("ArrowDown", true)).model.date).toBe("2025-05-01")
-    expect(update(start, key("ArrowDown", true, true)).model.date).toBe("2034-05-01")
-    expect(update(start, key("ArrowDown")).outMessages).toEqual([])
-    expect(update(start, key("ArrowLeft", true)).outMessages).toEqual([])
-    expect(update(start, key("Y")).model.level).toBe("year")
-    expect(update({ ...start, level: "decade" }, key("y")).outMessages).toEqual([])
+    step(start, key("ArrowUp", true), {}, date("2023-05-01"))
+    step(start, key("ArrowDown", true), {}, date("2025-05-01"))
+    step(start, key("ArrowDown", true, true), {}, date("2034-05-01"))
+    step(start, key("ArrowDown"), {}, expectNoOutMessage())
+    step(start, key("ArrowLeft", true), {}, expectNoOutMessage())
+    step(start, key("Y"), {}, level("year"))
+    step({ ...start, level: "decade" }, key("y"), {}, expectNoOutMessage())
   })
 
   it("can be moved to another date", () => {
