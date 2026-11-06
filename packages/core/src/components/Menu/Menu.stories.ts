@@ -249,6 +249,27 @@ export const ContextMenu: StoryObj = {
     await userEvent.click(within(menu).getByRole("menuitem", { name: "Paste" }))
     await expect(await canvas.findByText("Chose paste")).toBeVisible()
     await waitFor(() => expect(screen.queryByRole("menu")).toBeNull(), { timeout: 3000 })
+    const touch = canvas.getByText(/press and hold on a touch screen/)
+    const spot = touch.getBoundingClientRect()
+    const press = (type: string) =>
+      touch.dispatchEvent(
+        new TouchEvent(type, {
+          bubbles: true,
+          touches:
+            type === "touchstart"
+              ? [new Touch({ identifier: 1, target: touch, clientX: spot.left + 30, clientY: spot.top + 5 })]
+              : []
+        })
+      )
+    press("touchstart")
+    press("touchend")
+    await expect(await screen.findByRole("menu", {}, { timeout: 600 }).catch(() => null)).toBeNull()
+    press("touchstart")
+    const held = await screen.findByRole("menu", {}, { timeout: 3000 })
+    await waitFor(() => expect(held).toBeVisible(), { timeout: 3000 })
+    await waitFor(() => expect(Math.round(held.getBoundingClientRect().left)).toBe(Math.round(spot.left + 30)))
+    await userEvent.keyboard("{Escape}")
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull(), { timeout: 3000 })
     const off = new MouseEvent("contextmenu", { bubbles: true, cancelable: true })
     canvas.getByText("The browser's own menu here").dispatchEvent(off)
     await expect(off.defaultPrevented).toBe(false)

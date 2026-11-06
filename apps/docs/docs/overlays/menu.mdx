@@ -39,8 +39,10 @@ milliseconds.
 
 ## Context menu
 
-Give `contextMenu: { children, disabled }` instead of `target` to open the menu with a right-click anywhere on
-`children`, at the pointer, in place of the browser's own menu. `disabled` leaves the browser's menu alone.
+Give `contextMenu: { children, disabled, longPressDelay }` instead of `target` to open the menu with a right-click
+anywhere on `children`, at the pointer, in place of the browser's own menu. On a touch screen, pressing and holding
+for `longPressDelay` milliseconds (500 by default) opens it at the finger; lifting or moving the finger sooner
+cancels it. `disabled` leaves the browser's menu alone.
 
 <Example height={460} story="overlays-menu--context-menu" caption="Right-click either box" />
 
@@ -99,8 +101,7 @@ target, the target has `aria-haspopup="menu"`, `aria-expanded` and, while open, 
 - Items are data (`items`, `labels`) instead of `Menu.Item`, `Menu.Label` and `Menu.Divider` children; a divider sits
   between each pair of groups.
 - No dropdown arrow: `@foldkit/ui`'s menu has no slot for one.
-- `Menu.ContextMenu` is the `contextMenu` prop. Opening it with a long press on touch screens (`longPressDelay`) is
-  not ported yet.
+- `Menu.ContextMenu` is the `contextMenu` prop.
 - Checkbox and radio items are items with `kind` and `checked` instead of `Menu.CheckboxItem`, `Menu.RadioItem` and
   their groups: your model holds what is checked. `closeOnItemClick` and the items are also passed to
   `Menu.update`, which decides whether the menu closes.

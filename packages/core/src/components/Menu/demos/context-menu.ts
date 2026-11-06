@@ -89,7 +89,10 @@ const regions = (model: Model, h: HtmlBuilder<Message>, ui: Ui): ReadonlyArray<H
     position: "bottom-start",
     offset: 0,
     items,
-    contextMenu: { children: [region(h, ui, "A second region with its own menu")] }
+    contextMenu: {
+      longPressDelay: 300,
+      children: [region(h, ui, "A second region: right-click, or press and hold on a touch screen")]
+    }
   }),
   ui.Menu(h, {
     model: model.menus.off,

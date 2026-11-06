@@ -137,10 +137,41 @@ const rightClicks = (region: Element, id: string): Stream.Stream<typeof Message.
 
 const isMouse = (event: Event): event is MouseEvent => event instanceof MouseEvent
 
+const firstTouch = (event: TouchEvent): Option.Option<Point> => Option.fromNullishOr(event.touches[0])
+
+const touches = (region: Element, type: string): Stream.Stream<TouchEvent> =>
+  Stream.fromEventListener<TouchEvent>(region, type)
+
+const longPresses = (region: Element, id: string, delay: number): Stream.Stream<typeof Message.Opened.Type> =>
+  Stream.mergeAll(
+    [
+      touches(region, "touchstart").pipe(Stream.map(firstTouch)),
+      ...["touchend", "touchcancel", "touchmove"].map((type) =>
+        touches(region, type).pipe(Stream.map(() => Option.none<Point>()))
+      )
+    ],
+    { concurrency: "unbounded" }
+  ).pipe(
+    Stream.switchMap((pressed) =>
+      Stream.fromIterable(Option.toArray(pressed)).pipe(
+        Stream.mapEffect((point) =>
+          Effect.sleep(Duration.millis(delay)).pipe(
+            Effect.map(() => {
+              placeAt(region, id, point)
+
+              return opened()
+            })
+          )
+        )
+      )
+    )
+  )
+
 const ContextMenuTrigger = Mount.defineStream("MenuContextMenu", {
-  args: { id: Schema.String },
+  args: { id: Schema.String, longPressDelay: Schema.Finite },
   messages: [Message.Opened],
-  execute: ({ element, id }) => rightClicks(element, id)
+  execute: ({ element, id, longPressDelay }) =>
+    Stream.merge(rightClicks(element, id), longPresses(element, id, longPressDelay))
 })
 
 export type MenuOptions = {
@@ -218,6 +249,7 @@ const selectableView = defineView<Model, Message, ViewInputs & { readonly roles:
 export type MenuContextMenu = {
   readonly children: ReadonlyArray<Child>
   readonly disabled?: boolean
+  readonly longPressDelay?: number
 }
 
 export type MenuTarget =
@@ -445,7 +477,14 @@ export const Menu =
         ...sx(h, styles.region),
         ...(contextMenu.disabled === true
           ? []
-          : [h.OnMount(Mount.mapMessage(ContextMenuTrigger({ id: props.model.id }), props.toParentMessage))])
+          : [
+              h.OnMount(
+                Mount.mapMessage(
+                  ContextMenuTrigger({ id: props.model.id, longPressDelay: contextMenu.longPressDelay ?? 500 }),
+                  props.toParentMessage
+                )
+              )
+            ])
       ],
       [...contextMenu.children, renderRoot(childAttributes(sx(h, styles.anchor)), [])]
     )
