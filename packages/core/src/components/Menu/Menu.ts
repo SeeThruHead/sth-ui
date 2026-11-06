@@ -24,7 +24,7 @@ import { RadioIcon } from "../Radio/Radio.ts"
 import { popoverVars } from "../Popover/Popover.stylex.ts"
 import { menuVars } from "./Menu.stylex.ts"
 
-const bundle = FoldkitMenu.create()
+const bundle: FoldkitMenu.Bundle = FoldkitMenu.create()
 
 export const { Message, OutMessage, buttonId } = FoldkitMenu
 
