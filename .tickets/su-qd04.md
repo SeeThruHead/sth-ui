@@ -32,3 +32,7 @@ Hover trigger done: trigger hover/click-hover with openDelay/closeDelay, via a M
 **2026-11-06T00:10:59Z**
 
 Context menu done (right-click) as the contextMenu prop: the menu's target becomes a zero-size anchor moved to the pointer before opening, so foldkit's anchor places the dropdown there. Long press (longPressDelay) was built and dropped: after another menu has opened and closed, a programmatic open following touch input leaves foldkit's open animation stuck at data-enter/opacity 0 (right-click opens fine in the same state); needs a look inside foldkit's animation.
+
+**2026-11-06T05:47:45Z**
+
+Checkbox and radio items, closeOnItemClick, closeMenuOnClick, alignItemsLabels and checkIcon done. Items take kind and checked; the rendered tree from foldkit's menu view is rewritten (items found by their key, the item id) to give them role menuitemcheckbox/menuitemradio and aria-checked, which is safe because foldkit finds items by id. Menu.update takes { items, closeOnItemClick } and returns Selected without closing for items that stay open. The view must be one module-level defineView (roles passed as a view input): a new view function per render left the open animation stuck at data-enter, which is likely what broke the long press too. Left: submenus, Menu.Search, arrow, long press.

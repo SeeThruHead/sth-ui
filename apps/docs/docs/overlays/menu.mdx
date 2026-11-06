@@ -44,6 +44,21 @@ Give `contextMenu: { children, disabled }` instead of `target` to open the menu 
 
 <Example height={460} story="overlays-menu--context-menu" caption="Right-click either box" />
 
+## Checkbox and radio items
+
+Give an item `kind: "checkbox"` or `kind: "radio"` and `checked`, and it becomes a `menuitemcheckbox` or
+`menuitemradio` with `aria-checked`, and a check or a dot in front of its label while checked (`checkIcon` replaces
+both). Choosing one sends `Selected` as usual; your update flips `checked`. These items keep the menu open, unless
+the item sets `closeMenuOnClick: true`.
+
+`closeOnItemClick: false` keeps the menu open for plain items too. Because the menu's update decides whether to
+close, pass the same `items` and `closeOnItemClick` to it: `Menu.update(model, message, { items, closeOnItemClick })`.
+
+`alignItemsLabels` lines labels up: `with-indicators` (the default) leaves room for the indicator on checkbox and
+radio items, `all` on every item, and `none` shows it only on checked items.
+
+<Example height={300} story="overlays-menu--selectable-items" caption="Open View, Sort and Density" />
+
 ## Disabled items
 
 A `disabled` item stays in the list but can't be chosen, by pointer or keyboard; arrow keys skip it. Groups without
@@ -69,8 +84,7 @@ target Button no `onClick`, as the menu's button handles clicks.
 ## Accessibility
 
 Menu follows the WAI-ARIA menu button pattern: the dropdown has `role="menu"` and `aria-labelledby` pointing at the
-target, the target has `aria-haspopup="menu"`, `aria-expanded` and, while open, `aria-controls`; each item has
-`role="menuitem"`, a labelled group has `role="group"` named by its label, and dividers have `role="separator"`.
+target, the target has `aria-haspopup="menu"`, `aria-expanded` and, while open, `aria-controls`; each item has `role="menuitem"` (`menuitemcheckbox` or `menuitemradio`, with `aria-checked`, for checkbox and radio items), a labelled group has `role="group"` named by its label, and dividers have `role="separator"`.
 
 - Enter, Space or Arrow Down on the target opens the menu on the first item, Arrow Up on the last.
 - Arrow keys move between items, Home and End jump to the first and last, and typing a letter jumps to the next item
@@ -87,5 +101,8 @@ target, the target has `aria-haspopup="menu"`, `aria-expanded` and, while open, 
 - No dropdown arrow: `@foldkit/ui`'s menu has no slot for one.
 - `Menu.ContextMenu` is the `contextMenu` prop. Opening it with a long press on touch screens (`longPressDelay`) is
   not ported yet.
-- `closeOnItemClick: false`, submenus, checkbox and radio items and search are not ported yet: `@foldkit/ui`'s menu
-  items take no role or keep-open option and it has no nested menus.
+- Checkbox and radio items are items with `kind` and `checked` instead of `Menu.CheckboxItem`, `Menu.RadioItem` and
+  their groups: your model holds what is checked. `closeOnItemClick` and the items are also passed to
+  `Menu.update`, which decides whether the menu closes.
+- Submenus and `Menu.Search` are not ported yet: `@foldkit/ui`'s menu has no nested menus and no input in its
+  dropdown. Typing a letter still jumps to the next matching item.

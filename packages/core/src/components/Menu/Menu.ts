@@ -1,8 +1,9 @@
 import * as stylex from "@stylexjs/stylex"
 import * as FoldkitMenu from "@foldkit/ui/menu"
-import { Array as Arr, Duration, Effect, Option, Queue, Schema, Stream } from "effect"
+import { Array as Arr, Duration, Effect, Option, Predicate, Queue, Schema, Stream } from "effect"
 import * as Mount from "foldkit/mount"
 import { childAttributes } from "foldkit/html"
+import { defineView } from "foldkit/submodel"
 import type { Html, HtmlBuilder } from "foldkit/html"
 import type { Child } from "../../content.ts"
 import { radiusValue, shadowValue } from "../../styles/styleProps.ts"
@@ -14,7 +15,9 @@ import { palette } from "../../theme/palette.stylex.ts"
 import { colors, fontSize, fontWeight, radius, space } from "../../theme/tokens.stylex.ts"
 import type { FloatingPlacement } from "../Floating/FloatingArrow.ts"
 import type { RenderRoot } from "../Button/Button.ts"
+import { CheckboxIcon } from "../Checkbox/Checkbox.ts"
 import { dropdownStyles, dropdownWidth } from "../Popover/Popover.ts"
+import { RadioIcon } from "../Radio/Radio.ts"
 import { popoverVars } from "../Popover/Popover.stylex.ts"
 import { menuVars } from "./Menu.stylex.ts"
 
@@ -22,7 +25,7 @@ const bundle = FoldkitMenu.create()
 
 export const { Message, OutMessage, buttonId } = FoldkitMenu
 
-export const { update, open, close, selectItem } = bundle
+export const { open, close, selectItem } = bundle
 
 export const Model = FoldkitMenu.Model
 
@@ -35,7 +38,7 @@ export type OutMessage = FoldkitMenu.OutMessage
 export const init = (config: FoldkitMenu.InitConfig): Model =>
   FoldkitMenu.init({ isAnimated: true, isModal: false, ...config })
 
-export type MenuPart = "dropdown" | "item" | "itemLabel" | "itemSection" | "label" | "divider"
+export type MenuPart = "dropdown" | "item" | "itemLabel" | "itemSection" | "itemIndicator" | "label" | "divider"
 
 export type MenuItem = {
   readonly value: string
@@ -46,6 +49,36 @@ export type MenuItem = {
   readonly disabled?: boolean
   readonly group?: string
   readonly searchText?: string
+  readonly kind?: "checkbox" | "radio"
+  readonly checked?: boolean
+  readonly closeMenuOnClick?: boolean
+}
+
+export type MenuSelection = {
+  readonly items?: ReadonlyArray<MenuItem>
+  readonly closeOnItemClick?: boolean
+}
+
+const closesOnClick = (item: MenuItem | undefined, closeOnItemClick: boolean): boolean => {
+  if (item === undefined) return closeOnItemClick
+  if (item.closeMenuOnClick !== undefined) return item.closeMenuOnClick
+
+  return item.kind === undefined && closeOnItemClick
+}
+
+export type UpdateResult = ReturnType<typeof bundle.update>
+
+const keptOpen = (model: Model, index: number, value: string): UpdateResult => ({
+  model,
+  outMessage: OutMessage.Selected({ value, index })
+})
+
+export const update = (model: Model, message: Message, selection: MenuSelection = {}): UpdateResult => {
+  if (message._tag !== "SelectedItem") return bundle.update(model, message)
+  const item = selection.items?.find((candidate) => candidate.value === message.item)
+  if (closesOnClick(item, selection.closeOnItemClick ?? true)) return bundle.update(model, message)
+
+  return keptOpen(model, message.index, message.item)
 }
 
 export type MenuTrigger = "click" | "hover" | "click-hover"
@@ -121,7 +154,66 @@ export type MenuOptions = {
   readonly zIndex?: number | string
   readonly radius?: StyleValue
   readonly shadow?: string
+  readonly closeOnItemClick?: boolean
+  readonly alignItemsLabels?: "all" | "with-indicators" | "none"
+  readonly checkIcon?: Child
 }
+
+type ViewInputs = Parameters<typeof bundle.view>[1]
+
+type Selectable = { readonly role: string; readonly checked: boolean }
+
+type Node = NonNullable<Html>
+
+const roleOf = (item: MenuItem): Option.Option<Selectable> =>
+  Option.map(Option.fromNullishOr(item.kind), (kind) => ({
+    role: kind === "checkbox" ? "menuitemcheckbox" : "menuitemradio",
+    checked: item.checked === true
+  }))
+
+const withRole = (node: Node, selectable: Selectable): Node => {
+  const data = { ...node.data }
+
+  return {
+    ...node,
+    data: {
+      ...data,
+      attrs: Object.assign({}, data.attrs, { role: selectable.role, "aria-checked": String(selectable.checked) })
+    }
+  }
+}
+
+const isNode = (child: Node | string): child is Node => !Predicate.isString(child)
+
+const retag = (node: Node, roles: ReadonlyMap<PropertyKey | undefined, Selectable>): Node => {
+  const children = Option.getOrUndefined(
+    Option.map(Option.fromNullishOr(node.children), (list) =>
+      list.flatMap((child) => [
+        ...[child].filter(Predicate.isString),
+        ...[child].filter(isNode).map((inner) => retag(inner, roles))
+      ])
+    )
+  )
+  const own = { ...node, children }
+
+  return Option.match(Option.fromNullishOr(roles.get(node.key)), {
+    onNone: () => own,
+    onSome: (selectable) => withRole(own, selectable)
+  })
+}
+
+type Roles = ReadonlyMap<PropertyKey | undefined, Selectable>
+
+const rolesOf = (id: string, items: ReadonlyArray<MenuItem>): Roles =>
+  new Map(
+    items.flatMap((item, index) =>
+      Option.toArray(Option.map(roleOf(item), (role) => [`${id}-item-${index}`, role] as const))
+    )
+  )
+
+const selectableView = defineView<Model, Message, ViewInputs & { readonly roles: Roles }>((model, inputs, h) =>
+  Option.getOrNull(Option.map(Option.fromNullishOr(bundle.view(model, inputs, h)), (node) => retag(node, inputs.roles)))
+)
 
 export type MenuContextMenu = {
   readonly children: ReadonlyArray<Child>
@@ -182,6 +274,17 @@ const styles = stylex.create({
   },
   disabled: { color: colors.disabledColor, opacity: 0.6, cursor: "not-allowed" },
   itemLabel: { flexGrow: 1, flexShrink: 1, flexBasis: 0 },
+  itemIndicator: {
+    width: "12px",
+    height: "12px",
+    flexShrink: 0,
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
+    marginInlineEnd: "8px"
+  },
+  checkIcon: { display: "flex", width: "10px" },
+  radioIcon: { display: "flex", width: "5px" },
   itemSection: { display: "flex", justifyContent: "center", alignItems: "center" },
   sectionLeft: { marginInlineEnd: space.xs },
   sectionRight: { marginInlineStart: space.xs },
@@ -227,6 +330,25 @@ export const Menu =
               [content]
             )
           ]
+    const alignment = props.alignItemsLabels ?? "with-indicators"
+    const defaultIcon = (kind: "checkbox" | "radio"): Child =>
+      kind === "checkbox"
+        ? h.span(sx(h, styles.checkIcon), [CheckboxIcon(h, false)])
+        : h.span(sx(h, styles.radioIcon), [RadioIcon(h)])
+    const indicatorShown = (item: MenuItem): boolean =>
+      item.kind === undefined ? alignment === "all" : alignment !== "none" || item.checked === true
+    const indicator = (item: MenuItem): ReadonlyArray<Html> =>
+      indicatorShown(item)
+        ? [
+            h.div(
+              [
+                ...getStyles("itemIndicator", styles.itemIndicator),
+                ...(item.checked === true ? [h.DataAttribute("checked", "")] : [])
+              ],
+              item.kind !== undefined && item.checked === true ? [props.checkIcon ?? defaultIcon(item.kind)] : []
+            )
+          ]
+        : []
     const itemView = (item: MenuItem, active: boolean): Html =>
       h.div(
         [
@@ -241,6 +363,7 @@ export const Menu =
           ...(item.disabled === true ? [h.DataAttribute("disabled", "")] : [])
         ],
         [
+          ...indicator(item),
           ...section("left", item.leftSection),
           h.div(getStyles("itemLabel", styles.itemLabel), [item.label]),
           ...section("right", item.rightSection)
@@ -266,10 +389,11 @@ export const Menu =
       h.submodel({
         slotId: props.model.id,
         model: props.model,
-        view: bundle.view,
+        view: selectableView,
         toParentMessage: props.toParentMessage,
         viewInputs: {
           items: values,
+          roles: rolesOf(props.model.id, items),
           itemToConfig: (value, context) => ({ content: itemView(itemOf(value), context.isActive) }),
           isItemDisabled: (_value, index) => itemAt(index).disabled === true,
           itemToSearchText: (value, index) => itemAt(index).searchText ?? value,

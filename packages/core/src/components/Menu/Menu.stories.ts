@@ -7,6 +7,7 @@ import * as OptionsDemo from "./demos/options.ts"
 import * as PositionDemo from "./demos/position.ts"
 import * as ContextMenuDemo from "./demos/context-menu.ts"
 import * as HoverDemo from "./demos/hover.ts"
+import * as SelectableDemo from "./demos/selectable.ts"
 import * as UsageDemo from "./demos/usage.ts"
 
 const meta: Meta = { title: "Overlays/Menu" }
@@ -253,5 +254,61 @@ export const ContextMenu: StoryObj = {
     await expect(off.defaultPrevented).toBe(false)
     await userEvent.click(canvas.getByRole("button", { name: "Hide regions" }))
     await waitFor(() => expect(canvas.queryByText("Right-click anywhere in this box")).toBeNull())
+  }
+}
+
+export const SelectableItems: StoryObj = {
+  render: demoApp(SelectableDemo, { centered: "spacious" }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByRole("button", { name: "View" })).toBeVisible()
+    await expect(canvas.getByText("Showing bookmarks, newest, comfortable")).toBeVisible()
+  }
+}
+
+export const ChoosingSelectableItems: StoryObj = {
+  render: demoApp(SelectableDemo, { centered: "spacious" }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(await canvas.findByRole("button", { name: "View" }))
+    const bookmarks = await screen.findByRole("menuitemcheckbox", { name: "Show bookmarks" })
+    await waitFor(() => expect(screen.getByRole("menu")).toBeVisible())
+    await expect(bookmarks).toHaveAttribute("aria-checked", "true")
+    await expect(bookmarks.querySelector("svg")).not.toBeNull()
+    const urls = screen.getByRole("menuitemcheckbox", { name: "Show full URLs" })
+    await expect(urls).toHaveAttribute("aria-checked", "false")
+    await userEvent.click(urls)
+    await waitFor(() =>
+      expect(screen.getByRole("menuitemcheckbox", { name: "Show full URLs" })).toHaveAttribute("aria-checked", "true")
+    )
+    await expect(screen.getByRole("menu")).toBeVisible()
+    await expect(canvas.getByText("Showing bookmarks, urls, newest, comfortable")).toBeVisible()
+    await userEvent.click(screen.getByRole("menuitem", { name: "Reset view" }))
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull(), { timeout: 3000 })
+    await expect(canvas.getByText("Showing nothing, newest, comfortable")).toBeVisible()
+
+    await userEvent.click(canvas.getByRole("button", { name: "Sort" }))
+    const newest = await screen.findByRole("menuitemradio", { name: /Newest first/ })
+    await waitFor(() => expect(screen.getByRole("menu")).toBeVisible())
+    await expect(newest).toHaveAttribute("aria-checked", "true")
+    await expect(within(newest).getByText("✓")).toBeVisible()
+    const refresh = screen.getByRole("menuitem", { name: "Refresh" })
+    await expect(getComputedStyle(present(refresh.firstElementChild?.firstElementChild)).width).toBe("12px")
+    await userEvent.click(refresh)
+    await expect(screen.getByRole("menu")).toBeVisible()
+    await userEvent.click(screen.getByRole("menuitemradio", { name: "Oldest first" }))
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull(), { timeout: 3000 })
+    await expect(canvas.getByText("Showing nothing, oldest, comfortable")).toBeVisible()
+
+    await userEvent.click(canvas.getByRole("button", { name: "Density" }))
+    const comfortable = await screen.findByRole("menuitemradio", { name: "Comfortable" })
+    await expect(comfortable.querySelector("[data-checked]")).not.toBeNull()
+    const compact = screen.getByRole("menuitemradio", { name: "Compact" })
+    await expect(present(compact.firstElementChild).children).toHaveLength(1)
+    await userEvent.click(compact)
+    await waitFor(() =>
+      expect(screen.getByRole("menuitemradio", { name: "Compact" })).toHaveAttribute("aria-checked", "true")
+    )
+    await expect(canvas.getByText("Showing nothing, oldest, compact")).toBeVisible()
   }
 }
