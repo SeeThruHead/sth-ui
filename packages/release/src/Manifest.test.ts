@@ -58,9 +58,9 @@ describe("versions", () => {
 })
 
 describe("the one published package", () => {
-  it("ships every part in its own folder of a single @sth/ui package, with the outside dependencies they share", () => {
+  it("ships every part in its own folder of a single @seethruhead/sth-ui package, with the outside dependencies they share", () => {
     expect(Result.getOrThrow(combinedManifest([icons, core, tiptap], release))).toEqual({
-      name: "@sth/ui",
+      name: "@seethruhead/sth-ui",
       version: "0.1.0",
       description: "Mantine ported to Foldkit and Effect, in one package",
       license: "MIT",
@@ -136,10 +136,10 @@ describe("the one published package", () => {
 
     expect(publishedImports(source, ["core", "code-highlight"])).toBe(
       [
-        'import { Button } from "@sth/ui/core/components/Button/Button.ts"',
-        "export * from '@sth/ui/code-highlight/CodeHighlight.ts'",
+        'import { Button } from "@seethruhead/sth-ui/core/components/Button/Button.ts"',
+        "export * from '@seethruhead/sth-ui/code-highlight/CodeHighlight.ts'",
         'import "@sth-ui/testing/Suites.ts"',
-        "See `@sth/ui/core/src/components/Button/demos/usage.ts`, or @sth-ui/coreish."
+        "See `@seethruhead/sth-ui/core/src/components/Button/demos/usage.ts`, or @sth-ui/coreish."
       ].join("\n")
     )
     expect(publishedImports(source, [])).toBe(source)

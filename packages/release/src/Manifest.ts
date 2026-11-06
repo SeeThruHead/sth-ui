@@ -40,7 +40,7 @@ export class ConflictingDependency extends Schema.TaggedError<
   }
 }
 
-export const packageName = "@sth/ui"
+export const packageName = "@seethruhead/sth-ui"
 
 const entryIn = (folder: string) => ({ types: `./${folder}/lib/*.d.ts`, default: `./${folder}/lib/*.js` })
 
