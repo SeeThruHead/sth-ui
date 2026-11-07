@@ -62,7 +62,8 @@ there before assuming a Mantine prop exists.
 
 1. Depend on `@sth-ui/core` (and any other `@sth-ui/*` package you use) in the app's own `package.json`.
 2. Compile it with StyleX like the app's own code (`@stylexjs/unplugin` in Vite). Keep StyleX's media query
-   ordering on (the default; never `enableMediaQueryOrder: false`): the responsive rules rely on it.
+   ordering on (the default; never `enableMediaQueryOrder: false`): the responsive rules rely on it. Build with
+   Bun 1.4.3 or later (Node is fine too): under Bun 1.4.2 StyleX rejects those rules as "Invalid media query syntax".
 3. Import at least one stylesheet of the app's own. A production build appends StyleX's CSS to it; without one
    every component renders unstyled.
 4. Target current browsers in `browserslist`, so `light-dark()` reaches the browser as written.

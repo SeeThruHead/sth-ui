@@ -31,7 +31,7 @@ const logicTasks = [
 const installed = (source: Directory): Container =>
   dag
     .container()
-    .from("oven/bun:1.4.2")
+    .from("oven/bun:1.4.3")
     .withDirectory("/repo", source, {
       exclude: [
         "**/node_modules",
