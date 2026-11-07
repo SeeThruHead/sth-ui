@@ -87,6 +87,22 @@ Pass `ui` (type `Ui` from `@sth-ui/core/Ui.ts`) to the views that need it, as ev
 are built the same way: `createDates`, `createCharts`, `createSchedule`, `createTiptap` and `createHighlight`, or
 the ready-made `dates`, `charts`, `schedule`, `tiptap` and `highlight` built with no configuration.
 
+`createUi` binds every component, so an app that calls it ships the whole kit. To ship only what it uses, an app
+builds its own `ui` from each component's factory, which takes the same configuration:
+
+```ts
+import type { Components } from "@sth-ui/core/Ui.ts"
+import { Button } from "@sth-ui/core/components/Button/Button.ts"
+import { Badge } from "@sth-ui/core/components/Badge/Badge.ts"
+import { ThemeProvider } from "@sth-ui/core/components/ThemeProvider/ThemeProvider.ts"
+
+const components: Components = { Button: { defaultProps: { radius: "xl" } } }
+
+export const ui = { ThemeProvider, Button: Button(components), Badge: Badge(components) }
+
+export type Ui = typeof ui
+```
+
 ## Components without state
 
 Most components are a function of their props. Every one is called as `ui.Name(h, props)` and returns `Html`.
