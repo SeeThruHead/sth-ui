@@ -76,6 +76,37 @@ export const Colors: StoryObj = {
   }
 }
 
+export const ContrastOnFilledOnly: StoryObj = {
+  render: story(({ h, ui }) =>
+    h.div(
+      [h.Style(row)],
+      [
+        ui.Button(h, { color: "yellow", autoContrast: true, children: ["Filled"] }),
+        ui.Button(h, { color: "yellow", variant: "subtle", autoContrast: true, children: ["Subtle contrast"] }),
+        ui.Button(h, { color: "yellow", variant: "subtle", children: ["Subtle"] }),
+        ui.Button(h, { variant: "default", autoContrast: true, children: ["Default contrast"] }),
+        ui.Button(h, { variant: "default", children: ["Default"] }),
+        ui.ActionIcon(h, {
+          color: "yellow",
+          variant: "light",
+          autoContrast: true,
+          label: "Light contrast",
+          children: ["A"]
+        }),
+        ui.ActionIcon(h, { color: "yellow", variant: "light", label: "Light", children: ["A"] })
+      ]
+    )
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const color = (name: string) => getComputedStyle(canvas.getByRole("button", { name })).color
+    await expect(getComputedStyle(await canvas.findByRole("button", { name: "Filled" })).color).toBe("rgb(0, 0, 0)")
+    await expect(color("Subtle contrast")).toBe(color("Subtle"))
+    await expect(color("Default contrast")).toBe(color("Default"))
+    await expect(color("Light contrast")).toBe(color("Light"))
+  }
+}
+
 export const Sizes: StoryObj = {
   render: demo(SizesDemo.view),
   play: async ({ canvasElement }) => {

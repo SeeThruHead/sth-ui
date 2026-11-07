@@ -285,7 +285,7 @@ export const Button = (config: { readonly Button?: ButtonConfig; readonly Loader
         setDefinedVars([buttonVars.justify, props.justify]),
         gradientStyle(props.gradient),
         variants[props.variant ?? "filled"],
-        props.autoContrast === true && styles.contrast,
+        props.autoContrast === true && (props.variant ?? "filled") === "filled" && styles.contrast,
         shared.focusRing,
         !disabled && !loading && shared.active,
         props.fullWidth === true && styles.block,

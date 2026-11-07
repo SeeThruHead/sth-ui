@@ -117,7 +117,7 @@ export const ButtonGroupSection =
         radiusStyle(props.radius),
         gradientStyle(props.gradient),
         sectionVariants[props.variant ?? "filled"],
-        props.autoContrast === true && styles.contrast,
+        props.autoContrast === true && (props.variant ?? "filled") === "filled" && styles.contrast,
         groupPositionStyle(props.groupPosition, props.groupOrientation)
       ),
       props.children

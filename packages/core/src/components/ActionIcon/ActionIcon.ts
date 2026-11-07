@@ -138,7 +138,7 @@ export const ActionIcon = (config: { readonly ActionIcon?: ActionIconConfig; rea
           radiusStyle(props.radius),
           gradientStyle(props.gradient),
           variants[props.variant ?? "filled"],
-          props.autoContrast === true && styles.contrast,
+          props.autoContrast === true && (props.variant ?? "filled") === "filled" && styles.contrast,
           shared.focusRing,
           !disabled && !loading && shared.active,
           disabled && !loading && styles.disabled,

@@ -91,7 +91,9 @@ export const SectionStyles: StoryObj = {
               children: ["Gradient"]
             }),
             groupSection({ color: "yellow", autoContrast: true, children: ["Contrast"] }),
-            groupSection({ color: "#ffec99", autoContrast: true, children: ["Custom contrast"] })
+            groupSection({ color: "#ffec99", autoContrast: true, children: ["Custom contrast"] }),
+            groupSection({ color: "yellow", variant: "light", autoContrast: true, children: ["Light contrast"] }),
+            groupSection({ color: "yellow", variant: "light", children: ["Light yellow"] })
           ]
         })
       ]
@@ -110,5 +112,6 @@ export const SectionStyles: StoryObj = {
     await expect(css(gradient).backgroundImage).toContain("linear-gradient")
     await expect(css(canvas.getByText("Contrast")).color).not.toBe("rgb(255, 255, 255)")
     await expect(["rgb(0, 0, 0)", "oklch(0 0 0)"]).toContain(css(canvas.getByText("Custom contrast")).color)
+    await expect(css(canvas.getByText("Light contrast")).color).toBe(css(canvas.getByText("Light yellow")).color)
   }
 }
