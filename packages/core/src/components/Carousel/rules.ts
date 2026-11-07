@@ -1,6 +1,21 @@
 import * as stylex from "@stylexjs/stylex"
-import { breakpoints, carouselRanges } from "../../theme/breakpoints.stylex.ts"
 import { carouselVars } from "./Carousel.stylex.ts"
+
+const breakpoints = {
+  xs: "@media (min-width: 36em)",
+  sm: "@media (min-width: 48em)",
+  md: "@media (min-width: 62em)",
+  lg: "@media (min-width: 75em)",
+  xl: "@media (min-width: 88em)"
+}
+
+const carouselRanges = {
+  xs: "@container carousel (min-width: 36em) and (max-width: 47.99em)",
+  sm: "@container carousel (min-width: 48em) and (max-width: 61.99em)",
+  md: "@container carousel (min-width: 62em) and (max-width: 74.99em)",
+  lg: "@container carousel (min-width: 75em) and (max-width: 87.99em)",
+  xl: "@container carousel (min-width: 88em)"
+}
 
 export const carouselRules = stylex.create({
   sizeMedia: {

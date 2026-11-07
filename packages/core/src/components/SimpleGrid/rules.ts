@@ -1,6 +1,21 @@
 import * as stylex from "@stylexjs/stylex"
-import { containerRanges, breakpoints } from "../../theme/breakpoints.stylex.ts"
 import { simpleGridVars } from "./SimpleGrid.stylex.ts"
+
+const breakpoints = {
+  xs: "@media (min-width: 36em)",
+  sm: "@media (min-width: 48em)",
+  md: "@media (min-width: 62em)",
+  lg: "@media (min-width: 75em)",
+  xl: "@media (min-width: 88em)"
+}
+
+const containerRanges = {
+  xs: "@container simple-grid (min-width: 36em) and (max-width: 47.99em)",
+  sm: "@container simple-grid (min-width: 48em) and (max-width: 61.99em)",
+  md: "@container simple-grid (min-width: 62em) and (max-width: 74.99em)",
+  lg: "@container simple-grid (min-width: 75em) and (max-width: 87.99em)",
+  xl: "@container simple-grid (min-width: 88em)"
+}
 
 export const simpleGridRules = stylex.create({
   media: {

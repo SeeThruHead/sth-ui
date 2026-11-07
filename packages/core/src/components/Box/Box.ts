@@ -4,7 +4,22 @@ import type { Child } from "../../content.ts"
 import type { Breakpoint } from "../../styles/styleProps.ts"
 import { stylesApi, withDefaults } from "../../styles/StylesApi.ts"
 import type { ComponentConfig, StylesApiProps } from "../../styles/StylesApi.ts"
-import { below, from } from "../../theme/breakpoints.stylex.ts"
+
+const from = {
+  xs: "@media (min-width: 36em)",
+  sm: "@media (min-width: 48em)",
+  md: "@media (min-width: 62em)",
+  lg: "@media (min-width: 75em)",
+  xl: "@media (min-width: 88em)"
+}
+
+const below = {
+  xs: "@media (max-width: 35.99em)",
+  sm: "@media (max-width: 47.99em)",
+  md: "@media (max-width: 61.99em)",
+  lg: "@media (max-width: 74.99em)",
+  xl: "@media (max-width: 87.99em)"
+}
 
 export type BoxPart = "root"
 

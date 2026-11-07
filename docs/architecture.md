@@ -47,7 +47,10 @@ generated StyleX rules: one variable per prop per breakpoint (`src/styles/styleP
 per prop with a non-overlapping media range per breakpoint (`src/styles/stylePropRules.ts`), both written by
 `tools/styleProps.ts`. The value for each breakpoint is cascaded in TypeScript and every breakpoint is set, so a
 child never inherits a parent's value. `bd` and `bg` are inline only (StyleX has no border or background
-shorthand). Breakpoints are compile-time constants (`src/theme/breakpoints.stylex.ts`, Mantine's em values).
+shorthand). Breakpoints are Mantine's em values, written as mobile-first `min-width` keys in a plain constant in
+each file that uses them, not a shared `defineConsts`: an app's dev server can write CSS before it has compiled a
+constants module, and every rule keyed by one then has an empty selector. StyleX's media query ordering, on by
+default and on here, turns the `min-width` keys into the ranges that do not overlap; an app must not turn it off.
 
 ## Configuration that is not style
 

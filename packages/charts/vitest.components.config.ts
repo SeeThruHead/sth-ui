@@ -10,7 +10,7 @@ const browserBinary =
 
 export default withCi(
   defineConfig({
-    plugins: [stylex({ devMode: "full", enableMediaQueryOrder: false }), storybookTest({ configDir: ".storybook" })],
+    plugins: [stylex({ devMode: "full" }), storybookTest({ configDir: ".storybook" })],
     test: {
       name: "charts-components",
       reporters: ["default", coverageWarnings("charts-components", "coverage/components")],

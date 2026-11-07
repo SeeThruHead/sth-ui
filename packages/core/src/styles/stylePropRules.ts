@@ -1,6 +1,13 @@
 import * as stylex from "@stylexjs/stylex"
-import { breakpoints } from "../theme/breakpoints.stylex.ts"
 import { stylePropVars } from "./stylePropVars.stylex.ts"
+
+const breakpoints = {
+  xs: "@media (min-width: 36em)",
+  sm: "@media (min-width: 48em)",
+  md: "@media (min-width: 62em)",
+  lg: "@media (min-width: 75em)",
+  xl: "@media (min-width: 88em)"
+}
 
 export const stylePropRules = stylex.create({
   m: {
