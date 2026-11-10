@@ -20,6 +20,8 @@ fileGroups:
     - /packages/form/src/**/*
     - /packages/schedule/package.json
     - /packages/schedule/src/**/*
+    - /packages/data-table/package.json
+    - /packages/data-table/src/**/*
     - /packages/tiptap/package.json
     - /packages/tiptap/src/**/*
 tasks:

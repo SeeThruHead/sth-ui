@@ -13,7 +13,18 @@ import {
   releaseVersion
 } from "../src/Manifest.ts"
 
-const order = ["icons", "core", "charts", "hooks", "dates", "code-highlight", "form", "schedule", "tiptap"] as const
+const order = [
+  "icons",
+  "core",
+  "charts",
+  "hooks",
+  "dates",
+  "code-highlight",
+  "form",
+  "schedule",
+  "data-table",
+  "tiptap"
+] as const
 
 const prettyJson = Schema.fromJsonString(Schema.Unknown, { space: 2 })
 

@@ -25,6 +25,7 @@ const componentGroups: ReadonlyArray<readonly [string, string]> = [
   ["Code highlight", "code-highlight"],
   ["Form", "form"],
   ["Schedule", "schedule"],
+  ["Data table", "data-table"],
   ["Rich text editor", "tiptap"]
 ]
 

@@ -56,6 +56,7 @@ const program = Effect.gen(function* () {
     { prefix: "code-highlight", folder: path.join(packages, "code-highlight/src") },
     { prefix: "form", folder: path.join(packages, "form/src") },
     { prefix: "schedule", folder: path.join(packages, "schedule/src") },
+    { prefix: "data-table", folder: path.join(packages, "data-table/src") },
     { prefix: "tiptap", folder: path.join(packages, "tiptap/src") }
   ]
   const absolute = (file: string) => {

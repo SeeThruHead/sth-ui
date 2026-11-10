@@ -33,7 +33,8 @@ are. Start from the `usage.ts` demo of the component you need, then look at the 
 the option you want. Inputs share one folder: `@sth-ui/core/src/components/Input/demos/<input-name>/`.
 
 The other packages follow the same layout under their own `src/`: `@sth-ui/dates/src/<Name>/demos/`,
-`@sth-ui/charts/src/<Name>/demos/`, `@sth-ui/schedule/src/<Name>/demos/`, `@sth-ui/tiptap/src/RichTextEditor/demos/`,
+`@sth-ui/charts/src/<Name>/demos/`, `@sth-ui/schedule/src/<Name>/demos/`, `@sth-ui/data-table/src/DataTable/demos/`,
+`@sth-ui/tiptap/src/RichTextEditor/demos/`,
 `@sth-ui/code-highlight/src/<Name>/demos/`, `@sth-ui/hooks/src/<useName>/demos/` and `@sth-ui/form/src/demos/`.
 
 ## Translating Mantine to sth-ui
@@ -350,6 +351,14 @@ ui.Button(h, { leftSection: GearSixIcon(h, { size: 14 }), children: ["Settings"]
   BarChart, `@sth-ui/charts/src/BarChart/demos/usage.ts`.
 - `@sth-ui/schedule`: day, week, month, year and agenda views with events, resources and recurring events. See
   Schedule, `@sth-ui/schedule/src/Schedule/demos/usage.ts`.
+- `@sth-ui/data-table`: a table of many rows with sorting, search, column filters (text, options, number and date
+  ranges, yes or no), row selection with shift ranges and select-all of the matching rows, a column picker, keyboard
+  navigation and windowed rows, as a submodel. Keep `DataTable.init(config, context)` in your model, route its
+  Messages through `DataTable.update(model, message, context)` with `context = { rows, columns, rowId, searchText }`,
+  and call `DataTable.refresh(model, context)` when your rows change. Render it with `DataTable.dataTable(h, { model,
+  toParentMessage, rows, columns, rowId, ariaLabel, height })`. `update` reports `RowActivated`, `SelectionChanged`
+  and `SettingsChanged` (sort and hidden columns, to save and pass back to `init`). See DataTable,
+  `@sth-ui/data-table/src/DataTable/demos/usage.ts`.
 - `@sth-ui/tiptap`: the rich text editor and its toolbar controls. See
   RichTextEditor, `@sth-ui/tiptap/src/RichTextEditor/demos/usage.ts`.
 - `@sth-ui/code-highlight`: `CodeHighlight` and `JsonViewer`. See

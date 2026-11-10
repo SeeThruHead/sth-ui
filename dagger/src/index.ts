@@ -10,6 +10,7 @@ const browserTasks = [
   "code-highlight:test-components",
   "form:test-components",
   "schedule:test-components",
+  "data-table:test-components",
   "tiptap:test-components"
 ]
 
@@ -21,6 +22,7 @@ const logicTasks = [
   "code-highlight:test-logic",
   "form:test-logic",
   "schedule:test-logic",
+  "data-table:test-logic",
   "tiptap:test-logic",
   "icons:test",
   "lint:test",

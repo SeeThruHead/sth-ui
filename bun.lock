@@ -142,6 +142,38 @@
         "vitest": "5.0.5",
       },
     },
+    "packages/data-table": {
+      "name": "@sth-ui/data-table",
+      "dependencies": {
+        "@foldkit/ui": "0.170.0",
+        "@sth-ui/core": "workspace:*",
+        "@sth-ui/icons": "workspace:*",
+        "@stylexjs/stylex": "0.19.1",
+        "effect": "4.1.2",
+        "foldkit": "0.170.0",
+      },
+      "devDependencies": {
+        "@effect/tsgo": "0.64.1",
+        "@effect/vitest": "4.1.2",
+        "@sth-ui/lint": "workspace:*",
+        "@sth-ui/testing": "workspace:*",
+        "@storybook/addon-vitest": "10.6.2",
+        "@storybook/html-vite": "10.6.2",
+        "@stylexjs/unplugin": "0.19.1",
+        "@types/bun": "1.4.3",
+        "@vitest/browser": "5.0.5",
+        "@vitest/browser-playwright": "5.0.5",
+        "@vitest/coverage-istanbul": "5.0.5",
+        "oxfmt": "0.73.0",
+        "oxlint": "1.88.0",
+        "oxlint-tsgolint": "7.0.2004",
+        "playwright": "1.64.1",
+        "storybook": "10.6.2",
+        "typescript": "7.0.2",
+        "vite": "8.3.4",
+        "vitest": "5.0.5",
+      },
+    },
     "packages/dates": {
       "name": "@sth-ui/dates",
       "dependencies": {
@@ -1295,6 +1327,8 @@
     "@sth-ui/code-highlight": ["@sth-ui/code-highlight@workspace:packages/code-highlight"],
 
     "@sth-ui/core": ["@sth-ui/core@workspace:packages/core"],
+
+    "@sth-ui/data-table": ["@sth-ui/data-table@workspace:packages/data-table"],
 
     "@sth-ui/dates": ["@sth-ui/dates@workspace:packages/dates"],
 
