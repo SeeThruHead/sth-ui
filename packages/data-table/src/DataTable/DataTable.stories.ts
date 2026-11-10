@@ -2,6 +2,11 @@ import type { Meta, StoryObj } from "@storybook/html-vite"
 import { expect, userEvent, waitFor, within } from "storybook/test"
 import { demoApp } from "@sth-ui/core/stories/harness.ts"
 import { present } from "@sth-ui/core/stories/dom.ts"
+import { ui } from "@sth-ui/core/Ui.ts"
+import { Option } from "effect"
+import * as Scene from "foldkit/scene"
+import type { Message } from "./model.ts"
+import { measured, scrolled } from "./testing.ts"
 import * as EmptyDemo from "./demos/empty.ts"
 import * as PlainDemo from "./demos/plain.ts"
 import * as UsageDemo from "./demos/usage.ts"
@@ -288,5 +293,40 @@ export const Importing: StoryObj = {
     await userEvent.click(await canvas.findByRole("checkbox", { name: "Select game-2" }))
     await waitFor(() => expect(canvas.getByText("1 selected")).toBeVisible())
     await expect(canvas.getByRole("group", { name: "Imported games" }).getBoundingClientRect().height).toBe(480)
+  }
+}
+
+const liftTable = (message: Message) => UsageDemo.Message.GotTable({ message })
+
+const sees = (text: string) =>
+  Scene.tap(({ html }) => {
+    Option.getOrThrowWith(Scene.getByText(text)(html), () => new Error(`The scene does not show ${text}`))
+  })
+
+export const SceneHelpers: StoryObj = {
+  render: demoApp(UsageDemo),
+  play: async ({ canvasElement }) => {
+    await within(canvasElement).findByText("Tetris 1")
+    const config = {
+      update: UsageDemo.update,
+      view: (model: UsageDemo.Model, h: Parameters<typeof UsageDemo.view>[1]) => UsageDemo.view(model, h, ui)
+    }
+    Scene.scene(
+      config,
+      Scene.given(UsageDemo.init()),
+      measured(liftTable),
+      sees("Tetris 1"),
+      Scene.click(Scene.role("button", { name: "Title" })),
+      scrolled(liftTable, "games"),
+      sees("Sort title asc, hidden added")
+    )
+    Scene.scene(
+      config,
+      Scene.given(UsageDemo.init()),
+      measured(liftTable, { viewportHeight: 300, coarse: true }),
+      Scene.click(Scene.role("button", { name: "Rating" })),
+      scrolled(liftTable, "games", 0),
+      sees("Sort rating asc, hidden added")
+    )
   }
 }

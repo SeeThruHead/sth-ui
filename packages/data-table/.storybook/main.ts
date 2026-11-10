@@ -26,6 +26,7 @@ const config: StorybookConfig = {
         "foldkit/mount",
         "foldkit/schema",
         "foldkit/subscription",
+        "foldkit/scene",
         "@stylexjs/stylex",
         "storybook/test",
         "@foldkit/ui/checkbox",

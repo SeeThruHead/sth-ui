@@ -93,3 +93,11 @@ put while the rows scroll. Give the table a `height`.
 replaces "No rows to show".
 
 <Example height={300} story="data-table-datatable--empty" caption="An empty table with a toolbar button" />
+
+## Testing with scenes
+
+In a `foldkit/scene` test of a view that holds a table, `measured(toParentMessage)` resolves the table's measuring
+Mount and `scrolled(toParentMessage, id)` resolves the scroll that a sort, search or filter asks for, both with your
+own wrapped Message. They come from `@seethruhead/sth-ui/data-table/DataTable/testing.ts`, which apps import only in
+tests. Scenes render the components, so StyleX has to be compiled: run them in the browser (Storybook or browser-mode
+Vitest), not in Node.

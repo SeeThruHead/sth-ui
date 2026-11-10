@@ -65,10 +65,18 @@ there before assuming a Mantine prop exists.
 2. Compile it with StyleX like the app's own code (`@stylexjs/unplugin` in Vite). Keep StyleX's media query
    ordering on (the default; never `enableMediaQueryOrder: false`): the responsive rules rely on it. Build with
    Bun 1.4.3 or later (Node is fine too): under Bun 1.4.2 StyleX rejects those rules as "Invalid media query syntax".
-3. Import at least one stylesheet of the app's own. A production build appends StyleX's CSS to it; without one
+3. sth-ui ships its source with `stylex.create` calls in it, so Vite must not pre-bundle it: keep
+   `@seethruhead/sth-ui` in `optimizeDeps.exclude` (`@stylexjs/unplugin` adds it on its own; keep it there if you
+   set `exclude` yourself). Then pre-bundle the Foldkit modules it imports, or Foldkit loads twice and fails with
+   "html element constructors must be called inside a runtime-driven render": put `foldkit`, `foldkit/html`,
+   `foldkit/command`, `foldkit/message`, `foldkit/mount`, `foldkit/schema`, `foldkit/submodel`,
+   `foldkit/subscription` and every `@foldkit/ui/*` module the components you use import (`popover`, `checkbox`,
+   `menu`, `anchor`, `animation`, ...) in `optimizeDeps.include`, and `foldkit/scene` too if Storybook or a browser
+   test runs scenes. Vite's console names a module it had to optimise late; add it to the list.
+4. Import at least one stylesheet of the app's own. A production build appends StyleX's CSS to it; without one
    every component renders unstyled.
-4. Target current browsers in `browserslist`, so `light-dark()` reaches the browser as written.
-5. Build the components once with `createUi`, and wrap the app's view in `ThemeProvider`.
+5. Target current browsers in `browserslist`, so `light-dark()` reaches the browser as written.
+6. Build the components once with `createUi`, and wrap the app's view in `ThemeProvider`.
 
 ```ts
 import type { Html, HtmlBuilder } from "foldkit/html"
@@ -359,6 +367,10 @@ ui.Button(h, { leftSection: GearSixIcon(h, { size: 14 }), children: ["Settings"]
   toParentMessage, rows, columns, rowId, ariaLabel, height })`. `update` reports `RowActivated`, `SelectionChanged`
   and `SettingsChanged` (sort and hidden columns, to save and pass back to `init`). See DataTable,
   `@sth-ui/data-table/src/DataTable/demos/usage.ts`.
+  In `foldkit/scene` tests, `measured(toParentMessage)` and `scrolled(toParentMessage, id)` from
+  `@sth-ui/data-table/src/DataTable/testing.ts` resolve the table's measuring Mount and the scroll that sorting,
+  searching and filtering ask for, with your own wrapped Message. Scenes need StyleX compiled, so run them in the
+  browser (Storybook or browser-mode Vitest), not in Node.
 - `@sth-ui/tiptap`: the rich text editor and its toolbar controls. See
   RichTextEditor, `@sth-ui/tiptap/src/RichTextEditor/demos/usage.ts`.
 - `@sth-ui/code-highlight`: `CodeHighlight` and `JsonViewer`. See
