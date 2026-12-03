@@ -36,7 +36,7 @@ export const Positions: StoryObj = {
     await expect(style(present(left.parentElement)).justifyContent).toBe("space-between")
     await expect(style(present(left.parentElement)).columnGap).toBe("10px")
     const end = canvas.getByRole("button", { name: "End" })
-    await expect(style(present(end.parentElement)).justifyContent).toBe("flex-end")
+    await expect(style(present(end.parentElement)).justifyContent).toBe("flow-end")
     await expect(style(present(end.parentElement)).columnGap).toBe("4px")
   }
 }
