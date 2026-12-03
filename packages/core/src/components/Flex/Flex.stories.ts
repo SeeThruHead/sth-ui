@@ -21,7 +21,7 @@ export const Usage: StoryObj = {
     await expect(getComputedStyle(first).backgroundColor).toBe("rgb(34, 139, 230)")
     await expect(parent(first).display).toBe("flex")
     await expect(parent(first).columnGap).toBe("16px")
-    await expect(parent(first).alignItems).toBe("flex-start")
+    await expect(parent(first).alignItems).toBe("flow-start")
   }
 }
 
