@@ -30,6 +30,12 @@ const logicTasks = [
   "release:test"
 ]
 
+const chromeVersion = "158.0.8127.107"
+
+const chromeArchive = `https://storage.googleapis.com/chrome-for-testing-public/${chromeVersion}/linux64/chrome-linux64.zip`
+
+const chromePath = "/opt/chrome-linux64/chrome"
+
 const installed = (source: Directory): Container =>
   dag
     .container()
@@ -49,7 +55,11 @@ const installed = (source: Directory): Container =>
     })
     .withWorkdir("/repo")
     .withEnvVariable("CI", "true")
-    .withExec(["sh", "-c", "apt-get update -qq && apt-get install -y -qq --no-install-recommends git ca-certificates"])
+    .withExec([
+      "sh",
+      "-c",
+      "apt-get update -qq && apt-get install -y -qq --no-install-recommends git ca-certificates curl unzip"
+    ])
     .withExec(["git", "config", "--global", "--add", "safe.directory", "/repo"])
     .withExec(["bun", "install", "--frozen-lockfile", "--ignore-scripts"])
 
@@ -58,11 +68,9 @@ export class SthUiCi {
   @func()
   async check(source: Directory): Promise<string> {
     return installed(source)
-      .withExec([
-        "sh",
-        "-c",
-        "for app in apps/* packages/*; do if grep -q '\"browsers:install\"' $app/package.json; then (cd $app && bun run browsers:install); fi; done"
-      ])
+      .withExec(["sh", "-c", "cd packages/core && bun run browsers:deps"])
+      .withExec(["sh", "-c", `curl -fsSLo /tmp/chrome.zip ${chromeArchive} && unzip -q /tmp/chrome.zip -d /opt`])
+      .withEnvVariable("CHROME_PATH", chromePath)
       .withExec(["chown", "-R", "bun:bun", "/repo"])
       .withUser("bun")
       .withExec(["git", "config", "--global", "--add", "safe.directory", "/repo"])

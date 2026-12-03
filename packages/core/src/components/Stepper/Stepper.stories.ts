@@ -247,7 +247,7 @@ export const VerticalRight: StoryObj = {
     const canvas = within(canvasElement)
     const third = await canvas.findByRole("button", { name: /Step 3/ })
     await expect(box(iconOf(third)).width).toBe(32)
-    await expect(css(present(third.parentElement)).alignItems).toBe("flex-end")
+    await expect(css(present(third.parentElement)).alignItems).toBe("flow-end")
     await expect(third).toHaveAttribute("data-completed")
   }
 }

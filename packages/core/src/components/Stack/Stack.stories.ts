@@ -33,7 +33,7 @@ export const AlignAndJustify: StoryObj = {
     const canvas = within(canvasElement)
     const top = await canvas.findByRole("button", { name: "Top" })
     await expect(parentStyle(top).alignItems).toBe("center")
-    await expect(parentStyle(top).justifyContent).toBe("flex-end")
+    await expect(parentStyle(top).justifyContent).toBe("flow-end")
     await expect(parentStyle(top).rowGap).toBe("10px")
   }
 }

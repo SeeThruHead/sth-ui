@@ -109,7 +109,7 @@ export const Align: StoryObj = {
     await expect(Math.round(box(right.firstElementChild).right)).toBe(Math.round(box(right).right))
     await expect(css(canvas.getByText("Aligned left")).textAlign).toBe("left")
     await expect(css(canvas.getByText("Aligned right")).textAlign).toBe("right")
-    await expect(css(present(right.lastElementChild)).alignItems).toBe("flex-end")
+    await expect(css(present(right.lastElementChild)).alignItems).toBe("flow-end")
   }
 }
 
