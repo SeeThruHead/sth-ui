@@ -36,6 +36,8 @@ const chromeArchive = `https://storage.googleapis.com/chrome-for-testing-public/
 
 const chromePath = "/opt/chrome-linux64/chrome"
 
+const chromeSandbox = "/opt/chrome-linux64/chrome_sandbox"
+
 const installed = (source: Directory): Container =>
   dag
     .container()
@@ -70,7 +72,10 @@ export class SthUiCi {
     return installed(source)
       .withExec(["sh", "-c", "cd packages/core && bun run browsers:deps"])
       .withExec(["sh", "-c", `curl -fsSLo /tmp/chrome.zip ${chromeArchive} && unzip -q /tmp/chrome.zip -d /opt`])
+      .withExec(["chown", "root:root", chromeSandbox])
+      .withExec(["chmod", "4755", chromeSandbox])
       .withEnvVariable("CHROME_PATH", chromePath)
+      .withEnvVariable("CHROME_DEVEL_SANDBOX", chromeSandbox)
       .withExec(["chown", "-R", "bun:bun", "/repo"])
       .withUser("bun")
       .withExec(["git", "config", "--global", "--add", "safe.directory", "/repo"])
