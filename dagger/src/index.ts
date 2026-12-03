@@ -34,9 +34,9 @@ const chromeVersion = "158.0.8127.107"
 
 const chromeArchive = `https://storage.googleapis.com/chrome-for-testing-public/${chromeVersion}/linux64/chrome-linux64.zip`
 
-const chromePath = "/opt/chrome-linux64/chrome"
+const chromeHome = "/opt/google/chrome"
 
-const chromeSandbox = "/opt/chrome-linux64/chrome_sandbox"
+const chromePath = `${chromeHome}/chrome`
 
 const installed = (source: Directory): Container =>
   dag
@@ -71,11 +71,12 @@ export class SthUiCi {
   async check(source: Directory): Promise<string> {
     return installed(source)
       .withExec(["sh", "-c", "cd packages/core && bun run browsers:deps"])
-      .withExec(["sh", "-c", `curl -fsSLo /tmp/chrome.zip ${chromeArchive} && unzip -q /tmp/chrome.zip -d /opt`])
-      .withExec(["chown", "root:root", chromeSandbox])
-      .withExec(["chmod", "4755", chromeSandbox])
+      .withExec([
+        "sh",
+        "-c",
+        `curl -fsSLo /tmp/chrome.zip ${chromeArchive} && unzip -q /tmp/chrome.zip -d /tmp && mkdir -p /opt/google && mv /tmp/chrome-linux64 ${chromeHome}`
+      ])
       .withEnvVariable("CHROME_PATH", chromePath)
-      .withEnvVariable("CHROME_DEVEL_SANDBOX", chromeSandbox)
       .withExec(["chown", "-R", "bun:bun", "/repo"])
       .withUser("bun")
       .withExec(["git", "config", "--global", "--add", "safe.directory", "/repo"])
