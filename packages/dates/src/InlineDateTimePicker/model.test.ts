@@ -1,6 +1,7 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Story } from "foldkit/test"
 import { listingOutMessages, modelAfter } from "@sth-ui/testing/Story.ts"
+import * as Calendar from "../Calendar/model.ts"
 import * as Picker from "../picker/model.ts"
 import * as TimePicker from "../TimePicker/model.ts"
 import { FocusField, FocusMessage } from "../TimePicker/focus.ts"
@@ -189,7 +190,7 @@ describe("date and time state, as Mantine's InlineDateTimePicker", () => {
     story(
       withDefaults,
       given(ranged),
-      message(Message.GotPicker({ message: Picker.Message.GotCalendar({ message: { _tag: "Next" } }) })),
+      message(Message.GotPicker({ message: Picker.Message.GotCalendar({ message: Calendar.Message.Next() }) })),
       expectNoOutMessage(),
       model((current) => expect(current.picker.calendar.date).toBe("2024-06-01"))
     )

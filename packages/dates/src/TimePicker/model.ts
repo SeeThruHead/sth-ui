@@ -3,7 +3,7 @@ import * as Command from "foldkit/command"
 import { defineMessageUnion } from "foldkit/message"
 import { clampTimeString, defaultAmPmLabels, emptyFields, parseTime, timeString } from "../time/clock.ts"
 import type { AmPmLabels, Fields, TimeFormat } from "../time/clock.ts"
-import { spinKey, typedSpin } from "../time/spin.ts"
+import { SpinAction, spinKey, typedSpin } from "../time/spin.ts"
 import { FocusField } from "./focus.ts"
 import type { SpinBounds } from "../time/spin.ts"
 
@@ -193,12 +193,11 @@ const keyed = (
 ): Result =>
   Option.match(spinKey(key, model.fields[field], boundsOf(field, context), wholeSelected), {
     onNone: () => ({ model, commands: [], outMessages: [] }),
-    onSome: (action) => {
-      if (action._tag === "Next") return moved(model, nextOf(field, context))
-      if (action._tag === "Previous") return moved(model, previousOf(field, context))
-
-      return setNumber(model, field, action.value, context)
-    }
+    onSome: SpinAction.$match({
+      Next: () => moved(model, nextOf(field, context)),
+      Previous: () => moved(model, previousOf(field, context)),
+      Set: (action) => setNumber(model, field, action.value, context)
+    })
   })
 
 const amPmKey = (model: Model, key: string, code: string, context: TimePickerContext): Result => {

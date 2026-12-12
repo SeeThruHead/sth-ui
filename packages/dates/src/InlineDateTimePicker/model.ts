@@ -1,4 +1,4 @@
-import { Array as Arr, Option, Schema } from "effect"
+import { Array as Arr, Option, Schema, Predicate } from "effect"
 import * as Command from "foldkit/command"
 import { defineMessageUnion } from "foldkit/message"
 import type { DateString } from "../date/date.ts"
@@ -193,8 +193,8 @@ const pickedDates = (model: Model, dates: ReadonlyArray<DateString>, context: Da
 const fromPicker = (model: Model, message: Picker.Message, context: DateTimeContext): Result => {
   const result = Picker.update(model.picker, message, { ...pickerOptions(context), ...dateLimits(context) })
   const next = { ...model, picker: result.model }
-  const change = result.outMessages.find((out) => out._tag === "Changed")
-  if (change?._tag !== "Changed") return { model: next, commands: [], outMessages: [] }
+  const change = result.outMessages.find((out) => Predicate.isTagged(out, "Changed"))
+  if (!Predicate.isTagged(change, "Changed")) return { model: next, commands: [], outMessages: [] }
 
   return pickedDates(next, change.value, context)
 }
@@ -209,8 +209,8 @@ const fromTime = (
   const result = TimePicker.update(model[which], message, timeContext(model, which, context))
   const commands = result.commands.map((command) => Command.mapMessage(command, liftTime(which)))
   const next = { ...model, [which]: result.model }
-  const change = result.outMessages.find((out) => out._tag === "Changed")
-  if (change?._tag !== "Changed") return { model: next, commands, outMessages: [] }
+  const change = result.outMessages.find((out) => Predicate.isTagged(out, "Changed"))
+  if (!Predicate.isTagged(change, "Changed")) return { model: next, commands, outMessages: [] }
   const timed = { ...next, [which === "start" ? "startTime" : "endTime"]: change.value }
   const current = at(model.value, index)
   if (change.value === "" || Option.isNone(current)) return { model: timed, commands, outMessages: [] }

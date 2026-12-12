@@ -1,4 +1,4 @@
-import { Array as Arr, Option, Schema } from "effect"
+import { Array as Arr, Option, Schema, Predicate } from "effect"
 import { defineMessageUnion } from "foldkit/message"
 import type { DateString } from "../date/date.ts"
 import * as Calendar from "../Calendar/model.ts"
@@ -67,8 +67,8 @@ const picking = (model: Model, options: PickerOptions, date: DateString) =>
   pick(model.selection, date, { ...options, level: model.level })
 
 const pickedBy = (model: Model, out: Calendar.OutMessage) => {
-  if (model.level === "month" && out._tag === "MonthSelected") return [out.month]
-  if (model.level === "year" && out._tag === "YearSelected") return [out.year]
+  if (model.level === "month" && Predicate.isTagged(out, "MonthSelected")) return [out.month]
+  if (model.level === "year" && Predicate.isTagged(out, "YearSelected")) return [out.year]
 
   return []
 }

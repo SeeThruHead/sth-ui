@@ -1,5 +1,5 @@
 import * as Popover from "@foldkit/ui/popover"
-import { Schema } from "effect"
+import { Schema, Predicate } from "effect"
 import * as Command from "foldkit/command"
 import { defineMessageUnion } from "foldkit/message"
 import type { DateString } from "../date/date.ts"
@@ -67,8 +67,9 @@ const settled = (model: Model, context: DateTimeContext): Result => {
 const lifted = (model: Model, result: ReturnType<typeof Popover.update>, context: DateTimeContext): Result => {
   const commands = (result.commands ?? []).map((command) => Command.mapMessage(command, gotPopover))
   const next = { ...model, popover: result.model }
-  if (result.outMessage?._tag === "Opened") return { model: next, commands, outMessages: [OutMessage.Opened()] }
-  if (result.outMessage?._tag !== "Closed") return { model: next, commands, outMessages: [] }
+  if (Predicate.isTagged(result.outMessage, "Opened"))
+    return { model: next, commands, outMessages: [OutMessage.Opened()] }
+  if (!Predicate.isTagged(result.outMessage, "Closed")) return { model: next, commands, outMessages: [] }
   const closed = settled(next, context)
 
   return { ...closed, commands }
@@ -79,9 +80,9 @@ const fromInline = (model: Model, message: Inline.Message, context: DateTimeCont
   const commands = result.commands.map((command) => Command.mapMessage(command, gotInline))
   const next = { ...model, inline: result.model }
   const changes = result.outMessages.flatMap((out) =>
-    out._tag === "Changed" ? [OutMessage.Changed({ value: out.value })] : []
+    Predicate.isTagged(out, "Changed") ? [OutMessage.Changed({ value: out.value })] : []
   )
-  if (!result.outMessages.some((out) => out._tag === "Submitted"))
+  if (!result.outMessages.some((out) => Predicate.isTagged(out, "Submitted")))
     return { model: next, commands, outMessages: changes }
   const closed = lifted(next, Popover.close(next.popover), context)
 

@@ -1,4 +1,4 @@
-import { Schema } from "effect"
+import { Schema, Predicate } from "effect"
 import * as Command from "foldkit/command"
 import { defineMessageUnion } from "foldkit/message"
 import * as Popover from "@foldkit/ui/popover"
@@ -52,8 +52,9 @@ const unfinishedRange = (model: Model) =>
 const lifted = (model: Model, result: ReturnType<typeof Popover.update>): Result => {
   const commands = (result.commands ?? []).map((command) => Command.mapMessage(command, gotPopover))
   const next = { ...model, popover: result.model }
-  if (result.outMessage?._tag === "Opened") return { model: next, commands, outMessages: [OutMessage.Opened()] }
-  if (result.outMessage?._tag !== "Closed") return { model: next, commands, outMessages: [] }
+  if (Predicate.isTagged(result.outMessage, "Opened"))
+    return { model: next, commands, outMessages: [OutMessage.Opened()] }
+  if (!Predicate.isTagged(result.outMessage, "Closed")) return { model: next, commands, outMessages: [] }
   if (!unfinishedRange(next)) return { model: next, commands, outMessages: [OutMessage.Closed()] }
 
   return {
@@ -92,8 +93,8 @@ const changed = (model: Model, value: ReadonlyArray<DateString>, options: Picker
 const fromPicker = (model: Model, message: Picker.Message, options: PickerInputOptions): Result => {
   const result = Picker.update(model.picker, message, options)
   const next = { ...model, picker: result.model }
-  const change = result.outMessages.find((out) => out._tag === "Changed")
-  if (change?._tag !== "Changed") return { model: next, commands: [], outMessages: [] }
+  const change = result.outMessages.find((out) => Predicate.isTagged(out, "Changed"))
+  if (!Predicate.isTagged(change, "Changed")) return { model: next, commands: [], outMessages: [] }
 
   return changed(next, change.value, options)
 }

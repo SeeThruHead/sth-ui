@@ -1,4 +1,4 @@
-import { Schema } from "effect"
+import { Schema, Predicate } from "effect"
 import * as Command from "foldkit/command"
 import type { Html, HtmlBuilder } from "foldkit/html"
 import { defineMessageUnion } from "foldkit/message"
@@ -39,8 +39,11 @@ export const update = (
 ): { readonly model: Model; readonly commands: ReadonlyArray<Command.Command<Message>> } => {
   const entry = model[message.name]
   const result = DateTime.update(entry.picker, message.message, contexts[message.name])
-  const value = result.outMessages.reduce((last, out) => (out._tag === "Changed" ? out.value : last), entry.value)
-  const submitted = entry.submitted + result.outMessages.filter((out) => out._tag === "Submitted").length
+  const value = result.outMessages.reduce(
+    (last, out) => (Predicate.isTagged(out, "Changed") ? out.value : last),
+    entry.value
+  )
+  const submitted = entry.submitted + result.outMessages.filter((out) => Predicate.isTagged(out, "Submitted")).length
 
   return {
     model: { ...model, [message.name]: { picker: result.model, value, submitted } },
