@@ -1,19 +1,23 @@
 import type { CompiledStyles, StyleXStyles } from "@stylexjs/stylex"
-import { Data, Option, Predicate } from "effect"
+import { Option, Predicate, Schema } from "effect"
 
-export type Inline = Data.TaggedEnum<{ Inline: { readonly values: ReadonlyArray<readonly [string, string]> } }>
+export const Inline = Schema.TaggedStruct("Inline", {
+  values: Schema.Array(Schema.Tuple([Schema.String, Schema.String]))
+})
+
+export type Inline = typeof Inline.Type
 
 export type Sx = CompiledStyles | StyleXStyles | Inline | null | undefined
 
 const varName = (token: string): string => token.replace(/^var\(/, "").replace(/\)$/, "")
 
 export const setVars = (...values: ReadonlyArray<readonly [token: string, value: string]>): Inline =>
-  Data.taggedEnum<Inline>().Inline({
+  Inline.make({
     values: values.map(([token, value]) => [varName(token), value])
   })
 
 export const setStyle = (...values: ReadonlyArray<readonly [property: string, value: string]>): Inline =>
-  Data.taggedEnum<Inline>().Inline({
+  Inline.make({
     values
   })
 
