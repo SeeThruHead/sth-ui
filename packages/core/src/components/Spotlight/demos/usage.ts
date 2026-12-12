@@ -3,7 +3,7 @@ import { GaugeIcon } from "@sth-ui/icons/icons/GaugeIcon.ts"
 import { HouseIcon } from "@sth-ui/icons/icons/HouseIcon.ts"
 import { MagnifyingGlassIcon } from "@sth-ui/icons/icons/MagnifyingGlassIcon.ts"
 import type { Icon } from "@sth-ui/icons/Icon.ts"
-import { Schema } from "effect"
+import { Schema, Predicate } from "effect"
 import * as Command from "foldkit/command"
 import type { Html, HtmlBuilder } from "foldkit/html"
 import { defineMessageUnion } from "foldkit/message"
@@ -40,7 +40,9 @@ export const update = (
       spotlight: result.model,
       log: [
         ...model.log,
-        ...result.outMessages.map((out) => (out._tag === "ActionTriggered" ? `Triggered ${out.id}` : out._tag))
+        ...result.outMessages.map((out) =>
+          Predicate.isTagged(out, "ActionTriggered") ? `Triggered ${out.id}` : out._tag
+        )
       ].slice(-3)
     },
     commands: result.commands.map((command) =>

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "@effect/vitest"
+import { Message as ModalMessage } from "../Modal/model.ts"
 import * as Animation from "@foldkit/ui/animation"
 import { Option } from "effect"
 import { Story } from "foldkit/test"
@@ -196,18 +197,18 @@ describe("modals manager state, as Mantine's modals reducer", () => {
     story(
       modals,
       given(after([openModal("a", { modalId: "a" })])),
-      message(Message.GotModal({ modalId: "a", message: { _tag: "RequestedClose" } })),
+      message(Message.GotModal({ modalId: "a", message: ModalMessage.RequestedClose() })),
       expectOutMessage([OutMessage.ModalClosed({ modalId: "a" })]),
       transitioned(2)
     ))
 
   it("maps a modal's messages and ignores a modal that is not open", () => {
-    expect(gotModal("a")({ _tag: "RequestedClose" })).toEqual(
-      Message.GotModal({ modalId: "a", message: { _tag: "RequestedClose" } })
+    expect(gotModal("a")(ModalMessage.RequestedClose())).toEqual(
+      Message.GotModal({ modalId: "a", message: ModalMessage.RequestedClose() })
     )
     unchanged(
       after([openModal("a", { modalId: "a" })]),
-      Message.GotModal({ modalId: "missing", message: { _tag: "RequestedClose" } })
+      Message.GotModal({ modalId: "missing", message: ModalMessage.RequestedClose() })
     )
   })
 })

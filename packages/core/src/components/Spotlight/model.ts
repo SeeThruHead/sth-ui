@@ -1,4 +1,4 @@
-import { Option, Schema } from "effect"
+import { Option, Schema, Predicate } from "effect"
 import * as Command from "foldkit/command"
 import { defineMessageUnion } from "foldkit/message"
 import * as Modal from "../Modal/model.ts"
@@ -92,7 +92,7 @@ const fromModal = (model: Model, result: Modal.Result, context: SpotlightContext
     commands: result.commands.map((command) => Command.mapMessage(command, gotModal)),
     outMessages: result.outMessages.flatMap(outOf)
   }
-  if (!result.outMessages.some((out) => out._tag === "ExitedTransition")) return next
+  if (!result.outMessages.some((out) => Predicate.isTagged(out, "ExitedTransition"))) return next
   const reset = cleared(next.model, context)
 
   return { ...reset, commands: next.commands, outMessages: [...next.outMessages, ...reset.outMessages] }

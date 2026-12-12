@@ -1,5 +1,5 @@
 import * as Popover from "@foldkit/ui/popover"
-import { Array as Arr, Option, Schema } from "effect"
+import { Array as Arr, Option, Schema, Predicate } from "effect"
 import * as Command from "foldkit/command"
 import { defineMessageUnion } from "foldkit/message"
 
@@ -155,9 +155,9 @@ const still = (model: Model, outMessages: ReadonlyArray<OutMessage> = []): Resul
 const lifted = (model: Model, result: ReturnType<typeof Popover.update>, context: CascaderContext): Result => {
   const commands = (result.commands ?? []).map((command) => Command.mapMessage(command, gotPopover))
   const next = { ...model, popover: result.model }
-  if (result.outMessage?._tag === "Opened")
+  if (Predicate.isTagged(result.outMessage, "Opened"))
     return { model: { ...next, active: context.value ?? [] }, commands, outMessages: [OutMessage.Opened()] }
-  if (result.outMessage?._tag === "Closed")
+  if (Predicate.isTagged(result.outMessage, "Closed"))
     return { model: { ...next, search: "" }, commands, outMessages: [OutMessage.Closed()] }
 
   return { model: next, commands, outMessages: [] }

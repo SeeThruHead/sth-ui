@@ -1,4 +1,4 @@
-import { Schema } from "effect"
+import { Schema, Predicate } from "effect"
 import * as Command from "foldkit/command"
 import type { Html, HtmlBuilder } from "foldkit/html"
 import { defineMessageUnion } from "foldkit/message"
@@ -38,7 +38,7 @@ export const update = (
   Message.match(message, {
     GotFirst: ({ message: inner }) => {
       const result = Rating.update(model.first, inner)
-      const changed = result.outMessage?._tag === "Changed" ? result.outMessage.value : model.firstValue
+      const changed = Predicate.isTagged(result.outMessage, "Changed") ? result.outMessage.value : model.firstValue
 
       return {
         model: { ...model, first: result.model, firstValue: changed },
@@ -49,7 +49,7 @@ export const update = (
     },
     GotSecond: ({ message: inner }) => {
       const result = Rating.update(model.second, inner)
-      const changed = result.outMessage?._tag === "Changed" ? result.outMessage.value : model.secondValue
+      const changed = Predicate.isTagged(result.outMessage, "Changed") ? result.outMessage.value : model.secondValue
 
       return {
         model: { ...model, second: result.model, secondValue: changed },
@@ -60,7 +60,7 @@ export const update = (
     },
     GotThird: ({ message: inner }) => {
       const result = Rating.update(model.third, inner)
-      const changed = result.outMessage?._tag === "Changed" ? result.outMessage.value : model.thirdValue
+      const changed = Predicate.isTagged(result.outMessage, "Changed") ? result.outMessage.value : model.thirdValue
 
       return {
         model: { ...model, third: result.model, thirdValue: changed },

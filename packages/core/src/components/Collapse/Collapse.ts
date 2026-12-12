@@ -1,5 +1,5 @@
 import * as stylex from "@stylexjs/stylex"
-import { Effect, Option, Queue, Schema, Stream } from "effect"
+import { Effect, Option, Queue, Schema, Stream, Predicate } from "effect"
 import type { Html, HtmlBuilder } from "foldkit/html"
 import { defineMessageUnion } from "foldkit/message"
 import * as Mount from "foldkit/mount"
@@ -103,7 +103,8 @@ export const Collapse =
     const start = Option.fromNullishOr(props.onTransitionStart)
     const end = Option.fromNullishOr(props.onTransitionEnd)
     const watch = WatchTransition({ start: Option.isSome(start), end: Option.isSome(end) })
-    const lifted = (transition: Transition) => Option.getOrThrow(transition._tag === "Started" ? start : end)
+    const lifted = (transition: Transition) =>
+      Option.getOrThrow(Predicate.isTagged(transition, "Started") ? start : end)
 
     return h.div(
       [

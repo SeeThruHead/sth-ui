@@ -561,7 +561,7 @@ const startLoad = (result: Step, value: string, context: TreeContext): Step => {
 }
 
 const expandedValues = (result: Step): ReadonlyArray<string> =>
-  result.outMessages.flatMap((out) => (out._tag === "NodeExpanded" ? [out.value] : []))
+  result.outMessages.flatMap((out) => (Predicate.isTagged(out, "NodeExpanded") ? [out.value] : []))
 
 export type Result = {
   readonly model: Model

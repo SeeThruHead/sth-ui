@@ -1,4 +1,4 @@
-import { Schema } from "effect"
+import { Schema, Predicate } from "effect"
 import * as Command from "foldkit/command"
 import type { Html, HtmlBuilder } from "foldkit/html"
 import { defineMessageUnion } from "foldkit/message"
@@ -34,7 +34,9 @@ export type OutMessage = typeof OutMessage.Type
 const changed = (outMessage: Combobox.OutMessage | undefined) =>
   outMessage === undefined
     ? {}
-    : { outMessage: OutMessage.Changed({ value: outMessage._tag === "Selected" ? outMessage.value : null }) }
+    : {
+        outMessage: OutMessage.Changed({ value: Predicate.isTagged(outMessage, "Selected") ? outMessage.value : null })
+      }
 
 export const update = (
   model: Model,

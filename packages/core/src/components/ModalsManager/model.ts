@@ -1,4 +1,4 @@
-import { Array as Arr, Option, Schema } from "effect"
+import { Array as Arr, Option, Schema, Predicate } from "effect"
 import * as Command from "foldkit/command"
 import { defineMessageUnion } from "foldkit/message"
 import * as ModalBase from "../Modal/model.ts"
@@ -166,7 +166,7 @@ const closing = (model: Model, entry: Entry, canceled: boolean): Result => {
   }
 }
 
-const opened = (model: Model, message: Extract<Message, { readonly _tag: "Opened" }>): Result => {
+const opened = (model: Model, message: typeof Message.Opened.Type): Result => {
   const id = message.modalId ?? `${model.id}-${model.counter}`
   if (Option.isSome(find(model, id))) return quiet(model)
   const result = ModalBase.open(ModalBase.init({ id, opened: false }))
@@ -207,8 +207,8 @@ const fromModal = (model: Model, modalId: string, message: ModalBase.Message): R
     onNone: () => quiet(model),
     onSome: (entry) => {
       const result = ModalBase.update(entry.modal, message)
-      const exited = result.outMessages.some((out) => out._tag === "ExitedTransition")
-      const closed = result.outMessages.some((out) => out._tag === "Closed")
+      const exited = result.outMessages.some((out) => Predicate.isTagged(out, "ExitedTransition"))
+      const closed = result.outMessages.some((out) => Predicate.isTagged(out, "Closed"))
       const next = exited
         ? { ...model, entries: model.entries.filter((item) => item.id !== modalId) }
         : replaced(model, { ...entry, modal: result.model })

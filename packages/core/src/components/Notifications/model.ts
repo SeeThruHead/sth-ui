@@ -1,4 +1,4 @@
-import { Option, Schema } from "effect"
+import { Option, Schema, Predicate } from "effect"
 import * as Command from "foldkit/command"
 import { defineMessageUnion } from "foldkit/message"
 import * as Transition from "../Transition/model.ts"
@@ -247,17 +247,13 @@ const fromTransition = (model: Model, id: string, message: Transition.Message): 
   withEntry(model, id, (entry) => {
     const result = Transition.update(entry.transition, message)
     const commands = Transition.liftCommands(result.commands, gotTransition(id))
-    if (!result.outMessages.some((out) => out._tag === "Exited"))
+    if (!result.outMessages.some((out) => Predicate.isTagged(out, "Exited")))
       return { model: replaced(model, { ...entry, transition: result.model }), commands, outMessages: [] }
 
     return { model: { ...model, entries: model.entries.filter((item) => item.id !== id) }, commands, outMessages: [] }
   })
 
-const dragEnded = (
-  model: Model,
-  message: Extract<Message, { readonly _tag: "DragEnded" }>,
-  context: NotificationsContext
-): Result =>
+const dragEnded = (model: Model, message: typeof Message.DragEnded.Type, context: NotificationsContext): Result =>
   withEntry(model, message.id, (entry) => {
     if (!shouldDismiss(message.movement, message.velocity, message.width)) {
       return restartAll(replaced(model, { ...entry, dragging: false, offset: 0 }), context)

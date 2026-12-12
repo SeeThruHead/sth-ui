@@ -1,4 +1,4 @@
-import { Option, Schema } from "effect"
+import { Option, Schema, Predicate } from "effect"
 import * as Command from "foldkit/command"
 import { defineMessageUnion } from "foldkit/message"
 import * as Carousel from "../Carousel/model.ts"
@@ -113,7 +113,7 @@ const none = (model: Model): Result => ({ model, commands: [], outMessages: [] }
 const clampIndex = (index: number, count: number) => Math.max(0, Math.min(Math.round(index), Math.max(0, count - 1)))
 
 const fromCarousel = (model: Model, result: Carousel.Result): Result => {
-  const changed = result.outMessages.flatMap((out) => (out._tag === "SlideChanged" ? [out.index] : []))
+  const changed = result.outMessages.flatMap((out) => (Predicate.isTagged(out, "SlideChanged") ? [out.index] : []))
   const commands = result.commands.map((command) => Command.mapMessage(command, gotCarousel))
 
   return changed.reduce<Result>(

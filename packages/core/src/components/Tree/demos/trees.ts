@@ -1,4 +1,4 @@
-import { Schema } from "effect"
+import { Schema, Predicate } from "effect"
 import * as Command from "foldkit/command"
 import type { Html, HtmlBuilder } from "foldkit/html"
 import { defineMessageUnion } from "foldkit/message"
@@ -30,7 +30,8 @@ export const treeDemo = (config: InitConfig, options: TreeOptions = {}) => {
     return {
       model: {
         tree: result.model,
-        expandedCount: model.expandedCount + result.outMessages.filter((out) => out._tag === "NodeExpanded").length
+        expandedCount:
+          model.expandedCount + result.outMessages.filter((out) => Predicate.isTagged(out, "NodeExpanded")).length
       },
       commands: result.commands.map((command) =>
         Command.mapMessage(command, (lifted) => Message.GotTree({ message: lifted }))

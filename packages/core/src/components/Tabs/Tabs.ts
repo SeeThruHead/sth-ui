@@ -1,5 +1,5 @@
 import * as stylex from "@stylexjs/stylex"
-import { Effect, Function, Option, Predicate, Schema, Stream } from "effect"
+import { Data, Effect, Function, Option, Predicate, Schema, Stream } from "effect"
 import type { Html, HtmlBuilder } from "foldkit/html"
 import * as Mount from "foldkit/mount"
 import type { Child } from "../../content.ts"
@@ -35,32 +35,35 @@ export type TabsOptions = {
   readonly autoContrast?: boolean
 }
 
-export type TabsTab = StyleProps & {
-  readonly _tag: "TabsTab"
-  readonly value: string
-  readonly leftSection?: Child
-  readonly rightSection?: Child
-  readonly color?: string
-  readonly disabled?: boolean
-  readonly styles?: Sx
-  readonly children?: ReadonlyArray<Child>
-}
+export type TabsTab = Data.TaggedEnum<{
+  TabsTab: StyleProps & {
+    readonly value: string
+    readonly leftSection?: Child
+    readonly rightSection?: Child
+    readonly color?: string
+    readonly disabled?: boolean
+    readonly styles?: Sx
+    readonly children?: ReadonlyArray<Child>
+  }
+}>
 
-export type TabsList = StyleProps & {
-  readonly _tag: "TabsList"
-  readonly grow?: boolean
-  readonly justify?: string
-  readonly styles?: Sx
-  readonly children: ReadonlyArray<TabsTab>
-}
+export type TabsList = Data.TaggedEnum<{
+  TabsList: StyleProps & {
+    readonly grow?: boolean
+    readonly justify?: string
+    readonly styles?: Sx
+    readonly children: ReadonlyArray<TabsTab>
+  }
+}>
 
-export type TabsPanel = StyleProps & {
-  readonly _tag: "TabsPanel"
-  readonly value: string
-  readonly keepMounted?: boolean
-  readonly styles?: Sx
-  readonly children: ReadonlyArray<Child>
-}
+export type TabsPanel = Data.TaggedEnum<{
+  TabsPanel: StyleProps & {
+    readonly value: string
+    readonly keepMounted?: boolean
+    readonly styles?: Sx
+    readonly children: ReadonlyArray<Child>
+  }
+}>
 
 export type TabsChild = Child | TabsList | TabsPanel
 
@@ -74,11 +77,11 @@ export type TabsProps<M> = TabsOptions &
 
 export type TabsConfig = ComponentConfig<TabsOptions, TabsPart>
 
-export const tabsList = (list: Omit<TabsList, "_tag">): TabsList => ({ _tag: "TabsList", ...list })
+export const tabsList = (list: Omit<TabsList, "_tag">): TabsList => Data.taggedEnum<TabsList>().TabsList(list)
 
-export const tabsTab = (tab: Omit<TabsTab, "_tag">): TabsTab => ({ _tag: "TabsTab", ...tab })
+export const tabsTab = (tab: Omit<TabsTab, "_tag">): TabsTab => Data.taggedEnum<TabsTab>().TabsTab(tab)
 
-export const tabsPanel = (panel: Omit<TabsPanel, "_tag">): TabsPanel => ({ _tag: "TabsPanel", ...panel })
+export const tabsPanel = (panel: Omit<TabsPanel, "_tag">): TabsPanel => Data.taggedEnum<TabsPanel>().TabsPanel(panel)
 
 type Side = "top" | "bottom" | "start" | "end"
 

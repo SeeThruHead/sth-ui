@@ -1,3 +1,4 @@
+import { Data, Predicate } from "effect"
 import * as stylex from "@stylexjs/stylex"
 import type { Html, HtmlBuilder } from "foldkit/html"
 import type { Child } from "../../content.ts"
@@ -32,13 +33,16 @@ export type ButtonGroupSectionOptions = {
 export type ButtonGroupSectionProps = ButtonGroupSectionOptions &
   StylesApiProps<ButtonGroupSectionPart> & { readonly children: ReadonlyArray<Child> }
 
-export type ButtonGroupItem<M> =
-  | { readonly _tag: "Button"; readonly props: ButtonProps<M> }
-  | { readonly _tag: "Section"; readonly props: ButtonGroupSectionProps }
+export type ButtonGroupItem<M> = Data.TaggedEnum<{
+  Button: { readonly props: ButtonProps<M> }
+  Section: { readonly props: ButtonGroupSectionProps }
+}>
 
-export const groupButton = <M>(props: ButtonProps<M>): ButtonGroupItem<M> => ({ _tag: "Button", props })
+export const groupButton = <M>(props: ButtonProps<M>): ButtonGroupItem<M> =>
+  Data.taggedEnum<ButtonGroupItem<M>>().Button({ props })
 
-export const groupSection = <M>(props: ButtonGroupSectionProps): ButtonGroupItem<M> => ({ _tag: "Section", props })
+export const groupSection = <M>(props: ButtonGroupSectionProps): ButtonGroupItem<M> =>
+  Data.taggedEnum<ButtonGroupItem<M>>().Section({ props })
 
 export type ButtonGroupOptions = {
   readonly orientation?: GroupOrientation
@@ -141,7 +145,7 @@ export const ButtonGroup = (config: {
     const item = (child: ButtonGroupItem<M>, index: number): Html => {
       const placed = { groupPosition: positionOf(index, count), groupOrientation: orientation }
 
-      return child._tag === "Button"
+      return Predicate.isTagged(child, "Button")
         ? button(h, { ...child.props, ...placed })
         : section(h, { ...child.props, ...placed })
     }

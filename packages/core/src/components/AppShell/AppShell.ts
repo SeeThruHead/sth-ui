@@ -1,5 +1,5 @@
 import * as stylex from "@stylexjs/stylex"
-import { Effect, Option, Predicate, Queue, Schema, Stream } from "effect"
+import { Data, Effect, Option, Predicate, Queue, Schema, Stream } from "effect"
 import type { Cause } from "effect"
 import type { Html, HtmlBuilder } from "foldkit/html"
 import * as Mount from "foldkit/mount"
@@ -28,31 +28,34 @@ export type AppShellPart = "root" | "navbar" | "header" | "main" | "aside" | "fo
 
 export type AppShellSlotName = "header" | "navbar" | "aside" | "footer" | "main"
 
-export type AppShellSection = StyleProps & {
-  readonly _tag: "AppShellSection"
-  readonly grow?: boolean
-  readonly component?: BoxElement
-  readonly children: ReadonlyArray<Child>
-}
+export type AppShellSection = Data.TaggedEnum<{
+  AppShellSection: StyleProps & {
+    readonly grow?: boolean
+    readonly component?: BoxElement
+    readonly children: ReadonlyArray<Child>
+  }
+}>
 
-export type AppShellSlot = StyleProps & {
-  readonly _tag: "AppShellSlot"
-  readonly part: AppShellSlotName
-  readonly withBorder?: boolean
-  readonly zIndex?: StyleValue
-  readonly children: ReadonlyArray<Child | AppShellSection>
-}
+export type AppShellSlot = Data.TaggedEnum<{
+  AppShellSlot: StyleProps & {
+    readonly part: AppShellSlotName
+    readonly withBorder?: boolean
+    readonly zIndex?: StyleValue
+    readonly children: ReadonlyArray<Child | AppShellSection>
+  }
+}>
 
 type SlotInput = Omit<AppShellSlot, "_tag" | "part">
 
-export const appShellSection = (section: Omit<AppShellSection, "_tag">): AppShellSection => ({
-  _tag: "AppShellSection",
-  ...section
-})
+export const appShellSection = (section: Omit<AppShellSection, "_tag">): AppShellSection =>
+  Data.taggedEnum<AppShellSection>().AppShellSection({
+    ...section
+  })
 
 const slot =
   (part: AppShellSlotName) =>
-  (input: SlotInput): AppShellSlot => ({ _tag: "AppShellSlot", part, ...input })
+  (input: SlotInput): AppShellSlot =>
+    Data.taggedEnum<AppShellSlot>().AppShellSlot({ part, ...input })
 
 export const appShellHeader = slot("header")
 

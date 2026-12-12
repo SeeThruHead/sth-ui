@@ -1,4 +1,4 @@
-import { Schema } from "effect"
+import { Schema, Predicate } from "effect"
 import * as Command from "foldkit/command"
 import type { Html, HtmlBuilder } from "foldkit/html"
 import { defineMessageUnion } from "foldkit/message"
@@ -19,7 +19,7 @@ export type Spec = Omit<CascaderProps<Message>, "model" | "toParentMessage" | "v
 }
 
 const valueAfter = (value: ReadonlyArray<string> | null, out: Cascader.OutMessage) =>
-  out._tag === "Changed" ? out.value : value
+  Predicate.isTagged(out, "Changed") ? out.value : value
 
 export const cascadersDemo = (specs: Readonly<Record<string, Spec>>) => {
   const specOf = (name: string): Spec => specs[name] ?? { data: [] }

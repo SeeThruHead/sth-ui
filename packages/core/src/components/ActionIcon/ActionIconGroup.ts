@@ -1,3 +1,4 @@
+import { Data, Predicate } from "effect"
 import * as stylex from "@stylexjs/stylex"
 import type { Html, HtmlBuilder } from "foldkit/html"
 import type { ComponentConfig, StylesApiProps } from "../../styles/StylesApi.ts"
@@ -17,16 +18,16 @@ export type ActionIconGroupSectionProps = Omit<ButtonGroupSectionProps, "size"> 
   readonly size?: ActionIconSectionSize
 }
 
-export type ActionIconGroupItem<M> =
-  | { readonly _tag: "ActionIcon"; readonly props: ActionIconProps<M> }
-  | { readonly _tag: "Section"; readonly props: ActionIconGroupSectionProps }
+export type ActionIconGroupItem<M> = Data.TaggedEnum<{
+  ActionIcon: { readonly props: ActionIconProps<M> }
+  Section: { readonly props: ActionIconGroupSectionProps }
+}>
 
-export const groupActionIcon = <M>(props: ActionIconProps<M>): ActionIconGroupItem<M> => ({ _tag: "ActionIcon", props })
+export const groupActionIcon = <M>(props: ActionIconProps<M>): ActionIconGroupItem<M> =>
+  Data.taggedEnum<ActionIconGroupItem<M>>().ActionIcon({ props })
 
-export const groupActionIconSection = <M>(props: ActionIconGroupSectionProps): ActionIconGroupItem<M> => ({
-  _tag: "Section",
-  props
-})
+export const groupActionIconSection = <M>(props: ActionIconGroupSectionProps): ActionIconGroupItem<M> =>
+  Data.taggedEnum<ActionIconGroupItem<M>>().Section({ props })
 
 export type ActionIconGroupOptions = {
   readonly orientation?: GroupOrientation
@@ -73,7 +74,7 @@ export const ActionIconGroup = (config: {
     const count = props.children.length
     const item = (child: ActionIconGroupItem<M>, index: number): Html => {
       const placed = { groupPosition: positionOf(index, count), groupOrientation: orientation }
-      if (child._tag === "ActionIcon") return actionIcon(h, { ...child.props, ...placed })
+      if (Predicate.isTagged(child, "ActionIcon")) return actionIcon(h, { ...child.props, ...placed })
       const { size, ...rest } = child.props
 
       return section(h, {

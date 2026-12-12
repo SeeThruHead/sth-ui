@@ -1,4 +1,4 @@
-import { Schema } from "effect"
+import { Schema, Predicate } from "effect"
 import * as Command from "foldkit/command"
 import type { Html, HtmlBuilder } from "foldkit/html"
 import { defineMessageUnion } from "foldkit/message"
@@ -35,7 +35,7 @@ export const update = (
     GotFull: ({ message: inner }) => {
       const result = Dropzone.update(model.full, inner)
       const names = result.outMessages.flatMap((out) =>
-        out._tag === "Dropped" ? out.files.map((file) => file.name) : []
+        Predicate.isTagged(out, "Dropped") ? out.files.map((file) => file.name) : []
       )
 
       return {

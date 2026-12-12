@@ -1,4 +1,4 @@
-import { Option, Schema } from "effect"
+import { Data, Option, Schema } from "effect"
 import * as Command from "foldkit/command"
 import { defineMessageUnion } from "foldkit/message"
 import { HideAfterDelay, ScrollViewport } from "./commands.ts"
@@ -95,10 +95,13 @@ export type ScrollAreaType = "auto" | "always" | "scroll" | "hover" | "never"
 
 export type ScrollAreaContext = { readonly type?: ScrollAreaType; readonly scrollHideDelay?: number }
 
-type Effects =
-  | { readonly _tag: "None" }
-  | { readonly _tag: "ScrollTo"; readonly axis: Axis; readonly position: number }
-  | { readonly _tag: "HideAfterDelay"; readonly generation: number }
+type Effects = Data.TaggedEnum<{
+  None: {}
+  ScrollTo: { readonly axis: Axis; readonly position: number }
+  HideAfterDelay: { readonly generation: number }
+}>
+
+const Effects = Data.taggedEnum<Effects>()
 
 type Step = {
   readonly model: Model
@@ -106,9 +109,9 @@ type Step = {
   readonly outMessages: ReadonlyArray<OutMessage>
 }
 
-const none: Effects = { _tag: "None" }
+const none = Effects.None()
 
-const scrollEffect = (axis: Axis, position: number): Effects => ({ _tag: "ScrollTo", axis, position })
+const scrollEffect = (axis: Axis, position: number) => Effects.ScrollTo({ axis, position })
 
 export type Sizes = { readonly content: number; readonly viewport: number; readonly track: Track }
 
@@ -177,7 +180,7 @@ const overflowChange = (model: Model, metrics: Metrics): ReadonlyArray<OutMessag
 const hideLater = (model: Model): Step => {
   const generation = model.generation + 1
 
-  const effect: Effects = { _tag: "HideAfterDelay", generation }
+  const effect = Effects.HideAfterDelay({ generation })
 
   return { model: { ...model, generation }, effect, outMessages: [] }
 }
@@ -267,24 +270,18 @@ const commandsOf = (
   model: Model,
   effect: Effects,
   context: ScrollAreaContext
-): ReadonlyArray<Command.Command<Message>> => {
-  if (effect._tag === "ScrollTo") {
-    return [
-      Command.mapMessage(ScrollViewport({ id: viewportId(model), axis: effect.axis, position: effect.position }), () =>
-        Message.CompletedScroll()
-      )
-    ]
-  }
-  if (effect._tag === "HideAfterDelay") {
-    return [
+): ReadonlyArray<Command.Command<Message>> =>
+  Effects.$match(effect, {
+    None: () => [],
+    ScrollTo: ({ axis, position }) => [
+      Command.mapMessage(ScrollViewport({ id: viewportId(model), axis, position }), () => Message.CompletedScroll())
+    ],
+    HideAfterDelay: ({ generation }) => [
       Command.mapMessage(HideAfterDelay({ delay: context.scrollHideDelay ?? 1000 }), () =>
-        Message.HideElapsed({ generation: effect.generation })
+        Message.HideElapsed({ generation })
       )
     ]
-  }
-
-  return []
-}
+  })
 
 export const update = (model: Model, message: Message, context: ScrollAreaContext = {}): Result => {
   const result = handle(model, message, context)

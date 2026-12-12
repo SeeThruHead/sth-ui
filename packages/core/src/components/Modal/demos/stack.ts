@@ -1,4 +1,4 @@
-import { Schema } from "effect"
+import { Schema, Predicate } from "effect"
 import * as Command from "foldkit/command"
 import type { Html, HtmlBuilder } from "foldkit/html"
 import { defineMessageUnion } from "foldkit/message"
@@ -43,8 +43,8 @@ const settled = (model: Model, id: Id, result: Modal.Result): Step => ({
   model: {
     modals: { ...model.modals, [id]: result.model },
     stack: result.outMessages.reduce<ReadonlyArray<string>>((stack, out) => {
-      if (out._tag === "Opened") return Modal.stackOpened(stack, id)
-      if (out._tag === "Closed") return Modal.stackClosed(stack, id)
+      if (Predicate.isTagged(out, "Opened")) return Modal.stackOpened(stack, id)
+      if (Predicate.isTagged(out, "Closed")) return Modal.stackClosed(stack, id)
 
       return stack
     }, model.stack)

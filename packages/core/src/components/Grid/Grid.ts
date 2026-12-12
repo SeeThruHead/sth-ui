@@ -1,3 +1,4 @@
+import { Data } from "effect"
 import * as stylex from "@stylexjs/stylex"
 import type { Html, HtmlBuilder } from "foldkit/html"
 import type { Child } from "../../content.ts"
@@ -12,14 +13,15 @@ export type GridPart = "root" | "inner" | "col" | "container"
 
 export type ColSpan = number | "auto" | "content"
 
-export type GridCol = {
-  readonly _tag: "GridCol"
-  readonly span?: Responsive<ColSpan>
-  readonly offset?: Responsive<number>
-  readonly order?: Responsive<number>
-  readonly align?: Responsive<string>
-  readonly children: ReadonlyArray<Child>
-}
+export type GridCol = Data.TaggedEnum<{
+  GridCol: {
+    readonly span?: Responsive<ColSpan>
+    readonly offset?: Responsive<number>
+    readonly order?: Responsive<number>
+    readonly align?: Responsive<string>
+    readonly children: ReadonlyArray<Child>
+  }
+}>
 
 export type GridOptions = {
   readonly gutter?: Responsive<StyleValue>
@@ -35,7 +37,7 @@ export type GridProps = GridOptions & StylesApiProps<GridPart> & { readonly chil
 
 export type GridConfig = ComponentConfig<GridOptions, GridPart>
 
-export const gridCol = (col: Omit<GridCol, "_tag">): GridCol => ({ _tag: "GridCol", ...col })
+export const gridCol = (col: Omit<GridCol, "_tag">): GridCol => Data.taggedEnum<GridCol>().GridCol(col)
 
 const styles = stylex.create({
   root: { overflow: "visible" },

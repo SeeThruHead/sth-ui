@@ -1,4 +1,4 @@
-import { Array as Arr, Option, Schema } from "effect"
+import { Array as Arr, Option, Schema, Predicate } from "effect"
 import * as Command from "foldkit/command"
 import { defineMessageUnion } from "foldkit/message"
 import * as Popover from "@foldkit/ui/popover"
@@ -66,7 +66,7 @@ export const gotPopover = (message: Popover.Message): Message => Message.GotPopo
 const lifted = (model: Model, result: PopoverResult, context: ComboboxPopoverContext): Result => {
   const commands = (result.commands ?? []).map((command) => Command.mapMessage(command, gotPopover))
   const popover = { ...model, popover: result.model }
-  if (result.outMessage?._tag === "Opened")
+  if (Predicate.isTagged(result.outMessage, "Opened"))
     return {
       model: {
         ...popover,
@@ -75,7 +75,7 @@ const lifted = (model: Model, result: PopoverResult, context: ComboboxPopoverCon
       commands,
       outMessages: [OutMessage.Opened()]
     }
-  if (result.outMessage?._tag === "Closed")
+  if (Predicate.isTagged(result.outMessage, "Closed"))
     return { model: { ...popover, active: null }, commands, outMessages: [OutMessage.Closed()] }
 
   return { model: popover, commands, outMessages: [] }

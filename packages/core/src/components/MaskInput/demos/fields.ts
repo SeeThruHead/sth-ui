@@ -1,4 +1,4 @@
-import { Schema } from "effect"
+import { Schema, Predicate } from "effect"
 import type * as Command from "foldkit/command"
 import { defineMessageUnion } from "foldkit/message"
 import * as MaskInput from "../MaskInput.ts"
@@ -19,7 +19,7 @@ const routed = (model: Model, name: string, message: MaskInput.Message): Model =
   if (entry === undefined) return model
   const result = MaskInput.update(entry.field, message)
   const completed = result.outMessages.reduce(
-    (latest, out) => (out._tag === "Completed" ? out.masked : latest),
+    (latest, out) => (Predicate.isTagged(out, "Completed") ? out.masked : latest),
     entry.completed
   )
 

@@ -387,7 +387,7 @@ export const comboboxWith = (
           view: bundle.view,
           toParentMessage: (message: Message) =>
             props.toParentMessage(
-              message._tag === "Opened" ? atChosen(props.model.isOpen, chosenIndex, message) : message
+              Predicate.isTagged(message, "Opened") ? atChosen(props.model.isOpen, chosenIndex, message) : message
             ),
           viewInputs: {
             ...list,

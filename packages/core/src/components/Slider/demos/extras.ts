@@ -1,4 +1,4 @@
-import { Schema } from "effect"
+import { Schema, Predicate } from "effect"
 import * as Command from "foldkit/command"
 import type { Html, HtmlBuilder } from "foldkit/html"
 import { defineMessageUnion } from "foldkit/message"
@@ -69,7 +69,8 @@ export const update = (
   const current = model[message.name]
   const result = Slider.updateWith(current.slider, message.message, contexts[message.name](current.value))
   const next = result.outMessages.reduce(
-    (state, out) => (out._tag === "ChangedValue" ? { ...state, value: out.value } : { ...state, ended: out.value }),
+    (state, out) =>
+      Predicate.isTagged(out, "ChangedValue") ? { ...state, value: out.value } : { ...state, ended: out.value },
     { ...current, slider: result.model }
   )
 

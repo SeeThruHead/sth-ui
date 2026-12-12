@@ -1,4 +1,4 @@
-import { Schema } from "effect"
+import { Schema, Predicate } from "effect"
 import * as Command from "foldkit/command"
 import { defineMessageUnion } from "foldkit/message"
 import * as HoverCard from "../HoverCard.ts"
@@ -19,8 +19,8 @@ export const update = (
   const entry = model[message.name]
   if (entry === undefined) return { model, commands: [] }
   const result = HoverCard.update(entry.card, message.message)
-  const opened = result.outMessage?._tag === "Opened" ? 1 : 0
-  const closed = result.outMessage?._tag === "Closed" ? 1 : 0
+  const opened = Predicate.isTagged(result.outMessage, "Opened") ? 1 : 0
+  const closed = Predicate.isTagged(result.outMessage, "Closed") ? 1 : 0
 
   return {
     model: {

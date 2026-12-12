@@ -1,5 +1,5 @@
 import * as FoldkitTooltip from "@foldkit/ui/tooltip"
-import { Duration, Effect, Option, Schema } from "effect"
+import { Duration, Effect, Option, Schema, Predicate } from "effect"
 import * as Command from "foldkit/command"
 import { defineMessageUnion } from "foldkit/message"
 
@@ -94,10 +94,10 @@ const closing = (model: Model, close: "LeftTrigger" | "BlurredTrigger"): Result 
 }
 
 const fromTooltip = (model: Model, message: FoldkitTooltip.Message): Result => {
-  if (message._tag === "LeftTrigger") return closing(model, "LeftTrigger")
-  if (message._tag === "BlurredTrigger") return closing(model, "BlurredTrigger")
-  if (message._tag === "EnteredTrigger") return forwarded(cancelled(model), message)
-  if (message._tag === "FocusedTrigger") return forwarded(cancelled(model), message)
+  if (Predicate.isTagged(message, "LeftTrigger")) return closing(model, "LeftTrigger")
+  if (Predicate.isTagged(message, "BlurredTrigger")) return closing(model, "BlurredTrigger")
+  if (Predicate.isTagged(message, "EnteredTrigger")) return forwarded(cancelled(model), message)
+  if (Predicate.isTagged(message, "FocusedTrigger")) return forwarded(cancelled(model), message)
 
   return forwarded(model, message)
 }
@@ -142,7 +142,7 @@ export const updateGroup = (
     },
     message
   )
-  const shown = result.outMessage?._tag === "Shown"
+  const shown = Predicate.isTagged(result.outMessage, "Shown")
 
   return models.map((model, at) => {
     if (at === index) return result

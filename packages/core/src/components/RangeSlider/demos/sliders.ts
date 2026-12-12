@@ -1,4 +1,4 @@
-import { Option, Schema } from "effect"
+import { Option, Schema, Predicate } from "effect"
 import * as Command from "foldkit/command"
 import { defineMessageUnion } from "foldkit/message"
 import * as Subscription from "foldkit/subscription"
@@ -67,7 +67,7 @@ export const sliderDemo = (prefix: string, specs: Readonly<Record<string, Spec>>
 
         return {
           model: {
-            active: message._tag === "PressedTrack" ? name : model.active,
+            active: Predicate.isTagged(message, "PressedTrack") ? name : model.active,
             sliders: { ...model.sliders, [name]: next }
           },
           commands: result.commands.map((command) =>

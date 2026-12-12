@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex"
 import * as FoldkitCombobox from "@foldkit/ui/combobox"
-import { Array as Arr, Option, Schema, Struct } from "effect"
+import { Array as Arr, Option, Schema, Struct, Predicate } from "effect"
 import * as Command from "foldkit/command"
 import { childAttributes } from "foldkit/html"
 import type { Html, HtmlBuilder } from "foldkit/html"
@@ -72,7 +72,9 @@ export const update = (
   Message.match(message, {
     GotCombobox: ({ message: inner }) => {
       const result = bundle.update(model.combobox, inner)
-      const picked = result.outMessage?._tag === "Selected" ? Option.some(result.outMessage.value) : Option.none()
+      const picked = Predicate.isTagged(result.outMessage, "Selected")
+        ? Option.some(result.outMessage.value)
+        : Option.none()
       const clear = Option.isSome(picked) && context.clearSearchOnChange !== false
 
       return {

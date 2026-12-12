@@ -1,5 +1,5 @@
 import * as Animation from "@foldkit/ui/animation"
-import { Option } from "effect"
+import { Option, Predicate } from "effect"
 import * as Command from "foldkit/command"
 import { defineMessageUnion } from "foldkit/message"
 
@@ -35,8 +35,8 @@ const lifecycle = (before: Model, after: Model, exited: boolean): ReadonlyArray<
 export const update = (model: Model, message: Message): Result => {
   const result: ReturnType<typeof Animation.update> = Animation.update(model, message)
   const out = Option.fromNullishOr(result.outMessage)
-  const leave = Option.exists(out, (fact) => fact._tag === "StartedLeaveAnimating")
-  const exited = Option.exists(out, (fact) => fact._tag === "TransitionedOut")
+  const leave = Option.exists(out, (fact) => Predicate.isTagged(fact, "StartedLeaveAnimating"))
+  const exited = Option.exists(out, (fact) => Predicate.isTagged(fact, "TransitionedOut"))
 
   return {
     model: result.model,

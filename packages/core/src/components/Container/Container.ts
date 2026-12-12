@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex"
 import type { StyleXStyles } from "@stylexjs/stylex"
-import { Predicate } from "effect"
+import { Data, Predicate } from "effect"
 import type { Html, HtmlBuilder } from "foldkit/html"
 import type { Child } from "../../content.ts"
 import { setVars, stylesApi, sx, withDefaults } from "../../styles/StylesApi.ts"
@@ -13,11 +13,12 @@ export type ContainerPart = "root"
 
 export type ContainerSize = keyof typeof sizes
 
-export type Breakout = {
-  readonly _tag: "Breakout"
-  readonly children: ReadonlyArray<Child>
-  readonly row: StyleXStyles | undefined
-}
+export type Breakout = Data.TaggedEnum<{
+  Breakout: {
+    readonly children: ReadonlyArray<Child>
+    readonly row: StyleXStyles | undefined
+  }
+}>
 
 export type ContainerOptions = {
   readonly size?: ContainerSize | number | (string & {})
@@ -30,11 +31,11 @@ export type ContainerProps = ContainerOptions &
 
 export type ContainerConfig = ComponentConfig<ContainerOptions, ContainerPart>
 
-export const breakout = (children: ReadonlyArray<Child>, options: { readonly row?: StyleXStyles } = {}): Breakout => ({
-  _tag: "Breakout",
-  children,
-  row: options.row
-})
+export const breakout = (children: ReadonlyArray<Child>, options: { readonly row?: StyleXStyles } = {}): Breakout =>
+  Data.taggedEnum<Breakout>().Breakout({
+    children,
+    row: options.row
+  })
 
 const styles = stylex.create({
   block: {

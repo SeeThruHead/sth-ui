@@ -1,4 +1,4 @@
-import { Schema } from "effect"
+import { Schema, Predicate } from "effect"
 import * as Command from "foldkit/command"
 import { defineMessageUnion } from "foldkit/message"
 import * as Tree from "../Tree.ts"
@@ -38,7 +38,7 @@ export const draggingDemo = (id: string, start: ReadonlyArray<DemoNode>, allowDr
       Tree.treeContext({ data: model.data, ...(allowDrop === undefined ? {} : { allowDrop }) })
     )
     const moved = result.outMessages.reduce(
-      (data, out) => (out._tag === "DragDropped" ? Tree.moveTreeNode(data, out) : data),
+      (data, out) => (Predicate.isTagged(out, "DragDropped") ? Tree.moveTreeNode(data, out) : data),
       model.data
     )
 
@@ -46,7 +46,7 @@ export const draggingDemo = (id: string, start: ReadonlyArray<DemoNode>, allowDr
       model: {
         tree: result.model,
         data: moved,
-        drops: model.drops + result.outMessages.filter((out) => out._tag === "DragDropped").length
+        drops: model.drops + result.outMessages.filter((out) => Predicate.isTagged(out, "DragDropped")).length
       },
       commands: result.commands.map((command) =>
         Command.mapMessage(command, (lifted) => Message.GotTree({ message: lifted }))

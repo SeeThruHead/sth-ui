@@ -217,7 +217,7 @@ export const Splitter =
     const frame = frameOf(model)
     const values = working(model.sizes, frame)
     const panels = model.panels.map((panel) => resolvePanel(panel, frame))
-    const activeHandle = model.drag._tag === "Dragging" ? model.drag.handle : -1
+    const activeHandle = Predicate.isTagged(model.drag, "Dragging") ? model.drag.handle : -1
     const handle = (index: number): Html =>
       h.div(
         [

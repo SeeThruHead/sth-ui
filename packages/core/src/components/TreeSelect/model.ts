@@ -356,7 +356,9 @@ const openings = (before: Model, after: Model): ReadonlyArray<OutMessage> => {
 }
 
 const selectedOf = (outMessage: FoldkitCombobox.OutMessage | undefined): Option.Option<string> =>
-  Option.filter(Option.fromNullishOr(outMessage), (out) => out._tag === "Selected").pipe(Option.map((out) => out.value))
+  Option.filter(Option.fromNullishOr(outMessage), (out) => Predicate.isTagged(out, "Selected")).pipe(
+    Option.map((out) => out.value)
+  )
 
 const gotCombobox = (model: Model, inner: FoldkitCombobox.Message, context: TreeSelectContext): Step => {
   const result = bundle.update(model.combobox, inner)

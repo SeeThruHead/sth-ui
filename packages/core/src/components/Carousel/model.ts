@@ -131,11 +131,7 @@ const indicatorTarget = (key: string, index: number, count: number, vertical: bo
   return key === "End" ? Option.some(count - 1) : Option.none()
 }
 
-const pressedIndicator = (
-  model: Model,
-  context: CarouselContext,
-  message: Extract<Message, { readonly _tag: "PressedIndicatorKey" }>
-) =>
+const pressedIndicator = (model: Model, context: CarouselContext, message: typeof Message.PressedIndicatorKey.Type) =>
   withEngine(model, context, (engine) =>
     Option.match(indicatorTarget(message.key, message.index, engine.scrollSnaps.length, message.vertical), {
       onNone: () => none(model),

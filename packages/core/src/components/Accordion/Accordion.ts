@@ -1,5 +1,5 @@
 import * as stylex from "@stylexjs/stylex"
-import { Effect, Function, Option, Predicate, Schema, Stream } from "effect"
+import { Data, Effect, Function, Option, Predicate, Schema, Stream } from "effect"
 import type { Html, HtmlBuilder } from "foldkit/html"
 import * as Mount from "foldkit/mount"
 import type { Child } from "../../content.ts"
@@ -48,32 +48,35 @@ export type AccordionOptions = {
   readonly keepMounted?: boolean
 }
 
-export type AccordionControl = StyleProps & {
-  readonly _tag: "AccordionControl"
-  readonly icon?: Child
-  readonly chevron?: Child
-  readonly disabled?: boolean
-  readonly ariaLabel?: string
-  readonly wrap?: (control: Html) => Html
-  readonly styles?: Sx
-  readonly children: ReadonlyArray<Child>
-}
+export type AccordionControl = Data.TaggedEnum<{
+  AccordionControl: StyleProps & {
+    readonly icon?: Child
+    readonly chevron?: Child
+    readonly disabled?: boolean
+    readonly ariaLabel?: string
+    readonly wrap?: (control: Html) => Html
+    readonly styles?: Sx
+    readonly children: ReadonlyArray<Child>
+  }
+}>
 
-export type AccordionPanel = StyleProps & {
-  readonly _tag: "AccordionPanel"
-  readonly keepMounted?: boolean
-  readonly styles?: Sx
-  readonly children: ReadonlyArray<Child>
-}
+export type AccordionPanel = Data.TaggedEnum<{
+  AccordionPanel: StyleProps & {
+    readonly keepMounted?: boolean
+    readonly styles?: Sx
+    readonly children: ReadonlyArray<Child>
+  }
+}>
 
 export type AccordionItemChild = Child | AccordionControl | AccordionPanel
 
-export type AccordionItem = StyleProps & {
-  readonly _tag: "AccordionItem"
-  readonly value: string
-  readonly styles?: Sx
-  readonly children: ReadonlyArray<AccordionItemChild>
-}
+export type AccordionItem = Data.TaggedEnum<{
+  AccordionItem: StyleProps & {
+    readonly value: string
+    readonly styles?: Sx
+    readonly children: ReadonlyArray<AccordionItemChild>
+  }
+}>
 
 export type AccordionSelection<M> =
   | {
@@ -97,17 +100,18 @@ export type AccordionProps<M> = AccordionOptions &
 
 export type AccordionConfig = ComponentConfig<AccordionOptions, AccordionPart>
 
-export const accordionItem = (item: Omit<AccordionItem, "_tag">): AccordionItem => ({ _tag: "AccordionItem", ...item })
+export const accordionItem = (item: Omit<AccordionItem, "_tag">): AccordionItem =>
+  Data.taggedEnum<AccordionItem>().AccordionItem(item)
 
-export const accordionControl = (control: Omit<AccordionControl, "_tag">): AccordionControl => ({
-  _tag: "AccordionControl",
-  ...control
-})
+export const accordionControl = (control: Omit<AccordionControl, "_tag">): AccordionControl =>
+  Data.taggedEnum<AccordionControl>().AccordionControl({
+    ...control
+  })
 
-export const accordionPanel = (panel: Omit<AccordionPanel, "_tag">): AccordionPanel => ({
-  _tag: "AccordionPanel",
-  ...panel
-})
+export const accordionPanel = (panel: Omit<AccordionPanel, "_tag">): AccordionPanel =>
+  Data.taggedEnum<AccordionPanel>().AccordionPanel({
+    ...panel
+  })
 
 const isItem = (child: AccordionItem | Child): child is AccordionItem => Predicate.isTagged(child, "AccordionItem")
 

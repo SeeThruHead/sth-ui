@@ -1,4 +1,4 @@
-import { Array as Arr } from "effect"
+import { Array as Arr, Data } from "effect"
 
 export const containerTags = [
   "p",
@@ -51,14 +51,18 @@ export type ContainerTag = (typeof containerTags)[number]
 
 export type VoidTag = (typeof voidTags)[number]
 
-export type TypographyElement = {
-  readonly _tag: "Element"
-  readonly tag: ContainerTag | VoidTag
-  readonly attributes: ReadonlyArray<readonly [string, string]>
-  readonly children: ReadonlyArray<TypographyNode>
-}
+export type TypographyNode = Data.TaggedEnum<{
+  Text: { readonly text: string }
+  Element: {
+    readonly tag: ContainerTag | VoidTag
+    readonly attributes: ReadonlyArray<readonly [string, string]>
+    readonly children: ReadonlyArray<TypographyNode>
+  }
+}>
 
-export type TypographyNode = { readonly _tag: "Text"; readonly text: string } | TypographyElement
+export const TypographyNode = Data.taggedEnum<TypographyNode>()
+
+export type TypographyElement = Data.TaggedEnum.Value<TypographyNode, "Element">
 
 const allowedAttributes = [
   "href",
@@ -90,17 +94,17 @@ const unsafe = (name: string, value: string): boolean =>
 const safe = ([name, value]: readonly [string, string]): boolean =>
   allowedAttributes.includes(name) && !unsafe(name, value)
 
-const elementOf = (node: Element, tag: ContainerTag | VoidTag): TypographyElement => ({
-  _tag: "Element",
-  tag,
-  attributes: Arr.fromIterable(node.attributes)
-    .map((attribute): readonly [string, string] => [attribute.name, attribute.value])
-    .filter(safe),
-  children: nodesOf(node.childNodes)
-})
+const elementOf = (node: Element, tag: ContainerTag | VoidTag): TypographyElement =>
+  TypographyNode.Element({
+    tag,
+    attributes: Arr.fromIterable(node.attributes)
+      .map((attribute): readonly [string, string] => [attribute.name, attribute.value])
+      .filter(safe),
+    children: nodesOf(node.childNodes)
+  })
 
 const nodeOf = (node: ChildNode): ReadonlyArray<TypographyNode> => {
-  if (node instanceof Text) return [{ _tag: "Text", text: node.data }]
+  if (node instanceof Text) return [TypographyNode.Text({ text: node.data })]
   if (!(node instanceof Element)) return []
   const tag = node.tagName.toLowerCase()
   if (isContainer(tag) || isVoid(tag)) return [elementOf(node, tag)]

@@ -1,4 +1,4 @@
-import { Schema } from "effect"
+import { Schema, Predicate } from "effect"
 import * as Command from "foldkit/command"
 import type { Html, HtmlBuilder } from "foldkit/html"
 import { defineMessageUnion } from "foldkit/message"
@@ -45,8 +45,8 @@ export const init = (): Model => ({
 })
 
 const lineOf = (log: string, out: Dropzone.OutMessage) => {
-  if (out._tag === "Dropped") return `Accepted ${out.files.map((file) => file.name).join(", ")}`
-  if (out._tag !== "Rejected") return log
+  if (Predicate.isTagged(out, "Dropped")) return `Accepted ${out.files.map((file) => file.name).join(", ")}`
+  if (!Predicate.isTagged(out, "Rejected")) return log
 
   return `Rejected ${out.rejections.flatMap((rejection) => rejection.errors.map((error) => error.code)).join(", ")}`
 }

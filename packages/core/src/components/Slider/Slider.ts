@@ -374,7 +374,9 @@ export const Slider =
                         vertical && styles.thumbVertical,
                         disabled && styles.thumbDisabled
                       ),
-                      ...(props.model.dragState._tag === "Dragging" ? [h.DataAttribute("dragging", "")] : [])
+                      ...(Predicate.isTagged(props.model.dragState, "Dragging")
+                        ? [h.DataAttribute("dragging", "")]
+                        : [])
                     ],
                     [
                       ...(props.thumbChildren === undefined ? [] : [props.thumbChildren]),

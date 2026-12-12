@@ -1,4 +1,4 @@
-import { Schema } from "effect"
+import { Schema, Predicate } from "effect"
 import * as Command from "foldkit/command"
 import type { Html, HtmlBuilder } from "foldkit/html"
 import { defineMessageUnion } from "foldkit/message"
@@ -56,7 +56,7 @@ export const update = (
           spotlight: result.model,
           triggered: [
             ...model.triggered,
-            ...result.outMessages.flatMap((out) => (out._tag === "ActionTriggered" ? [out.id] : []))
+            ...result.outMessages.flatMap((out) => (Predicate.isTagged(out, "ActionTriggered") ? [out.id] : []))
           ]
         },
         commands: result.commands.map((command) =>

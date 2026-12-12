@@ -1,4 +1,4 @@
-import { Schema } from "effect"
+import { Schema, Predicate } from "effect"
 import * as Command from "foldkit/command"
 import { defineMessageUnion } from "foldkit/message"
 import * as TreeSelect from "../TreeSelect.ts"
@@ -55,7 +55,7 @@ export const selectsDemo = (data: TreeSelectProps<never>["data"], setups: Readon
       if (entry === undefined) return { model, commands: [] }
       const result = TreeSelect.update(entry.select, message.message, contextOf(message.index, entry.values))
       const values = result.outMessages.reduce(
-        (kept, out) => (out._tag === "Changed" ? out.values : kept),
+        (kept, out) => (Predicate.isTagged(out, "Changed") ? out.values : kept),
         entry.values
       )
       const next = { select: result.model, values, events: [...entry.events, ...result.outMessages.map(eventOf)] }

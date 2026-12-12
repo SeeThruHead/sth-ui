@@ -1,4 +1,5 @@
 import { describe, expect, it } from "@effect/vitest"
+import { Message as ModalMessage } from "../Modal/model.ts"
 import { Story } from "foldkit/test"
 import { listingOutMessages, modelAfter } from "@sth-ui/testing/Story.ts"
 import { transitioned } from "../../testing/transition.ts"
@@ -61,7 +62,9 @@ describe("spotlight state, as Mantine's spotlight store", () => {
       "spot-actions",
       "spot-search"
     ])
-    expect(gotModal({ _tag: "RequestedClose" })).toEqual(Message.GotModal({ message: { _tag: "RequestedClose" } }))
+    expect(gotModal(ModalMessage.RequestedClose())).toEqual(
+      Message.GotModal({ message: ModalMessage.RequestedClose() })
+    )
     expect(completedReveal()).toEqual(Message.CompletedReveal())
     expect(init({ id: "q", opened: true, query: "x" })).toMatchObject({ query: "x" })
     story(
@@ -205,7 +208,7 @@ describe("spotlight state, as Mantine's spotlight store", () => {
     story(
       spotlight(),
       given(opened),
-      message(Message.GotModal({ message: { _tag: "RequestedClose" } })),
+      message(Message.GotModal({ message: ModalMessage.RequestedClose() })),
       expectOutMessage([OutMessage.SpotlightClosed()]),
       transitioned(1)
     ))

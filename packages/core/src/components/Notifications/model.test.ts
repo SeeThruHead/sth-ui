@@ -1,4 +1,5 @@
 import { describe, expect, it } from "@effect/vitest"
+import { Message as TransitionMessage } from "../Transition/model.ts"
 import * as Animation from "@foldkit/ui/animation"
 import { Array as Arr, Option } from "effect"
 import { Story } from "foldkit/test"
@@ -155,7 +156,7 @@ describe("notifications state, as Mantine's notifications store and container", 
       expectOutMessage([OutMessage.Closed({ id: "c" })])
     )
     unchanged(queued, hideNotification("x"), context)
-    unchanged(queued, Message.GotTransition({ id: "x", message: { _tag: "EndedAnimation", generation: 0 } }))
+    unchanged(queued, Message.GotTransition({ id: "x", message: TransitionMessage.EndedAnimation({ generation: 0 }) }))
   })
 
   it("closes when its own timer elapses, not a stale one", () => {
@@ -315,7 +316,7 @@ describe("notifications state, as Mantine's notifications store and container", 
   it("maps waits and transitions to its Messages, and defaults its context", () => {
     expect(timerElapsed("a", 2)()).toEqual(Message.TimerElapsed({ id: "a", timer: 2 }))
     expect(dismissElapsed("a")()).toEqual(Message.DismissElapsed({ id: "a" }))
-    const inner = { _tag: "EndedAnimation" as const, generation: 1 }
+    const inner = TransitionMessage.EndedAnimation({ generation: 1 })
     expect(gotTransition("a")(inner)).toEqual(Message.GotTransition({ id: "a", message: inner }))
     const one = after(shows("a"))
     expect(visibleEntries(one).map((item) => item.id)).toEqual(["a"])

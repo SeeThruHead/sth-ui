@@ -1,5 +1,5 @@
 import * as FoldkitCombobox from "@foldkit/ui/combobox"
-import { Effect, Option, Schema, Struct } from "effect"
+import { Effect, Option, Schema, Struct, Predicate } from "effect"
 import * as Command from "foldkit/command"
 import type { Html, HtmlBuilder } from "foldkit/html"
 import { defineMessageUnion } from "foldkit/message"
@@ -109,18 +109,18 @@ const fromCombobox = (model: Model, inner: FoldkitCombobox.Message, context: Tag
   const next = { ...model, combobox: result.model }
   const commands = lifted(result.commands)
 
-  if (result.outMessage?._tag === "Selected")
+  if (Predicate.isTagged(result.outMessage, "Selected"))
     return { ...withTags(next, context, [result.outMessage.value]), commands: [...commands, ...clearing(model)] }
-  if (inner._tag === "UpdatedInputValue" && splitChars.some((char) => inner.value.includes(char)))
+  if (Predicate.isTagged(inner, "UpdatedInputValue") && splitChars.some((char) => inner.value.includes(char)))
     return {
       ...withTags(next, context, splitTags(inner.value, splitChars)),
       commands: [...commands, ...clearing(model)]
     }
-  if (inner._tag === "Closed")
+  if (Predicate.isTagged(inner, "Closed"))
     return { model: { ...next, combobox: { ...next.combobox, inputValue: model.combobox.inputValue } }, commands }
-  if (inner._tag === "UpdatedInputValue")
+  if (Predicate.isTagged(inner, "UpdatedInputValue"))
     return { model: { ...next, combobox: { ...next.combobox, maybeActiveItemIndex: Option.none() } }, commands }
-  if (inner._tag === "BlurredInput" && context.acceptValueOnBlur !== false && typed(model) !== "")
+  if (Predicate.isTagged(inner, "BlurredInput") && context.acceptValueOnBlur !== false && typed(model) !== "")
     return { ...withTags(next, context, [typed(model)]), commands: [...commands, ...clearing(model)] }
 
   return { model: next, commands }

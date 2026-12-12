@@ -95,8 +95,8 @@ const withoutItemsFocus = (result: UpdateResult, selection: MenuSelection): Upda
     : result
 
 export const update = (model: Model, message: Message, selection: MenuSelection = {}): UpdateResult => {
-  if (message._tag === "BlurredItems" && ownsFocus(selection)) return { model }
-  if (message._tag !== "SelectedItem") return withoutItemsFocus(bundle.update(model, message), selection)
+  if (Predicate.isTagged(message, "BlurredItems") && ownsFocus(selection)) return { model }
+  if (!Predicate.isTagged(message, "SelectedItem")) return withoutItemsFocus(bundle.update(model, message), selection)
   const item = selection.items?.find((candidate) => candidate.value === message.item)
   if (closesOnClick(item, selection.closeOnItemClick ?? true)) return bundle.update(model, message)
 

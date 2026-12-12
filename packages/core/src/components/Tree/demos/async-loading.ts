@@ -1,4 +1,4 @@
-import { Duration, Effect, Schema } from "effect"
+import { Duration, Effect, Schema, Predicate } from "effect"
 import * as Command from "foldkit/command"
 import type { Html, HtmlBuilder } from "foldkit/html"
 import { defineMessageUnion } from "foldkit/message"
@@ -72,7 +72,7 @@ const fromTree = (model: Model, message: Tree.Message): Update => {
         Command.mapMessage(command, (lifted) => Message.GotTree({ message: lifted }))
       ),
       ...result.outMessages.flatMap((out) =>
-        out._tag === "LoadChildren" ? [FetchChildren({ parent: out.value })] : []
+        Predicate.isTagged(out, "LoadChildren") ? [FetchChildren({ parent: out.value })] : []
       )
     ]
   }

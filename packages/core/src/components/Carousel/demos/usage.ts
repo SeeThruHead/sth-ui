@@ -1,4 +1,4 @@
-import { Schema } from "effect"
+import { Schema, Predicate } from "effect"
 import * as Command from "foldkit/command"
 import type { Html, HtmlBuilder } from "foldkit/html"
 import { defineMessageUnion } from "foldkit/message"
@@ -23,7 +23,7 @@ export const update = (
 ): { readonly model: Model; readonly commands: ReadonlyArray<Command.Command<Message>> } => {
   const result = Carousel.update(model.carousel, message.message, context)
   const changed = result.outMessages.flatMap((out) =>
-    out._tag === "SlideChanged" ? [`On slide ${out.index + 1}`] : []
+    Predicate.isTagged(out, "SlideChanged") ? [`On slide ${out.index + 1}`] : []
   )
 
   return {

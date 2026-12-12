@@ -1,5 +1,5 @@
 import * as FoldkitSlider from "@foldkit/ui/slider"
-import { Array as Arr, Option, Schema } from "effect"
+import { Array as Arr, Option, Schema, Predicate } from "effect"
 import type * as Command from "foldkit/command"
 import { defineMessageUnion } from "foldkit/message"
 
@@ -53,7 +53,7 @@ export const restrictedValue = (context: SliderContext, next: number, keyboard: 
 }
 
 const endsChange = (message: FoldkitSlider.Message): boolean =>
-  message._tag === "ReleasedDragPointer" || message._tag === "PressedKeyboardNavigation"
+  Predicate.isTagged(message, "ReleasedDragPointer") || Predicate.isTagged(message, "PressedKeyboardNavigation")
 
 export const updateWith = (
   model: FoldkitSlider.Model,
@@ -61,7 +61,7 @@ export const updateWith = (
   context: SliderContext
 ): SliderResult => {
   const result = FoldkitSlider.update(model, message)
-  const keyboard = message._tag === "PressedKeyboardNavigation"
+  const keyboard = Predicate.isTagged(message, "PressedKeyboardNavigation")
   const changed = Option.map(Option.fromNullishOr(result.outMessage), (out) =>
     restrictedValue(context, out.value, keyboard)
   )

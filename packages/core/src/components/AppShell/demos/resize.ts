@@ -1,4 +1,4 @@
-import { Option, Schema } from "effect"
+import { Option, Schema, Predicate } from "effect"
 import type { Html, HtmlBuilder } from "foldkit/html"
 import { defineMessageUnion } from "foldkit/message"
 import * as Subscription from "foldkit/subscription"
@@ -26,10 +26,10 @@ export const init = (): Model => ({
 })
 
 const describe = (out: AppShell.AppShellResize.OutMessage): string => {
-  if (out._tag === "CollapseChanged") return `navbar ${out.collapsed ? "collapsed" : "expanded"}`
+  if (Predicate.isTagged(out, "CollapseChanged")) return `navbar ${out.collapsed ? "collapsed" : "expanded"}`
   const navbar = Option.getOrNull(out.sizes.navbar)
 
-  return out._tag === "ResizeEnded"
+  return Predicate.isTagged(out, "ResizeEnded")
     ? `Resize ended, navbar ${navbar ?? "auto"}`
     : `Resizing, navbar ${navbar ?? "auto"}`
 }

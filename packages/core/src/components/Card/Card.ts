@@ -1,5 +1,5 @@
 import * as stylex from "@stylexjs/stylex"
-import { Predicate } from "effect"
+import { Data, Predicate } from "effect"
 import type { Html, HtmlBuilder } from "foldkit/html"
 import type { Child } from "../../content.ts"
 import { radiusValue, shadowValue, spacing, styleProps } from "../../styles/styleProps.ts"
@@ -15,14 +15,15 @@ export type CardPart = "root" | "section"
 
 export type CardOrientation = "horizontal" | "vertical"
 
-export type CardSection = StyleProps & {
-  readonly _tag: "CardSection"
-  readonly withBorder?: boolean
-  readonly inheritPadding?: boolean
-  readonly component?: BoxElement
-  readonly styles?: Sx
-  readonly children: ReadonlyArray<Child>
-}
+export type CardSection = Data.TaggedEnum<{
+  CardSection: StyleProps & {
+    readonly withBorder?: boolean
+    readonly inheritPadding?: boolean
+    readonly component?: BoxElement
+    readonly styles?: Sx
+    readonly children: ReadonlyArray<Child>
+  }
+}>
 
 export type CardOptions = {
   readonly shadow?: string
@@ -38,7 +39,8 @@ export type CardProps = CardOptions &
 
 export type CardConfig = ComponentConfig<CardOptions, CardPart>
 
-export const cardSection = (section: Omit<CardSection, "_tag">): CardSection => ({ _tag: "CardSection", ...section })
+export const cardSection = (section: Omit<CardSection, "_tag">): CardSection =>
+  Data.taggedEnum<CardSection>().CardSection(section)
 
 const isSection = (child: Child | CardSection): child is CardSection => Predicate.isTagged(child, "CardSection")
 

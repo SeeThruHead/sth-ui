@@ -136,7 +136,7 @@ const collapsedAt = (options: SectionOptions, size: number): boolean =>
   options.collapseThreshold !== undefined && size < options.collapseThreshold
 
 export const sizeOf = (model: Model, section: Section): Option.Option<number> => {
-  if (model.drag._tag === "Resizing" && model.drag.section === section && model.drag.moved) {
+  if (Drag.isAnyOf(["Resizing"])(model.drag) && model.drag.section === section && model.drag.moved) {
     return Option.some(model.drag.size)
   }
 
@@ -171,7 +171,7 @@ const seeded = (model: Model, section: Section, size: number): Model => ({
   collapsed: { ...model.collapsed, [section]: collapsedAt(optionsOf(model, section), size) }
 })
 
-const pressed = (model: Model, message: Extract<Message, { _tag: "PressedHandle" }>): Result => ({
+const pressed = (model: Model, message: typeof Message.PressedHandle.Type): Result => ({
   model: {
     ...seeded(model, message.section, message.startSize),
     drag: Drag.Resizing({
@@ -188,7 +188,7 @@ const pressed = (model: Model, message: Extract<Message, { _tag: "PressedHandle"
 })
 
 const moved = (model: Model, x: number, y: number): Result => {
-  if (model.drag._tag === "Idle") return { model, outMessages: [] }
+  if (Drag.isAnyOf(["Idle"])(model.drag)) return { model, outMessages: [] }
   const drag = model.drag
   const options = optionsOf(model, drag.section)
   const raw = drag.startSize + resizeDelta(drag.section, x - drag.startX, y - drag.startY, model.dir)
@@ -206,7 +206,7 @@ const moved = (model: Model, x: number, y: number): Result => {
 }
 
 const released = (model: Model): Result => {
-  if (model.drag._tag === "Idle") return { model, outMessages: [] }
+  if (Drag.isAnyOf(["Idle"])(model.drag)) return { model, outMessages: [] }
   const drag = model.drag
   const idle = { ...model, drag: Drag.Idle() }
   if (!drag.moved) return { model: idle, outMessages: [] }
@@ -216,7 +216,7 @@ const released = (model: Model): Result => {
 }
 
 const cancelled = (model: Model): Result => {
-  if (model.drag._tag === "Idle") return { model, outMessages: [] }
+  if (Drag.isAnyOf(["Idle"])(model.drag)) return { model, outMessages: [] }
   const drag = model.drag
 
   return reported(
@@ -252,7 +252,7 @@ export const keyTarget = (
   )
 }
 
-const keyed = (model: Model, message: Extract<Message, { _tag: "PressedKey" }>): Result =>
+const keyed = (model: Model, message: typeof Message.PressedKey.Type): Result =>
   Option.match(keyTarget(model, message.section, message.key, message.shift, message.currentSize, message.viewport), {
     onNone: () => ({ model, outMessages: [] }),
     onSome: (target) => {
@@ -301,4 +301,4 @@ export const resetSize = (model: Model, section: Section): Model => ({
 export const resetAll = (model: Model): Model => ({ ...model, sizes: each(() => Option.none()) })
 
 export const activeSection = (model: Model): Option.Option<Section> =>
-  model.drag._tag === "Resizing" ? Option.some(model.drag.section) : Option.none()
+  Drag.isAnyOf(["Resizing"])(model.drag) ? Option.some(model.drag.section) : Option.none()

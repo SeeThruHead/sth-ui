@@ -161,7 +161,7 @@ const keyed = (model: Model, handle: number, move: KeyMove, shift: boolean, opti
   )
 
 const dragged = (model: Model, x: number, y: number, options: UpdateOptions): Result => {
-  if (model.drag._tag === "Idle") return { model, outMessages: [] }
+  if (Drag.isAnyOf(["Idle"])(model.drag)) return { model, outMessages: [] }
   if (unmeasured(model)) return { model, outMessages: [] }
   const frame = frameOf(model)
   const direction = model.dir === "rtl" && horizontal(model) ? -1 : 1
@@ -172,7 +172,7 @@ const dragged = (model: Model, x: number, y: number, options: UpdateOptions): Re
 }
 
 const ended = (model: Model): Result => {
-  if (model.drag._tag === "Idle") return { model, outMessages: [] }
+  if (Drag.isAnyOf(["Idle"])(model.drag)) return { model, outMessages: [] }
 
   return {
     model: { ...model, drag: Drag.Idle() },
@@ -181,7 +181,7 @@ const ended = (model: Model): Result => {
 }
 
 const released = (model: Model, x: number, y: number, options: UpdateOptions): Result => {
-  if (model.drag._tag === "Idle") return { model, outMessages: [] }
+  if (Drag.isAnyOf(["Idle"])(model.drag)) return { model, outMessages: [] }
   const handle = model.drag.handle
   const result = dragged(model, x, y, options)
 
@@ -224,4 +224,4 @@ export const toggleCollapse = (model: Model, panel: number): Result =>
 export const reset = (model: Model, handle: number): Result =>
   applied(model, resetHandle(splittingOf(model, {}), frameOf(model), handle))
 
-export const isDragging = (model: Model): boolean => model.drag._tag === "Dragging"
+export const isDragging = (model: Model): boolean => Drag.isAnyOf(["Dragging"])(model.drag)

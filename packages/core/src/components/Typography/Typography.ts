@@ -1,3 +1,4 @@
+import { Predicate } from "effect"
 import * as stylex from "@stylexjs/stylex"
 import type { CompiledStyles, StyleXStyles } from "@stylexjs/stylex"
 import type { Attribute, Html, HtmlBuilder } from "foldkit/html"
@@ -8,7 +9,8 @@ import { stylexClass } from "../../styles/stylexClass.ts"
 import { palette } from "../../theme/palette.stylex.ts"
 import { colors, font, fontSize, fontWeight, heading, lineHeight, radius, space } from "../../theme/tokens.stylex.ts"
 import { isVoid, parseTypography } from "./parse.ts"
-import type { ContainerTag, TypographyElement, TypographyNode, VoidTag } from "./parse.ts"
+import { TypographyNode } from "./parse.ts"
+import type { ContainerTag, TypographyElement, VoidTag } from "./parse.ts"
 import { typographyVars } from "./Typography.stylex.ts"
 
 export type TypographyPart = "root"
@@ -231,7 +233,7 @@ const contextIn = (element: TypographyElement, place: Place): Context => ({
   lastRow: element.tag === "tr" ? place.last : place.lastRow
 })
 
-const isElement = (node: TypographyNode): node is TypographyElement => node._tag === "Element"
+const isElement = TypographyNode.$is("Element")
 
 const renderNodes = <M>(
   h: HtmlBuilder<M>,
@@ -241,7 +243,7 @@ const renderNodes = <M>(
   const elements = nodes.filter(isElement)
 
   return nodes.map((node) => {
-    if (node._tag === "Text") return node.text
+    if (Predicate.isTagged(node, "Text")) return node.text
     const place = { ...context, first: elements[0] === node, last: elements.at(-1) === node }
 
     return renderElement(h, node, place)

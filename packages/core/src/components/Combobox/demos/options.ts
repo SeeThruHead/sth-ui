@@ -1,4 +1,4 @@
-import { Schema } from "effect"
+import { Schema, Predicate } from "effect"
 import * as Command from "foldkit/command"
 import type { Html, HtmlBuilder } from "foldkit/html"
 import { defineMessageUnion } from "foldkit/message"
@@ -33,7 +33,7 @@ export const update = (
   Message.match(message, {
     GotFirst: ({ message: inner }) => {
       const result = Combobox.update(model.first, inner)
-      const chosen = result.outMessage?._tag === "Selected" ? result.outMessage.value : model.firstValue
+      const chosen = Predicate.isTagged(result.outMessage, "Selected") ? result.outMessage.value : model.firstValue
 
       return {
         model: { ...model, first: result.model, firstValue: chosen },
@@ -44,7 +44,7 @@ export const update = (
     },
     GotSecond: ({ message: inner }) => {
       const result = Combobox.update(model.second, inner)
-      const chosen = result.outMessage?._tag === "Selected" ? result.outMessage.value : model.secondValue
+      const chosen = Predicate.isTagged(result.outMessage, "Selected") ? result.outMessage.value : model.secondValue
 
       return {
         model: { ...model, second: result.model, secondValue: chosen },

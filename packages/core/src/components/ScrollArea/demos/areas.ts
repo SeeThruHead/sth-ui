@@ -1,4 +1,4 @@
-import { Option, Schema } from "effect"
+import { Option, Schema, Predicate } from "effect"
 import * as Command from "foldkit/command"
 import { defineMessageUnion } from "foldkit/message"
 import * as Subscription from "foldkit/subscription"
@@ -81,7 +81,7 @@ export const areaDemo = (prefix: string, specs: Readonly<Record<string, ScrollAr
         return {
           model: {
             ...model,
-            active: message._tag === "PressedScrollbar" ? name : model.active,
+            active: Predicate.isTagged(message, "PressedScrollbar") ? name : model.active,
             areas: { ...model.areas, [name]: result.outMessages.reduce(counted, { ...entry, area: result.model }) }
           },
           commands: result.commands.map(lift(name))

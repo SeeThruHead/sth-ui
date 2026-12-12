@@ -1,4 +1,4 @@
-import { Schema } from "effect"
+import { Match, Schema } from "effect"
 import * as Command from "foldkit/command"
 import type { Html, HtmlBuilder } from "foldkit/html"
 import { defineMessageUnion } from "foldkit/message"
@@ -24,9 +24,13 @@ export const OutMessage = defineMessageUnion({ Changed: { value: Schema.String }
 export type OutMessage = typeof OutMessage.Type
 
 const restingOnTyped = (model: Model, message: Combobox.Message): Combobox.Message =>
-  message._tag === "BlurredInput" || message._tag === "Closed" || message._tag === "PressedToggleButton"
-    ? { ...message, restingInputValue: model.inputValue }
-    : message
+  Match.value(message).pipe(
+    Match.tag("BlurredInput", "Closed", "PressedToggleButton", (settling) => ({
+      ...settling,
+      restingInputValue: model.inputValue
+    })),
+    Match.orElse(() => message)
+  )
 
 export const update = (
   model: Model,

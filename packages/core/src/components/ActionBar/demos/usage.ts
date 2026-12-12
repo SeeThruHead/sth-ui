@@ -1,4 +1,4 @@
-import { Schema } from "effect"
+import { Schema, Predicate } from "effect"
 import * as Command from "foldkit/command"
 import type { Html, HtmlBuilder } from "foldkit/html"
 import { defineMessageUnion } from "foldkit/message"
@@ -50,7 +50,7 @@ export const update = (model: Model, message: Message): Update =>
       const result = ActionBar.update(model.bar, inner)
       const next = lift(result, model.selection)
 
-      return result.outMessages.some((out) => out._tag === "CloseRequested") ? select(next.model, []) : next
+      return result.outMessages.some((out) => Predicate.isTagged(out, "CloseRequested")) ? select(next.model, []) : next
     }
   })
 

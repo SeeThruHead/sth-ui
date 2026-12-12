@@ -16,7 +16,8 @@ import {
   sizeOf,
   update
 } from "./model.ts"
-import type { Model, OutMessage, Section } from "./model.ts"
+import { OutMessage } from "./model.ts"
+import type { Model, Section } from "./model.ts"
 
 const { expectNoOutMessage, expectOutMessage, given, message, model, story } = Story
 
@@ -66,11 +67,7 @@ const keyed = (pressed: Message, ...steps: ReadonlyArray<Step>) =>
 
 const at = (index: number, expected: number) => model<Model>((current) => expect(sizes(current)[index]).toBe(expected))
 
-const collapsed = (value: boolean) => ({
-  _tag: "CollapseChanged" as const,
-  section: "navbar" as const,
-  collapsed: value
-})
+const collapsed = (value: boolean) => OutMessage.CollapseChanged({ section: "navbar", collapsed: value })
 
 describe("AppShell resize, as useAppShellResize", () => {
   it("starts from the initial sizes and measures sections", () => {

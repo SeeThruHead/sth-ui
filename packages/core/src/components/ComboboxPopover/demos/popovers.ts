@@ -1,4 +1,4 @@
-import { Schema } from "effect"
+import { Schema, Predicate } from "effect"
 import * as Command from "foldkit/command"
 import type { ChildAttribute, Html, HtmlBuilder } from "foldkit/html"
 import { defineMessageUnion } from "foldkit/message"
@@ -41,8 +41,8 @@ const contextOf = (spec: Spec, entry: typeof Entry.Type): ComboboxPopover.Combob
 })
 
 const valueAfter = (value: ComboboxPopover.ComboboxPopoverValue, out: ComboboxPopover.OutMessage) => {
-  if (out._tag === "Changed") return out.value
-  if (out._tag === "ChangedMany") return out.value
+  if (Predicate.isTagged(out, "Changed")) return out.value
+  if (Predicate.isTagged(out, "ChangedMany")) return out.value
 
   return value
 }
