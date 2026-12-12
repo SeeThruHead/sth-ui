@@ -46,6 +46,7 @@ export type { DataTableContext, InitConfig, Result } from "./model.ts"
 export {
   cellText,
   compareValues,
+  FilterKind,
   filterIsActive,
   FilterValue,
   matchesFilter,
@@ -53,7 +54,7 @@ export {
   Sort,
   SortDirection
 } from "./rows.ts"
-export type { CellValue, ColumnData, FilterKind, FilterOption, Query, SearchText } from "./rows.ts"
+export type { CellValue, ColumnData, FilterOption, Query, SearchText } from "./rows.ts"
 
 export type DataTableColumn<Row> = ColumnData<Row> & {
   readonly title: string

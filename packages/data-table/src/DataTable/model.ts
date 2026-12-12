@@ -283,7 +283,10 @@ export const update = <Row>(model: Model, message: Message, context: DataTableCo
     ChangedFilter: ({ column, filter }) =>
       requeried({ ...model, filters: withFilter(model.filters, column, filter) }, context),
     ClearedFilter: ({ column }) =>
-      requeried({ ...model, filters: withFilter(model.filters, column, { _tag: "Options", values: [] }) }, context),
+      requeried(
+        { ...model, filters: withFilter(model.filters, column, FilterValue.cases.Options.make({ values: [] })) },
+        context
+      ),
     ClearedFilters: () => requeried({ ...model, filters: {} }, context),
     ToggledColumn: ({ column, visible }) =>
       settingsChanged({

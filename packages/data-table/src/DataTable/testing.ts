@@ -8,7 +8,7 @@ import { WatchDataTable } from "./watch.ts"
 export type Measurement = { readonly viewportHeight: number; readonly coarse: boolean }
 
 export const measured = (
-  toParentMessage: (message: Message) => unknown,
+  toParentMessage: (message: Message) => object,
   measurement: Measurement = { viewportHeight: 480, coarse: false }
 ) =>
   Scene.Mount.resolve(
@@ -16,7 +16,7 @@ export const measured = (
     toParentMessage(Message.Measured(measurement))
   )
 
-export const scrolled = (toParentMessage: (message: Message) => unknown, id: string, top = 0) => {
+export const scrolled = (toParentMessage: (message: Message) => object, id: string, top = 0) => {
   const message = toParentMessage(Message.CompletedScroll())
 
   return Scene.Command.resolve(

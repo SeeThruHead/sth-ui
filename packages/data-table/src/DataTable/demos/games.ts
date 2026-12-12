@@ -1,3 +1,4 @@
+import { FilterKind } from "../DataTable.ts"
 import type { DataTableColumn, FilterOption } from "../DataTable.ts"
 
 export type Game = {
@@ -63,7 +64,7 @@ export const columns: ReadonlyArray<DataTableColumn<Game>> = [
     title: "Title",
     value: (game) => game.title,
     sortable: true,
-    filter: { _tag: "Text" },
+    filter: FilterKind.Text(),
     hideable: false
   },
   {
@@ -71,7 +72,7 @@ export const columns: ReadonlyArray<DataTableColumn<Game>> = [
     title: "System",
     value: (game) => game.system,
     sortable: true,
-    filter: { _tag: "Options", options: systems },
+    filter: FilterKind.Options({ options: systems }),
     width: 130
   },
   {
@@ -79,7 +80,7 @@ export const columns: ReadonlyArray<DataTableColumn<Game>> = [
     title: "Region",
     value: (game) => game.regions,
     sortable: true,
-    filter: { _tag: "Options", options: regions },
+    filter: FilterKind.Options({ options: regions }),
     width: 130
   },
   {
@@ -87,7 +88,7 @@ export const columns: ReadonlyArray<DataTableColumn<Game>> = [
     title: "Rating",
     value: (game) => game.rating,
     sortable: true,
-    filter: { _tag: "NumberRange" },
+    filter: FilterKind.NumberRange(),
     width: 120,
     align: "end"
   },
@@ -97,7 +98,7 @@ export const columns: ReadonlyArray<DataTableColumn<Game>> = [
     value: (game) => game.size,
     render: (game) => megabytes(game.size),
     sortable: true,
-    filter: { _tag: "NumberRange" },
+    filter: FilterKind.NumberRange(),
     width: 110,
     align: "end"
   },
@@ -106,7 +107,7 @@ export const columns: ReadonlyArray<DataTableColumn<Game>> = [
     title: "Added",
     value: (game) => game.added,
     sortable: true,
-    filter: { _tag: "DateRange" },
+    filter: FilterKind.DateRange(),
     width: 130
   },
   {
@@ -114,7 +115,7 @@ export const columns: ReadonlyArray<DataTableColumn<Game>> = [
     title: "Verified",
     value: (game) => game.verified,
     render: (game) => (game.verified ? "Yes" : "No"),
-    filter: { _tag: "Boolean" },
+    filter: FilterKind.Boolean(),
     width: 120
   }
 ]

@@ -1,15 +1,18 @@
-import { Schema } from "effect"
+import { Data, Schema } from "effect"
 
 export type CellValue = string | number | boolean | ReadonlyArray<string> | null | undefined
 
 export type FilterOption = { readonly value: string; readonly label: string }
 
-export type FilterKind =
-  | { readonly _tag: "Text" }
-  | { readonly _tag: "Options"; readonly options: ReadonlyArray<FilterOption> }
-  | { readonly _tag: "NumberRange" }
-  | { readonly _tag: "DateRange" }
-  | { readonly _tag: "Boolean" }
+export type FilterKind = Data.TaggedEnum<{
+  Text: {}
+  Options: { readonly options: ReadonlyArray<FilterOption> }
+  NumberRange: {}
+  DateRange: {}
+  Boolean: {}
+}>
+
+export const FilterKind = Data.taggedEnum<FilterKind>()
 
 export const TextFilter = Schema.TaggedStruct("Text", { query: Schema.String })
 
@@ -27,7 +30,13 @@ export const DateRangeFilter = Schema.TaggedStruct("DateRange", {
 
 export const BooleanFilter = Schema.TaggedStruct("Boolean", { value: Schema.Boolean })
 
-export const FilterValue = Schema.Union([TextFilter, OptionsFilter, NumberRangeFilter, DateRangeFilter, BooleanFilter])
+export const FilterValue = Schema.Union([
+  TextFilter,
+  OptionsFilter,
+  NumberRangeFilter,
+  DateRangeFilter,
+  BooleanFilter
+]).pipe(Schema.toTaggedUnion("_tag"))
 export type FilterValue = typeof FilterValue.Type
 
 export const SortDirection = Schema.Literals(["asc", "desc"])
@@ -98,35 +107,25 @@ const inDateRange = (value: CellValue, from: string | null, to: string | null): 
   return day !== null && within(day, from, to)
 }
 
-export const filterIsActive = (filter: FilterValue): boolean => {
-  switch (filter._tag) {
-    case "Text":
-      return filter.query.trim() !== ""
-    case "Options":
-      return filter.values.length > 0
-    case "NumberRange":
-      return filter.min !== null || filter.max !== null
-    case "DateRange":
-      return filter.from !== null || filter.to !== null
-    case "Boolean":
-      return true
-  }
-}
+export const filterIsActive = (filter: FilterValue): boolean =>
+  FilterValue.match(filter, {
+    Text: (text) => text.query.trim() !== "",
+    Options: (options) => options.values.length > 0,
+    NumberRange: (range) => range.min !== null || range.max !== null,
+    DateRange: (range) => range.from !== null || range.to !== null,
+    Boolean: () => true
+  })
 
 export const matchesFilter = (value: CellValue, filter: FilterValue): boolean => {
   if (!filterIsActive(filter)) return true
-  switch (filter._tag) {
-    case "Text":
-      return folded(cellText(value)).includes(folded(filter.query.trim()))
-    case "Options":
-      return asList(value).some((item) => filter.values.includes(item))
-    case "NumberRange":
-      return inNumberRange(value, filter.min, filter.max)
-    case "DateRange":
-      return inDateRange(value, filter.from, filter.to)
-    case "Boolean":
-      return value === filter.value
-  }
+
+  return FilterValue.match(filter, {
+    Text: (text) => folded(cellText(value)).includes(folded(text.query.trim())),
+    Options: (options) => asList(value).some((item) => options.values.includes(item)),
+    NumberRange: (range) => inNumberRange(value, range.min, range.max),
+    DateRange: (range) => inDateRange(value, range.from, range.to),
+    Boolean: (choice) => value === choice.value
+  })
 }
 
 export const matchesSearch = (text: string, search: string): boolean => {

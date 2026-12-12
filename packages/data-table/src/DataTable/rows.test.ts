@@ -1,6 +1,16 @@
 import { describe, expect, it } from "@effect/vitest"
-import { compareValues, filterIsActive, matchesFilter, matchesSearch, nextSort, queryRows, rowWindow } from "./rows.ts"
-import type { ColumnData, FilterValue } from "./rows.ts"
+import {
+  compareValues,
+  FilterKind,
+  FilterValue,
+  filterIsActive,
+  matchesFilter,
+  matchesSearch,
+  nextSort,
+  queryRows,
+  rowWindow
+} from "./rows.ts"
+import type { ColumnData } from "./rows.ts"
 
 type Game = {
   readonly id: string
@@ -20,12 +30,12 @@ const games: ReadonlyArray<Game> = [
 ]
 
 const columns: ReadonlyArray<ColumnData<Game>> = [
-  { id: "title", value: (game) => game.title, sortable: true, filter: { _tag: "Text" } },
-  { id: "system", value: (game) => game.system, filter: { _tag: "Options", options: [] } },
-  { id: "region", value: (game) => game.regions, filter: { _tag: "Options", options: [] } },
-  { id: "rating", value: (game) => game.rating, filter: { _tag: "NumberRange" } },
-  { id: "added", value: (game) => game.added, filter: { _tag: "DateRange" } },
-  { id: "verified", value: (game) => game.verified, filter: { _tag: "Boolean" } },
+  { id: "title", value: (game) => game.title, sortable: true, filter: FilterKind.Text() },
+  { id: "system", value: (game) => game.system, filter: FilterKind.Options({ options: [] }) },
+  { id: "region", value: (game) => game.regions, filter: FilterKind.Options({ options: [] }) },
+  { id: "rating", value: (game) => game.rating, filter: FilterKind.NumberRange() },
+  { id: "added", value: (game) => game.added, filter: FilterKind.DateRange() },
+  { id: "verified", value: (game) => game.verified, filter: FilterKind.Boolean() },
   { id: "cover" }
 ]
 
@@ -35,36 +45,36 @@ const none = { sort: null, search: "", filters: {} }
 
 describe("data table rows", () => {
   it("tells when a filter narrows anything", () => {
-    expect(filterIsActive({ _tag: "Text", query: "  " })).toBe(false)
-    expect(filterIsActive({ _tag: "Text", query: "z" })).toBe(true)
-    expect(filterIsActive({ _tag: "Options", values: [] })).toBe(false)
-    expect(filterIsActive({ _tag: "Options", values: ["gb"] })).toBe(true)
-    expect(filterIsActive({ _tag: "NumberRange", min: null, max: null })).toBe(false)
-    expect(filterIsActive({ _tag: "NumberRange", min: null, max: 3 })).toBe(true)
-    expect(filterIsActive({ _tag: "DateRange", from: null, to: null })).toBe(false)
-    expect(filterIsActive({ _tag: "DateRange", from: "2024-01-01", to: null })).toBe(true)
-    expect(filterIsActive({ _tag: "Boolean", value: false })).toBe(true)
+    expect(filterIsActive(FilterValue.cases.Text.make({ query: "  " }))).toBe(false)
+    expect(filterIsActive(FilterValue.cases.Text.make({ query: "z" }))).toBe(true)
+    expect(filterIsActive(FilterValue.cases.Options.make({ values: [] }))).toBe(false)
+    expect(filterIsActive(FilterValue.cases.Options.make({ values: ["gb"] }))).toBe(true)
+    expect(filterIsActive(FilterValue.cases.NumberRange.make({ min: null, max: null }))).toBe(false)
+    expect(filterIsActive(FilterValue.cases.NumberRange.make({ min: null, max: 3 }))).toBe(true)
+    expect(filterIsActive(FilterValue.cases.DateRange.make({ from: null, to: null }))).toBe(false)
+    expect(filterIsActive(FilterValue.cases.DateRange.make({ from: "2024-01-01", to: null }))).toBe(true)
+    expect(filterIsActive(FilterValue.cases.Boolean.make({ value: false }))).toBe(true)
   })
 
   it("matches text, options, ranges and booleans", () => {
-    expect(matchesFilter("Pokémon Red", { _tag: "Text", query: "pokemon" })).toBe(true)
-    expect(matchesFilter(null, { _tag: "Text", query: "x" })).toBe(false)
-    expect(matchesFilter(["eu", "us"], { _tag: "Options", values: ["us", "jp"] })).toBe(true)
-    expect(matchesFilter("gb", { _tag: "Options", values: ["nes"] })).toBe(false)
-    expect(matchesFilter(undefined, { _tag: "Options", values: ["nes"] })).toBe(false)
-    expect(matchesFilter(4, { _tag: "NumberRange", min: 3, max: 5 })).toBe(true)
-    expect(matchesFilter(2, { _tag: "NumberRange", min: 3, max: null })).toBe(false)
-    expect(matchesFilter(6, { _tag: "NumberRange", min: null, max: 5 })).toBe(false)
-    expect(matchesFilter(null, { _tag: "NumberRange", min: 1, max: null })).toBe(false)
-    expect(matchesFilter("2024-03-01T10:00:00Z", { _tag: "DateRange", from: "2024-01-01", to: "2024-12-31" })).toBe(
-      true
-    )
-    expect(matchesFilter(20200102, { _tag: "DateRange", from: "2021-01-01", to: null })).toBe(false)
-    expect(matchesFilter("", { _tag: "DateRange", from: "2021-01-01", to: null })).toBe(false)
-    expect(matchesFilter(true, { _tag: "DateRange", from: "2021-01-01", to: null })).toBe(false)
-    expect(matchesFilter(true, { _tag: "Boolean", value: true })).toBe(true)
-    expect(matchesFilter(false, { _tag: "Boolean", value: true })).toBe(false)
-    expect(matchesFilter(undefined, { _tag: "Text", query: "" })).toBe(true)
+    expect(matchesFilter("Pokémon Red", FilterValue.cases.Text.make({ query: "pokemon" }))).toBe(true)
+    expect(matchesFilter(null, FilterValue.cases.Text.make({ query: "x" }))).toBe(false)
+    expect(matchesFilter(["eu", "us"], FilterValue.cases.Options.make({ values: ["us", "jp"] }))).toBe(true)
+    expect(matchesFilter("gb", FilterValue.cases.Options.make({ values: ["nes"] }))).toBe(false)
+    expect(matchesFilter(undefined, FilterValue.cases.Options.make({ values: ["nes"] }))).toBe(false)
+    expect(matchesFilter(4, FilterValue.cases.NumberRange.make({ min: 3, max: 5 }))).toBe(true)
+    expect(matchesFilter(2, FilterValue.cases.NumberRange.make({ min: 3, max: null }))).toBe(false)
+    expect(matchesFilter(6, FilterValue.cases.NumberRange.make({ min: null, max: 5 }))).toBe(false)
+    expect(matchesFilter(null, FilterValue.cases.NumberRange.make({ min: 1, max: null }))).toBe(false)
+    expect(
+      matchesFilter("2024-03-01T10:00:00Z", FilterValue.cases.DateRange.make({ from: "2024-01-01", to: "2024-12-31" }))
+    ).toBe(true)
+    expect(matchesFilter(20200102, FilterValue.cases.DateRange.make({ from: "2021-01-01", to: null }))).toBe(false)
+    expect(matchesFilter("", FilterValue.cases.DateRange.make({ from: "2021-01-01", to: null }))).toBe(false)
+    expect(matchesFilter(true, FilterValue.cases.DateRange.make({ from: "2021-01-01", to: null }))).toBe(false)
+    expect(matchesFilter(true, FilterValue.cases.Boolean.make({ value: true }))).toBe(true)
+    expect(matchesFilter(false, FilterValue.cases.Boolean.make({ value: true }))).toBe(false)
+    expect(matchesFilter(undefined, FilterValue.cases.Text.make({ query: "" }))).toBe(true)
   })
 
   it("searches every word, ignoring case and accents", () => {
@@ -115,11 +125,13 @@ describe("data table rows", () => {
     expect(ids(queryRows({ ...none, search: "zelda" }, games, columns, (game) => game.title))).toEqual(["c", "d"])
     expect(ids(queryRows({ ...none, search: "zelda" }, games, columns))).toEqual(["a", "b", "c", "d"])
     const filters: Readonly<Record<string, FilterValue>> = {
-      region: { _tag: "Options", values: ["us"] },
-      verified: { _tag: "Boolean", value: true }
+      region: FilterValue.cases.Options.make({ values: ["us"] }),
+      verified: FilterValue.cases.Boolean.make({ value: true })
     }
     expect(ids(queryRows({ ...none, filters }, games, columns))).toEqual(["a", "c"])
-    expect(ids(queryRows({ ...none, filters: { gone: { _tag: "Text", query: "x" } } }, games, columns))).toEqual([])
+    expect(
+      ids(queryRows({ ...none, filters: { gone: FilterValue.cases.Text.make({ query: "x" }) } }, games, columns))
+    ).toEqual([])
   })
 
   it("windows rows around the view", () => {

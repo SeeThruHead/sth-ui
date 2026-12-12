@@ -1,3 +1,4 @@
+import { Predicate } from "effect"
 import * as stylex from "@stylexjs/stylex"
 import type { Components } from "@sth-ui/core/Ui.ts"
 import { Button } from "@sth-ui/core/components/Button/Button.ts"
@@ -7,7 +8,8 @@ import { sx } from "@sth-ui/core/styles/StylesApi.ts"
 import { space } from "@sth-ui/core/theme/tokens.stylex.ts"
 import type { Html, HtmlBuilder } from "foldkit/html"
 import { Message } from "./model.ts"
-import type { FilterKind, FilterOption, FilterValue } from "./rows.ts"
+import { BooleanFilter, DateRangeFilter, FilterKind, NumberRangeFilter, OptionsFilter, TextFilter } from "./rows.ts"
+import type { FilterOption, FilterValue } from "./rows.ts"
 
 export type FilterViewInput<M> = {
   readonly id: string
@@ -52,7 +54,7 @@ export const filterView = (components: Components) => {
       children: ["Clear filter"]
     })
     const text = () => {
-      const query = input.value?._tag === "Text" ? input.value.query : ""
+      const query = Predicate.isTagged(input.value, "Text") ? input.value.query : ""
 
       return [
         textInput(h, {
@@ -60,12 +62,12 @@ export const filterView = (components: Components) => {
           label: `${input.title} contains`,
           size: "xs",
           value: query,
-          onInput: (next) => changed({ _tag: "Text", query: next })
+          onInput: (next) => changed(TextFilter.make({ query: next }))
         })
       ]
     }
     const options = (choices: ReadonlyArray<FilterOption>) => {
-      const values = input.value?._tag === "Options" ? input.value.values : []
+      const values = Predicate.isTagged(input.value, "Options") ? input.value.values : []
 
       return [
         h.div(
@@ -76,14 +78,15 @@ export const filterView = (components: Components) => {
               size: "xs",
               label: choice.label,
               checked: values.includes(choice.value),
-              onChange: (checked) => changed({ _tag: "Options", values: toggledValue(values, choice.value, checked) })
+              onChange: (checked) =>
+                changed(OptionsFilter.make({ values: toggledValue(values, choice.value, checked) }))
             })
           )
         )
       ]
     }
     const numberRange = () => {
-      const range = input.value?._tag === "NumberRange" ? input.value : { min: null, max: null }
+      const range = Predicate.isTagged(input.value, "NumberRange") ? input.value : { min: null, max: null }
 
       return [
         h.div(sx(h, styles.range), [
@@ -93,7 +96,7 @@ export const filterView = (components: Components) => {
             size: "xs",
             type: "number",
             value: range.min === null ? "" : String(range.min),
-            onInput: (next) => changed({ _tag: "NumberRange", min: numberOrNull(next), max: range.max })
+            onInput: (next) => changed(NumberRangeFilter.make({ min: numberOrNull(next), max: range.max }))
           }),
           textInput(h, {
             id: fieldId("max"),
@@ -101,13 +104,13 @@ export const filterView = (components: Components) => {
             size: "xs",
             type: "number",
             value: range.max === null ? "" : String(range.max),
-            onInput: (next) => changed({ _tag: "NumberRange", min: range.min, max: numberOrNull(next) })
+            onInput: (next) => changed(NumberRangeFilter.make({ min: range.min, max: numberOrNull(next) }))
           })
         ])
       ]
     }
     const dateRange = () => {
-      const range = input.value?._tag === "DateRange" ? input.value : { from: null, to: null }
+      const range = Predicate.isTagged(input.value, "DateRange") ? input.value : { from: null, to: null }
 
       return [
         h.div(sx(h, styles.range), [
@@ -117,7 +120,7 @@ export const filterView = (components: Components) => {
             size: "xs",
             type: "date",
             value: range.from ?? "",
-            onInput: (next) => changed({ _tag: "DateRange", from: textOrNull(next), to: range.to })
+            onInput: (next) => changed(DateRangeFilter.make({ from: textOrNull(next), to: range.to }))
           }),
           textInput(h, {
             id: fieldId("to"),
@@ -125,18 +128,18 @@ export const filterView = (components: Components) => {
             size: "xs",
             type: "date",
             value: range.to ?? "",
-            onInput: (next) => changed({ _tag: "DateRange", from: range.from, to: textOrNull(next) })
+            onInput: (next) => changed(DateRangeFilter.make({ from: range.from, to: textOrNull(next) }))
           })
         ])
       ]
     }
     const boolean = () => {
-      const chosen = input.value?._tag === "Boolean" ? input.value.value : null
+      const chosen = Predicate.isTagged(input.value, "Boolean") ? input.value.value : null
       const choice = (label: string, value: boolean) =>
         button(h, {
           size: "compact-sm",
           variant: chosen === value ? "filled" : "default",
-          onClick: changed({ _tag: "Boolean", value }),
+          onClick: changed(BooleanFilter.make({ value })),
           children: [label]
         })
 
@@ -147,20 +150,14 @@ export const filterView = (components: Components) => {
         )
       ]
     }
-    const fields = (): ReadonlyArray<Html> => {
-      switch (input.kind._tag) {
-        case "Text":
-          return text()
-        case "Options":
-          return options(input.kind.options)
-        case "NumberRange":
-          return numberRange()
-        case "DateRange":
-          return dateRange()
-        case "Boolean":
-          return boolean()
-      }
-    }
+    const fields = (): ReadonlyArray<Html> =>
+      FilterKind.$match(input.kind, {
+        Text: text,
+        Options: (kind) => options(kind.options),
+        NumberRange: numberRange,
+        DateRange: dateRange,
+        Boolean: boolean
+      })
 
     return h.div(sx(h, styles.stack), [...fields(), clear])
   }

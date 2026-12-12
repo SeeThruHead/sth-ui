@@ -16,6 +16,7 @@ import {
   settingsOf,
   update
 } from "./model.ts"
+import { FilterKind, FilterValue } from "./rows.ts"
 import type { DataTableContext, Model } from "./model.ts"
 
 type Game = { readonly id: string; readonly title: string; readonly rating: number }
@@ -29,7 +30,7 @@ const games: ReadonlyArray<Game> = ["Alpha", "Bravo", "Charlie", "Delta", "Echo"
 const context: DataTableContext<Game> = {
   rows: games,
   columns: [
-    { id: "title", value: (game) => game.title, sortable: true, filter: { _tag: "Text" } },
+    { id: "title", value: (game) => game.title, sortable: true, filter: FilterKind.Text() },
     { id: "rating", value: (game) => game.rating, sortable: true }
   ],
   rowId: (game) => game.id,
@@ -81,12 +82,16 @@ describe("data table model", () => {
       OutMessage.SettingsChanged({ settings: { sort: { column: "rating", direction: "asc" }, hidden: [] } })
     ])
     expect(after(start, Message.ChangedSearch({ search: "ech" })).order).toEqual(["echo"])
-    const filtered = after(start, Message.ChangedFilter({ column: "title", filter: { _tag: "Text", query: "o" } }))
+    const filtered = after(
+      start,
+      Message.ChangedFilter({ column: "title", filter: FilterValue.cases.Text.make({ query: "o" }) })
+    )
     expect(filtered.order).toEqual(["bravo", "echo", "foxtrot"])
     expect(after(filtered, Message.ClearedFilter({ column: "title" })).filters).toEqual({})
     expect(after(filtered, Message.ClearedFilters()).order).toHaveLength(6)
     expect(
-      after(filtered, Message.ChangedFilter({ column: "title", filter: { _tag: "Text", query: "" } })).filters
+      after(filtered, Message.ChangedFilter({ column: "title", filter: FilterValue.cases.Text.make({ query: "" }) }))
+        .filters
     ).toEqual({})
   })
 
