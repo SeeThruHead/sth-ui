@@ -1,4 +1,4 @@
-import { Option, Schema } from "effect"
+import { Option, Schema, Predicate } from "effect"
 import * as Command from "foldkit/command"
 import type { Html, HtmlBuilder } from "foldkit/html"
 import { defineMessageUnion } from "foldkit/message"
@@ -91,19 +91,20 @@ const placed = (
   )
 
 const apply = (model: Model, out: View.OutMessage): Model => {
-  if (out._tag === "EventDropped")
+  if (Predicate.isTagged(out, "EventDropped"))
     return {
       ...model,
       events: placed(model, out.eventId, out.newStart, out.newEnd, out.resourceId),
       log: `Moved to ${out.newStart}`
     }
-  if (out._tag === "EventResized")
+  if (Predicate.isTagged(out, "EventResized"))
     return {
       ...model,
       events: placed(model, out.eventId, out.newStart, out.newEnd, Option.none()),
       log: `Now until ${out.newEnd}`
     }
-  if (out._tag === "SlotsSelected") return { ...model, log: `Selected ${out.rangeStart} to ${out.rangeEnd}` }
+  if (Predicate.isTagged(out, "SlotsSelected"))
+    return { ...model, log: `Selected ${out.rangeStart} to ${out.rangeEnd}` }
 
   return { ...model, log: out._tag }
 }

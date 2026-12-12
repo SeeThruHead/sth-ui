@@ -4,6 +4,7 @@ import { Story } from "foldkit/test"
 import { popoverOpened } from "@sth-ui/core/testing/popover.ts"
 import { listingOutMessages } from "@sth-ui/testing/Story.ts"
 import * as Interaction from "../DayView/interaction.ts"
+import * as View from "../DayView/model.ts"
 import { Change, gotView, init, Message, update } from "./model.ts"
 import type { Model } from "./model.ts"
 
@@ -20,7 +21,7 @@ const schedule = listingOutMessages((current: Model, sent: Message) => update(cu
 const start = init({ id: "s", date: "2025-01-15" })
 
 const interacted = (inner: Interaction.Message) =>
-  Message.GotView({ message: { _tag: "GotInteraction", message: inner } })
+  Message.GotView({ message: View.Message.GotInteraction({ message: inner }) })
 
 describe("schedule state, as Schedule's uncontrolled date and view", () => {
   it("starts on a week", () => {
@@ -87,10 +88,10 @@ describe("schedule state, as Schedule's uncontrolled date and view", () => {
     story(
       schedule,
       given(start),
-      message(Message.GotView({ message: { _tag: "OpenedMoreEvents", date: "2025-01-15" } })),
+      message(Message.GotView({ message: View.Message.OpenedMoreEvents({ date: "2025-01-15" }) })),
       model((current) => expect(current.views.moreDate).toBe("2025-01-15")),
       popoverOpened()
     )
-    expect(gotView({ _tag: "ToggledAgenda" })).toEqual(Message.GotView({ message: { _tag: "ToggledAgenda" } }))
+    expect(gotView(View.Message.ToggledAgenda())).toEqual(Message.GotView({ message: View.Message.ToggledAgenda() }))
   })
 })

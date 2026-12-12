@@ -1,5 +1,5 @@
 import * as stylex from "@stylexjs/stylex"
-import { Array as Arr, Function, Option } from "effect"
+import { Array as Arr, Function, Option, Predicate } from "effect"
 import type { Attribute, Html, HtmlBuilder } from "foldkit/html"
 import * as Mount from "foldkit/mount"
 import type { Child } from "@sth-ui/core/content.ts"
@@ -19,7 +19,7 @@ import type { EventOverlapMode } from "../dayLayout.ts"
 import { dateOf } from "../datetime.ts"
 import type { DateTimeString } from "../datetime.ts"
 import { gridOf, selectedSlots } from "../DayView/interaction.ts"
-import type { Interaction } from "../DayView/interaction.ts"
+import { Interaction } from "../DayView/interaction.ts"
 import { gotInteraction, Message as ViewMessage } from "../DayView/model.ts"
 import type { Message as ViewMessageType, Model as ViewModel } from "../DayView/model.ts"
 import { gestureFlags, WatchTimeGrid } from "../DayView/pointer.ts"
@@ -266,7 +266,7 @@ const timeGridParts = {
 const agenda = AgendaView({})
 
 const allDayDropDays = (interaction: Interaction, days: ReadonlyArray<DateString>): ReadonlyArray<DateString> => {
-  if (interaction._tag !== "Dragging") return []
+  if (!Predicate.isTagged(interaction, "Dragging")) return []
   if (interaction.target !== "midnight") return []
 
   return days.filter((day) => day >= dateOf(interaction.start) && day <= lastDayOf(interaction))
@@ -343,7 +343,7 @@ export const WeekView =
       part,
       forwarded,
       cascade: props.eventOverlapMode === "cascade",
-      interaction: props.model?.interaction.interaction ?? { _tag: "Idle" },
+      interaction: props.model?.interaction.interaction ?? Interaction.cases.Idle.make({}),
       selection: props.model === undefined ? Option.none() : selectedSlots(props.model.interaction),
       canDrag: (event) => interactive && props.withEventsDragAndDrop === true && (props.canDragEvent?.(event) ?? true),
       canResize: (event) => interactive && props.withEventResize === true && (props.canResizeEvent?.(event) ?? true),
@@ -418,7 +418,7 @@ export const WeekView =
         static: isStatic,
         hanging: event.position.hanging,
         draggable: column.canDrag(event),
-        dragging: column.interaction._tag === "Dragging" && column.interaction.eventId === event.id,
+        dragging: Predicate.isTagged(column.interaction, "Dragging") && column.interaction.eventId === event.id,
         renderEventBody: props.renderEventBody,
         renderEvent: props.renderEvent,
         ...(props.onEventClick === undefined || isStatic ? {} : { onClick: props.onEventClick(event) }),

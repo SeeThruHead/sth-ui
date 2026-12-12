@@ -1,5 +1,5 @@
 import * as stylex from "@stylexjs/stylex"
-import { Array as Arr, Function, Option } from "effect"
+import { Array as Arr, Function, Option, Predicate } from "effect"
 import type { Attribute, Html, HtmlBuilder } from "foldkit/html"
 import * as Mount from "foldkit/mount"
 import type { Message as PopoverMessage } from "@foldkit/ui/popover"
@@ -11,13 +11,13 @@ import type { GetStyles, PartAttributes, PartStyles } from "@sth-ui/core/styles/
 import { palette } from "@sth-ui/core/theme/palette.stylex.ts"
 import { accent, colors, fontSize, fontWeight, radius } from "@sth-ui/core/theme/tokens.stylex.ts"
 import type { DateString } from "@sth-ui/dates/date/date.ts"
-import { businessHoursState } from "../businessHours.ts"
+import { BusinessHoursState, businessHoursState } from "../businessHours.ts"
 import { clampIntervalMinutes, currentTimePosition, dayTimeIntervals } from "../dayLayout.ts"
 import type { DayPositionedEvent, DayTimeInterval } from "../dayLayout.ts"
 import { dateOf, minutesBetween } from "../datetime.ts"
 import type { DateTimeString } from "../datetime.ts"
 import { gridOf, selectedSlots } from "../DayView/interaction.ts"
-import type { Interaction } from "../DayView/interaction.ts"
+import { Interaction } from "../DayView/interaction.ts"
 import { gotInteraction, gotMoreEvents, Message as ViewMessages } from "../DayView/model.ts"
 import type { Message as ViewMessage, Model as ViewModel } from "../DayView/model.ts"
 import { gestureFlags, WatchTimeGrid } from "../DayView/pointer.ts"
@@ -296,24 +296,22 @@ export const timelineVarsFor = (props: TimelineOptions) =>
     [timelineVars.maxHeight, props.maxHeight === undefined ? undefined : sizeValue(props.maxHeight)]
   )
 
-const businessStyle = (state: ReturnType<typeof businessHoursState>) => {
-  if (state._tag === "Business") return [styles.business]
-  if (state._tag === "NonBusiness") return [styles.nonBusiness]
-  if (state._tag === "Partial") {
-    return [
+const businessStyle = (state: BusinessHoursState) =>
+  BusinessHoursState.$match(state, {
+    None: () => [],
+    Business: () => [styles.business],
+    NonBusiness: () => [styles.nonBusiness],
+    Partial: (partial) => [
       styles.partial,
-      setVars(["--business-hours-from", `${state.from}%`], ["--business-hours-to", `${state.to}%`])
+      setVars(["--business-hours-from", `${partial.from}%`], ["--business-hours-to", `${partial.to}%`])
     ]
-  }
-
-  return []
-}
+  })
 
 const continuesGroup = (row: ResourceRow) =>
   Option.exists(row.group, (group) => group.position === "middle" || group.position === "last")
 
 const draggedHere = (
-  interaction: Extract<Interaction, { _tag: "Dragging" }>,
+  interaction: typeof Interaction.cases.Dragging.Type,
   resource: ScheduleResource,
   date: DateString
 ) => Option.contains(interaction.resourceId, resource.id) && dateOf(interaction.start) === date
@@ -353,9 +351,9 @@ export const timeline = <M>(input: TimelineInput<M>): Html => {
   }
   const send = props.toParentMessage
   const interactive = send !== undefined && props.model !== undefined && !isStatic
-  const interaction: Interaction = props.model?.interaction.interaction ?? { _tag: "Idle" }
+  const interaction: Interaction = props.model?.interaction.interaction ?? Interaction.cases.Idle.make({})
   const selection = props.model === undefined ? Option.none() : selectedSlots(props.model.interaction)
-  const selectedResource = interaction._tag === "Selecting" ? interaction.resourceId : Option.none()
+  const selectedResource = Predicate.isTagged(interaction, "Selecting") ? interaction.resourceId : Option.none()
   const isSelected = (resource: ScheduleResource, date: DateString, index: number) =>
     Option.match(selection, {
       onNone: () => false,
@@ -401,7 +399,7 @@ export const timeline = <M>(input: TimelineInput<M>): Html => {
   }
 
   const eventNode = (date: DateString) => (event: DayPositionedEvent) => {
-    const resizing = interaction._tag === "Resizing" && interaction.eventId === event.id
+    const resizing = Predicate.isTagged(interaction, "Resizing") && interaction.eventId === event.id
     const left = resizing ? percentOf(date, interaction.start) : event.position.top
     const width = resizing ? percentOf(date, interaction.end) - left : event.position.height
     const lanes = event.position.overlaps > max
@@ -425,7 +423,7 @@ export const timeline = <M>(input: TimelineInput<M>): Html => {
           nowrap: true,
           static: isStatic,
           draggable: canDrag(event),
-          dragging: interaction._tag === "Dragging" && interaction.eventId === event.id,
+          dragging: Predicate.isTagged(interaction, "Dragging") && interaction.eventId === event.id,
           resizable: canResize(event),
           resizeAxis: "horizontal",
           resizing,
@@ -465,7 +463,7 @@ export const timeline = <M>(input: TimelineInput<M>): Html => {
   }
 
   const previewNode = (resource: ScheduleResource, date: DateString) => {
-    if (interaction._tag !== "Dragging") return []
+    if (!Predicate.isTagged(interaction, "Dragging")) return []
     const dragged = expanded.filter(
       (event) => event.id === interaction.eventId && draggedHere(interaction, resource, date)
     )

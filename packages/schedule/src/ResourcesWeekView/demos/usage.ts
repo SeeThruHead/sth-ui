@@ -1,4 +1,4 @@
-import { Option, Schema } from "effect"
+import { Option, Schema, Predicate } from "effect"
 import * as Command from "foldkit/command"
 import type { Html, HtmlBuilder } from "foldkit/html"
 import { defineMessageUnion } from "foldkit/message"
@@ -63,7 +63,7 @@ export const init = (): Model => ({
 })
 
 const apply = (model: Model, out: View.OutMessage): Model =>
-  out._tag === "EventDropped"
+  Predicate.isTagged(out, "EventDropped")
     ? {
         ...model,
         events: model.events.map((event) =>

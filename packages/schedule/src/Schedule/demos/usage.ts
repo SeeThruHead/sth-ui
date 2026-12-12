@@ -1,4 +1,4 @@
-import { Schema } from "effect"
+import { Schema, Predicate } from "effect"
 import * as Command from "foldkit/command"
 import type { Html, HtmlBuilder } from "foldkit/html"
 import { defineMessageUnion } from "foldkit/message"
@@ -23,8 +23,8 @@ export const init = (): Model => ({
 })
 
 const describe = (out: ScheduleModel.OutMessage) => {
-  if (out._tag === "DateChanged") return `Date ${out.date}`
-  if (out._tag === "ViewChanged") return `View ${out.view}`
+  if (Predicate.isTagged(out, "DateChanged")) return `Date ${out.date}`
+  if (Predicate.isTagged(out, "ViewChanged")) return `View ${out.view}`
 
   return out._tag
 }

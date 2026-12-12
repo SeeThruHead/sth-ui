@@ -29,8 +29,8 @@ const event = (id: number, start: string, end: string, extra: Partial<ScheduleEv
   ...extra
 })
 
-const byId = (
-  events: ReadonlyArray<{ readonly id: string | number; readonly position: { readonly [key: string]: unknown } }>,
+const byId = <Position>(
+  events: ReadonlyArray<{ readonly id: string | number; readonly position: Position }>,
   id: number
 ) => events.find((item) => item.id === id)?.position
 

@@ -1,5 +1,5 @@
 import * as stylex from "@stylexjs/stylex"
-import { Array as Arr, Function, Option } from "effect"
+import { Array as Arr, Function, Option, Predicate } from "effect"
 import type { Attribute, Html, HtmlBuilder } from "foldkit/html"
 import * as Mount from "foldkit/mount"
 import type { Child } from "@sth-ui/core/content.ts"
@@ -16,7 +16,7 @@ import { AgendaView } from "../AgendaView/AgendaView.ts"
 import type { AgendaViewPart } from "../AgendaView/AgendaView.ts"
 import { dateOf } from "../datetime.ts"
 import type { DateTimeString } from "../datetime.ts"
-import type { Interaction } from "../DayView/interaction.ts"
+import { Interaction } from "../DayView/interaction.ts"
 import { gotInteraction, gotMoreEvents, Message as ViewMessage } from "../DayView/model.ts"
 import type { Message as ViewMessageType, Model as ViewModel } from "../DayView/model.ts"
 import { gestureFlags, WatchTimeGrid } from "../DayView/pointer.ts"
@@ -206,13 +206,13 @@ const styles = stylex.create({
 const agenda = AgendaView({})
 
 const dropDays = (interaction: Interaction, days: ReadonlyArray<DateString>) => {
-  if (interaction._tag !== "Dragging") return []
+  if (!Predicate.isTagged(interaction, "Dragging")) return []
 
   return days.filter((day) => day >= dateOf(interaction.start) && day <= lastDayOf(interaction))
 }
 
 const selectedDays = (interaction: Interaction, day: DateString) => {
-  if (interaction._tag !== "SelectingDays") return false
+  if (!Predicate.isTagged(interaction, "SelectingDays")) return false
   const [first, last] = [interaction.anchor, interaction.current].toSorted()
 
   return day >= String(first) && day <= String(last)
@@ -250,7 +250,7 @@ export const MonthView =
     }
     const send = props.toParentMessage
     const interactive = send !== undefined && props.model !== undefined && !isStatic
-    const interaction: Interaction = props.model?.interaction.interaction ?? { _tag: "Idle" }
+    const interaction: Interaction = props.model?.interaction.interaction ?? Interaction.cases.Idle.make({})
     const allDays = weeks.flatMap((week) => week.days)
     const dropping = dropDays(interaction, allDays)
     const today = Option.getOrElse(Option.map(Option.fromNullishOr(props.now), dateOf), () => date)
@@ -318,7 +318,7 @@ export const MonthView =
         clipStart: segment.clipStart,
         clipEnd: segment.clipEnd,
         draggable: canDrag(segment.event),
-        dragging: interaction._tag === "Dragging" && interaction.eventId === segment.event.id,
+        dragging: Predicate.isTagged(interaction, "Dragging") && interaction.eventId === segment.event.id,
         renderEventBody: props.renderEventBody,
         renderEvent: props.renderEvent,
         ...(props.onEventClick === undefined || isStatic ? {} : { onClick: props.onEventClick(segment.event) }),

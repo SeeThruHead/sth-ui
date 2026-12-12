@@ -1,5 +1,5 @@
 import * as stylex from "@stylexjs/stylex"
-import { Function, Option } from "effect"
+import { Function, Option, Predicate } from "effect"
 import type { Attribute, Html, HtmlBuilder } from "foldkit/html"
 import * as Mount from "foldkit/mount"
 import type { Message as PopoverMessage } from "@foldkit/ui/popover"
@@ -13,7 +13,7 @@ import { accent, colors, fontSize, fontWeight } from "@sth-ui/core/theme/tokens.
 import { addMonths, dayOfWeek, endOfMonth, startOfMonth } from "@sth-ui/dates/date/date.ts"
 import type { DateString, DayOfWeek } from "@sth-ui/dates/date/date.ts"
 import { dateOf } from "../datetime.ts"
-import type { Interaction } from "../DayView/interaction.ts"
+import { Interaction } from "../DayView/interaction.ts"
 import { gotInteraction, gotMoreEvents, Message as ViewMessages } from "../DayView/model.ts"
 import type { Message as ViewMessage, Model as ViewModel } from "../DayView/model.ts"
 import { gestureFlags, WatchTimeGrid } from "../DayView/pointer.ts"
@@ -179,15 +179,11 @@ const continuesGroup = (row: ResourceRow) =>
 
 const within = (day: DateString, first: string, last: string) => day >= first && day <= last
 
-const dropMarked = (
-  interaction: Extract<Interaction, { _tag: "Dragging" }>,
-  resource: ScheduleResource,
-  day: DateString
-) =>
+const dropMarked = (interaction: typeof Interaction.cases.Dragging.Type, resource: ScheduleResource, day: DateString) =>
   Option.contains(interaction.resourceId, resource.id) && within(day, dateOf(interaction.start), lastDayOf(interaction))
 
 const selectMarked = (
-  interaction: Extract<Interaction, { _tag: "SelectingDays" }>,
+  interaction: typeof Interaction.cases.SelectingDays.Type,
   resource: ScheduleResource,
   day: DateString
 ) => {
@@ -197,9 +193,9 @@ const selectMarked = (
 }
 
 const marked = (interaction: Interaction, resource: ScheduleResource, day: DateString) => {
-  if (interaction._tag === "Dragging") return dropMarked(interaction, resource, day)
+  if (Predicate.isTagged(interaction, "Dragging")) return dropMarked(interaction, resource, day)
 
-  return interaction._tag === "SelectingDays" && selectMarked(interaction, resource, day)
+  return Predicate.isTagged(interaction, "SelectingDays") && selectMarked(interaction, resource, day)
 }
 
 export const ResourcesMonthView =
@@ -235,7 +231,7 @@ export const ResourcesMonthView =
     }
     const send = props.toParentMessage
     const interactive = send !== undefined && props.model !== undefined && !isStatic
-    const interaction: Interaction = props.model?.interaction.interaction ?? { _tag: "Idle" }
+    const interaction: Interaction = props.model?.interaction.interaction ?? Interaction.cases.Idle.make({})
     const today = Option.getOrElse(Option.map(Option.fromNullishOr(props.now), dateOf), () => date)
     const isToday = (day: DateString) => (props.highlightToday ?? true) && props.now !== undefined && day === today
     const canDrag = (event: EventData) =>
@@ -281,10 +277,10 @@ export const ResourcesMonthView =
         clipStart: segment.clipStart,
         clipEnd: segment.clipEnd,
         draggable: canDrag(segment.event),
-        dragging: interaction._tag === "Dragging" && interaction.eventId === segment.event.id,
+        dragging: Predicate.isTagged(interaction, "Dragging") && interaction.eventId === segment.event.id,
         resizable: canResize(segment.event),
         resizeAxis: "horizontal",
-        resizing: interaction._tag === "Resizing" && interaction.eventId === segment.event.id,
+        resizing: Predicate.isTagged(interaction, "Resizing") && interaction.eventId === segment.event.id,
         renderEventBody: props.renderEventBody,
         renderEvent: props.renderEvent,
         ...(props.onEventClick === undefined || isStatic ? {} : { onClick: props.onEventClick(segment.event) }),

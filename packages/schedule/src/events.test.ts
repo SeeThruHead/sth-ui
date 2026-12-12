@@ -21,7 +21,7 @@ describe("schedule data", () => {
     expect(Schema.decodeSync(ScheduleResourceGroup)({ label: "Floor", resourceIds: ["room"] }).resourceIds).toEqual([
       "room"
     ])
-    const invalid: unknown = { ...event, variant: "outline" }
+    const invalid = { ...event, variant: "outline" }
     expect(() => Schema.decodeUnknownSync(ScheduleEvent)(invalid)).toThrow()
   })
 })

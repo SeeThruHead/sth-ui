@@ -37,7 +37,7 @@ import {
 } from "../TimeGrid/TimeGrid.ts"
 import type { ColumnContext, GridSettings, TimeGridPart } from "../TimeGrid/TimeGrid.ts"
 import { timeGridVars } from "../TimeGrid/TimeGrid.stylex.ts"
-import { gridOf, selectedSlots } from "./interaction.ts"
+import { gridOf, Interaction, selectedSlots } from "./interaction.ts"
 import { gotInteraction, gotMoreEvents, Message as DayViewMessages } from "./model.ts"
 import type { Message as DayViewMessage, Model as DayViewModel } from "./model.ts"
 import { AgendaView } from "../AgendaView/AgendaView.ts"
@@ -244,7 +244,7 @@ export const DayView =
       part,
       forwarded,
       cascade,
-      interaction: props.model?.interaction.interaction ?? { _tag: "Idle" },
+      interaction: props.model?.interaction.interaction ?? Interaction.cases.Idle.make({}),
       selection: props.model === undefined ? Option.none() : selectedSlots(props.model.interaction),
       canDrag: (event) => interactive && props.withEventsDragAndDrop === true && (props.canDragEvent?.(event) ?? true),
       canResize: (event) => interactive && props.withEventResize === true && (props.canResizeEvent?.(event) ?? true),

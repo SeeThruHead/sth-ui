@@ -8,6 +8,7 @@ import {
   gridMinutes,
   gridOf,
   init,
+  Interaction,
   Message,
   OutMessage,
   resizeRange,
@@ -119,15 +120,16 @@ describe("day view interactions, as the drag, resize and slot select hooks", () 
       [drag("a", 125)],
       context,
       model((current) =>
-        expect(current.interaction).toEqual({
-          _tag: "Dragging",
-          eventId: "a",
-          target: "slot",
-          resourceId: none,
-          start: time("10:00:00"),
-          end: time("11:00:00"),
-          valid: true
-        })
+        expect(current.interaction).toEqual(
+          Interaction.cases.Dragging.make({
+            eventId: "a",
+            target: "slot",
+            resourceId: none,
+            start: time("10:00:00"),
+            end: time("11:00:00"),
+            valid: true
+          })
+        )
       )
     ))
 
@@ -192,15 +194,16 @@ describe("day view interactions, as the drag, resize and slot select hooks", () 
       [resize("a", "end")],
       context,
       model((current) =>
-        expect(current.interaction).toEqual({
-          _tag: "Resizing",
-          byDay: false,
-          eventId: "a",
-          edge: "end",
-          start: a.start,
-          end: a.end,
-          valid: true
-        })
+        expect(current.interaction).toEqual(
+          Interaction.cases.Resizing.make({
+            byDay: false,
+            eventId: "a",
+            edge: "end",
+            start: a.start,
+            end: a.end,
+            valid: true
+          })
+        )
       ),
       message(moveTo(150)),
       message(Message.Released()),
@@ -243,18 +246,24 @@ describe("day view interactions, as the drag, resize and slot select hooks", () 
 
   it("keeps an interaction whose event disappeared, then ends it quietly", () => {
     const dragging: Model = {
-      interaction: {
-        _tag: "Dragging",
+      interaction: Interaction.cases.Dragging.make({
         resourceId: none,
         eventId: "gone",
         target: "slot",
         start: "",
         end: "",
         valid: true
-      }
+      })
     }
     const resizing: Model = {
-      interaction: { _tag: "Resizing", byDay: false, eventId: "gone", edge: "end", start: "", end: "", valid: true }
+      interaction: Interaction.cases.Resizing.make({
+        byDay: false,
+        eventId: "gone",
+        edge: "end",
+        start: "",
+        end: "",
+        valid: true
+      })
     }
     from(
       dragging,

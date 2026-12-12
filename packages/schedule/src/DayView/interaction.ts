@@ -1,4 +1,4 @@
-import { Equal, Option, Schema } from "effect"
+import { Equal, Option, Schema, Predicate } from "effect"
 import { defineMessageUnion } from "foldkit/message"
 import { clampIntervalMinutes, timeSeconds } from "../dayLayout.ts"
 import { addMinutes, dateOf, minutesBetween, timeOf } from "../datetime.ts"
@@ -32,7 +32,7 @@ export const Interaction = Schema.Union([
     current: Schema.Int
   }),
   Schema.TaggedStruct("SelectingDays", { anchor: Schema.String, current: Schema.String, resourceId: Resource })
-])
+]).pipe(Schema.toTaggedUnion("_tag"))
 export type Interaction = typeof Interaction.Type
 
 export const Model = Schema.Struct({ interaction: Interaction })
@@ -112,7 +112,7 @@ export type InteractionContext = {
 
 export type Result = { readonly model: Model; readonly outMessages: ReadonlyArray<OutMessage> }
 
-export const init = (): Model => ({ interaction: { _tag: "Idle" } })
+export const init = (): Model => ({ interaction: Interaction.cases.Idle.make({}) })
 
 type Grid = {
   readonly date: string
@@ -223,7 +223,7 @@ export const selectionRange = (
 export type SelectedSlots = { readonly date: string; readonly first: number; readonly last: number }
 
 export const selectedSlots = (model: Model): Option.Option<SelectedSlots> =>
-  model.interaction._tag === "Selecting"
+  Predicate.isTagged(model.interaction, "Selecting")
     ? Option.some({
         date: model.interaction.date,
         first: Math.min(model.interaction.anchor, model.interaction.current),
@@ -321,14 +321,13 @@ const dragTo = (
   Option.map(eventById(context, eventId), (event) => {
     const range = rangeFor(context, event, date, minutes, target)
 
-    return {
-      _tag: "Dragging",
+    return Interaction.cases.Dragging.make({
       eventId,
       target,
       resourceId,
       ...range,
       valid: dropPlacement(context, event, range.start, range.end, resourceId).valid
-    }
+    })
   })
 
 export const dayResizeRange = (
@@ -349,7 +348,7 @@ export const dayResizeRange = (
 
 const resizeTo = (
   context: InteractionContext,
-  interaction: Extract<Interaction, { _tag: "Resizing" }>,
+  interaction: typeof Interaction.cases.Resizing.Type,
   date: string,
   minutes: number
 ): Option.Option<Interaction> =>
@@ -372,18 +371,19 @@ const startResize = (
   edge: Edge,
   byDay: boolean
 ): Option.Option<Interaction> =>
-  Option.map(eventById(context, eventId), (event) => ({
-    _tag: "Resizing",
-    eventId,
-    edge,
-    byDay,
-    start: event.start,
-    end: event.end,
-    valid: true
-  }))
+  Option.map(eventById(context, eventId), (event) =>
+    Interaction.cases.Resizing.make({
+      eventId,
+      edge,
+      byDay,
+      start: event.start,
+      end: event.end,
+      valid: true
+    })
+  )
 
 const movedDays = (
-  interaction: Extract<Interaction, { _tag: "SelectingDays" }>,
+  interaction: typeof Interaction.cases.SelectingDays.Type,
   date: string,
   resourceId: Resource
 ): Result => {
@@ -400,7 +400,7 @@ const moved = (
   resourceId: Resource
 ): Result => {
   const interaction = model.interaction
-  if (interaction._tag === "Dragging") {
+  if (Predicate.isTagged(interaction, "Dragging")) {
     return stay({
       interaction: Option.getOrElse(
         dragTo(context, interaction.eventId, date, minutes, interaction.target, resourceId),
@@ -408,20 +408,20 @@ const moved = (
       )
     })
   }
-  if (interaction._tag === "Resizing") {
+  if (Predicate.isTagged(interaction, "Resizing")) {
     return stay({
       interaction: Option.getOrElse(resizeTo(context, interaction, date, minutes), () => interaction)
     })
   }
-  if (interaction._tag === "SelectingDays") return movedDays(interaction, date, resourceId)
-  if (interaction._tag !== "Selecting") return stay(model)
+  if (Predicate.isTagged(interaction, "SelectingDays")) return movedDays(interaction, date, resourceId)
+  if (!Predicate.isTagged(interaction, "Selecting")) return stay(model)
   if (interaction.date !== date) return stay(model)
   if (!Equal.equals(interaction.resourceId, resourceId)) return stay(model)
 
   return stay({ interaction: { ...interaction, current: slotIndexAt(gridOf({ ...context, date }), minutes) } })
 }
 
-const dropped = (context: InteractionContext, interaction: Extract<Interaction, { _tag: "Dragging" }>): Result =>
+const dropped = (context: InteractionContext, interaction: typeof Interaction.cases.Dragging.Type): Result =>
   Option.match(eventById(context, interaction.eventId), {
     onNone: () => idle(),
     onSome: (event) => {
@@ -451,7 +451,7 @@ const dropped = (context: InteractionContext, interaction: Extract<Interaction, 
     }
   })
 
-const resized = (context: InteractionContext, interaction: Extract<Interaction, { _tag: "Resizing" }>): Result =>
+const resized = (context: InteractionContext, interaction: typeof Interaction.cases.Resizing.Type): Result =>
   Option.match(eventById(context, interaction.eventId), {
     onNone: () => idle(),
     onSome: (event) => {
@@ -476,7 +476,7 @@ const resized = (context: InteractionContext, interaction: Extract<Interaction, 
     }
   })
 
-const releasedDays = (interaction: Extract<Interaction, { _tag: "SelectingDays" }>): Result => {
+const releasedDays = (interaction: typeof Interaction.cases.SelectingDays.Type): Result => {
   if (interaction.anchor === interaction.current) return idle()
   const first = interaction.anchor < interaction.current ? interaction.anchor : interaction.current
   const last = interaction.anchor < interaction.current ? interaction.current : interaction.anchor
@@ -492,10 +492,10 @@ const releasedDays = (interaction: Extract<Interaction, { _tag: "SelectingDays" 
 
 const released = (model: Model, context: InteractionContext): Result => {
   const interaction = model.interaction
-  if (interaction._tag === "Dragging") return dropped(context, interaction)
-  if (interaction._tag === "Resizing") return resized(context, interaction)
-  if (interaction._tag === "SelectingDays") return releasedDays(interaction)
-  if (interaction._tag !== "Selecting") return idle()
+  if (Predicate.isTagged(interaction, "Dragging")) return dropped(context, interaction)
+  if (Predicate.isTagged(interaction, "Resizing")) return resized(context, interaction)
+  if (Predicate.isTagged(interaction, "SelectingDays")) return releasedDays(interaction)
+  if (!Predicate.isTagged(interaction, "Selecting")) return idle()
   if (interaction.anchor === interaction.current) return idle()
 
   return idle([
@@ -509,7 +509,7 @@ const released = (model: Model, context: InteractionContext): Result => {
 export const update = (model: Model, message: Message, context: InteractionContext): Result =>
   Message.match(message, {
     StartedDaySelect: ({ date, resourceId }) =>
-      stay({ interaction: { _tag: "SelectingDays", anchor: date, current: date, resourceId } }),
+      stay({ interaction: Interaction.cases.SelectingDays.make({ anchor: date, current: date, resourceId }) }),
     StartedDrag: ({ eventId, date, minutes, target, resourceId }) =>
       stay({
         interaction: Option.getOrElse(
@@ -522,7 +522,9 @@ export const update = (model: Model, message: Message, context: InteractionConte
     StartedSelect: ({ date, minutes, resourceId }) => {
       const index = slotIndexAt(gridOf({ ...context, date }), minutes)
 
-      return stay({ interaction: { _tag: "Selecting", date, resourceId, anchor: index, current: index } })
+      return stay({
+        interaction: Interaction.cases.Selecting.make({ date, resourceId, anchor: index, current: index })
+      })
     },
     MovedPointer: ({ date, minutes, resourceId }) => moved(model, context, date, minutes, resourceId),
     Released: () => released(model, context),

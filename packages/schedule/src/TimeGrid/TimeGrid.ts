@@ -1,5 +1,5 @@
 import * as stylex from "@stylexjs/stylex"
-import { Array as Arr, Effect, Option, Schema, Stream } from "effect"
+import { Array as Arr, Effect, Option, Schema, Stream, Predicate } from "effect"
 import type { Attribute, Html, HtmlBuilder } from "foldkit/html"
 import * as Mount from "foldkit/mount"
 import type { Child } from "@sth-ui/core/content.ts"
@@ -8,8 +8,7 @@ import type { GetStyles, PartAttributes, PartStyles } from "@sth-ui/core/styles/
 import { palette } from "@sth-ui/core/theme/palette.stylex.ts"
 import { accent, colors, fontSize, fontWeight, radius } from "@sth-ui/core/theme/tokens.stylex.ts"
 import type { DateString } from "@sth-ui/dates/date/date.ts"
-import { businessHoursState } from "../businessHours.ts"
-import type { BusinessHoursState } from "../businessHours.ts"
+import { BusinessHoursState, businessHoursState } from "../businessHours.ts"
 import { currentTimePosition } from "../dayLayout.ts"
 import type { DayPositionedEvent, DayTimeInterval } from "../dayLayout.ts"
 import { dateOf, minutesBetween } from "../datetime.ts"
@@ -157,7 +156,7 @@ const targetOf = (
   layout: Layout,
   key: string,
   cell: Cell,
-  groups: ReadonlyArray<ReadonlyArray<unknown>>
+  groups: ReadonlyArray<ReadonlyArray<Element>>
 ): Option.Option<Cell> => {
   if (layout === "flow") {
     return Option.map(
@@ -241,25 +240,24 @@ export const labelGroups = (slots: ReadonlyArray<DayTimeInterval>): ReadonlyArra
     return [...groups.slice(0, -1), { ...last, endTime: slot.endTime, slotsCount: last.slotsCount + 1 }]
   }, [])
 
-const businessStyle = (state: BusinessHoursState) => {
-  if (state._tag === "Business") return [timeGridStyles.business]
-  if (state._tag === "NonBusiness") return [timeGridStyles.nonBusiness]
-  if (state._tag === "Partial") {
-    return [
+const businessStyle = (state: BusinessHoursState) =>
+  BusinessHoursState.$match(state, {
+    None: () => [],
+    Business: () => [timeGridStyles.business],
+    NonBusiness: () => [timeGridStyles.nonBusiness],
+    Partial: (partial) => [
       timeGridStyles.partialBusiness,
-      setVars(["--business-hours-from", `${state.from}%`], ["--business-hours-to", `${state.to}%`])
+      setVars(["--business-hours-from", `${partial.from}%`], ["--business-hours-to", `${partial.to}%`])
     ]
-  }
+  })
 
-  return []
-}
-
-const businessData = <M>(h: HtmlBuilder<M>, state: BusinessHoursState) => {
-  if (state._tag === "Business") return [h.DataAttribute("business-hours", "")]
-  if (state._tag === "NonBusiness") return [h.DataAttribute("non-business-hours", "")]
-
-  return state._tag === "Partial" ? [h.DataAttribute("partial-business-hours", "")] : []
-}
+const businessData = <M>(h: HtmlBuilder<M>, state: BusinessHoursState) =>
+  BusinessHoursState.$match(state, {
+    None: () => [],
+    Business: () => [h.DataAttribute("business-hours", "")],
+    NonBusiness: () => [h.DataAttribute("non-business-hours", "")],
+    Partial: () => [h.DataAttribute("partial-business-hours", "")]
+  })
 
 export type GridSettings = {
   readonly slots: ReadonlyArray<DayTimeInterval>
@@ -307,7 +305,7 @@ const eventNode =
   <M>(ctx: ColumnContext<M>, date: DateString) =>
   (event: DayPositionedEvent) => {
     const interaction = ctx.interaction
-    const resizing = interaction._tag === "Resizing" && interaction.eventId === event.id
+    const resizing = Predicate.isTagged(interaction, "Resizing") && interaction.eventId === event.id
     const top = resizing ? percentOf(ctx, date, interaction.start) : event.position.top
     const height = resizing ? percentOf(ctx, date, interaction.end) - top : event.position.height
 
@@ -317,7 +315,7 @@ const eventNode =
       cascade: ctx.cascade,
       static: ctx.isStatic,
       draggable: ctx.canDrag(event),
-      dragging: interaction._tag === "Dragging" && interaction.eventId === event.id,
+      dragging: Predicate.isTagged(interaction, "Dragging") && interaction.eventId === event.id,
       resizable: ctx.canResize(event),
       resizing,
       invalid: resizing && !interaction.valid,
@@ -337,7 +335,7 @@ const eventNode =
 
 const previewNodes = <M>(ctx: ColumnContext<M>, date: DateString): ReadonlyArray<Html> => {
   const interaction = ctx.interaction
-  if (interaction._tag !== "Dragging") return []
+  if (!Predicate.isTagged(interaction, "Dragging")) return []
   if (interaction.target !== "slot") return []
   if (dateOf(interaction.start) !== date) return []
   const top = percentOf(ctx, date, interaction.start)
