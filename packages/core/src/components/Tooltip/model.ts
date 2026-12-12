@@ -1,5 +1,5 @@
 import * as FoldkitTooltip from "@foldkit/ui/tooltip"
-import { Duration, Effect, Option, Schema, Predicate } from "effect"
+import { Duration, Effect, Match, Option, Predicate, Schema } from "effect"
 import * as Command from "foldkit/command"
 import { defineMessageUnion } from "foldkit/message"
 
@@ -93,14 +93,12 @@ const closing = (model: Model, close: "LeftTrigger" | "BlurredTrigger"): Result 
   return deferred(model, close)
 }
 
-const fromTooltip = (model: Model, message: FoldkitTooltip.Message): Result => {
-  if (Predicate.isTagged(message, "LeftTrigger")) return closing(model, "LeftTrigger")
-  if (Predicate.isTagged(message, "BlurredTrigger")) return closing(model, "BlurredTrigger")
-  if (Predicate.isTagged(message, "EnteredTrigger")) return forwarded(cancelled(model), message)
-  if (Predicate.isTagged(message, "FocusedTrigger")) return forwarded(cancelled(model), message)
-
-  return forwarded(model, message)
-}
+const fromTooltip = (model: Model, message: FoldkitTooltip.Message): Result =>
+  Match.value(message).pipe(
+    Match.tag("LeftTrigger", "BlurredTrigger", (leaving) => closing(model, leaving._tag)),
+    Match.tag("EnteredTrigger", "FocusedTrigger", (arriving) => forwarded(cancelled(model), arriving)),
+    Match.orElse((other) => forwarded(model, other))
+  )
 
 const completed = (model: Model, version: number): Result => {
   if (version !== model.pendingCloseVersion) return { model, commands: [] }
