@@ -1,9 +1,9 @@
 import { Schema } from "effect"
 import { defineMessageUnion } from "foldkit/message"
 
-export type Serialize = (value: unknown, replacer: null, space: number) => string
+export type Serialize = (value: Schema.Json, replacer: null, space: number) => string
 
-export type Deserialize = (text: string) => unknown
+export type Deserialize = (text: string) => Schema.Json
 
 export const validateJson = (value: string, deserialize: Deserialize): boolean => {
   if (value.trim().length === 0) return true

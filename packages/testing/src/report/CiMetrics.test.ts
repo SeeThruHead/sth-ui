@@ -74,7 +74,10 @@ describe("CiMetrics", () => {
   it.effect("says which step failed when a call is refused", () =>
     Effect.gen(function* () {
       const { layer } = yield* answering(401, {})
-      const sent = yield* CiMetrics.use((metrics) => metrics.send({})).pipe(Effect.provide(layer), Effect.flip)
+      const sent = yield* CiMetrics.use((metrics) => metrics.send({ resourceLogs: [] })).pipe(
+        Effect.provide(layer),
+        Effect.flip
+      )
       assert.match(sent.message, /^CI metrics could not send the events: /)
       const read = yield* CiMetrics.use((metrics) => metrics.history("abc")).pipe(Effect.provide(layer), Effect.flip)
       assert.match(read.message, /^CI metrics could not read earlier failures from Loki: /)
@@ -91,7 +94,10 @@ describe("CiMetrics", () => {
         )
       )
       const layer = CiMetrics.layer(endpoints).pipe(Layer.provide(Layer.succeed(HttpClient.HttpClient, client)))
-      const error = yield* CiMetrics.use((metrics) => metrics.send({})).pipe(Effect.provide(layer), Effect.flip)
+      const error = yield* CiMetrics.use((metrics) => metrics.send({ resourceLogs: [] })).pipe(
+        Effect.provide(layer),
+        Effect.flip
+      )
       assert.strictEqual(error.step, "send the events")
     })
   )

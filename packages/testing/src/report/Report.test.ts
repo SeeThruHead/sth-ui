@@ -3,6 +3,7 @@ import { assert, describe, it } from "@effect/vitest"
 import { Effect, Layer, Ref, Schema } from "effect"
 import { CiMetrics, CiMetricsError } from "./CiMetrics.ts"
 import type { Prior } from "./Events.ts"
+import type { LogsRequest } from "./Otlp.ts"
 import { report } from "./Report.ts"
 import { toJson } from "../json.ts"
 
@@ -34,7 +35,7 @@ const prior: ReadonlyArray<Prior> = [
 
 const metrics = Effect.gen(function* () {
   const asked = yield* Ref.make<ReadonlyArray<string>>([])
-  const sent = yield* Ref.make<ReadonlyArray<unknown>>([])
+  const sent = yield* Ref.make<ReadonlyArray<LogsRequest>>([])
   const layer = Layer.succeed(
     CiMetrics,
     CiMetrics.of({
@@ -63,7 +64,9 @@ const Payload = Schema.Struct({
   )
 })
 
-const recordsOf = (payload: unknown): ReadonlyArray<Readonly<Record<string, string | number | undefined>>> =>
+const recordsOf = (
+  payload: LogsRequest | undefined
+): ReadonlyArray<Readonly<Record<string, string | number | undefined>>> =>
   (
     Schema.decodeSync(Schema.fromJsonString(Payload))(toJson(payload)).resourceLogs[0]?.scopeLogs[0]?.logRecords ?? []
   ).map((record) =>

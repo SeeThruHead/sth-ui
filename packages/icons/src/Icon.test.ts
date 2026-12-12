@@ -1,5 +1,6 @@
 import { describe, expect, it } from "@effect/vitest"
 import { inertHtml } from "foldkit/html"
+import type { Html } from "foldkit/html"
 import { icon } from "./Icon.ts"
 import { HouseIcon } from "./icons/HouseIcon.ts"
 import { Schema } from "effect"
@@ -21,7 +22,7 @@ const RenderedNode = Schema.Struct({
   children: Schema.Array(Schema.Struct({ data: Schema.Struct({ attrs: Attrs }) }))
 })
 
-const render = (node: unknown) =>
+const render = (node: Html) =>
   Schema.decodeSync(Schema.fromJsonString(RenderedNode))(Schema.encodeSync(Schema.fromJsonString(Schema.Unknown))(node))
 
 describe("icon", () => {

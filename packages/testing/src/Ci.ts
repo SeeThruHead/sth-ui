@@ -14,7 +14,7 @@ export const readQuarantine = (file: URL = quarantineFile): QuarantineList =>
 
 type Reporters = NonNullable<NonNullable<Config["test"]>["reporters"]>
 
-type ReporterEntry = Extract<Reporters, ReadonlyArray<unknown>>[number]
+type ReporterEntry = Extract<Reporters, ReadonlyArray<string | object>>[number]
 
 export const reportersOf = (config: Config): ReadonlyArray<ReporterEntry> => {
   const existing = config.test?.reporters

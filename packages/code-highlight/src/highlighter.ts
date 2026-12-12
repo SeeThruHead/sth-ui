@@ -18,7 +18,7 @@ export const normalizeCode = (code: string, options: { readonly withFirstLineInd
   options.withFirstLineIndentation === true ? code.replace(/^(?:[^\S\r\n]*\r?\n)+/u, "").trimEnd() : code.trim()
 
 export type HighlightJs = {
-  readonly getLanguage: (language: string) => unknown
+  readonly getLanguage: (language: string) => object | undefined
   readonly highlight: (code: string, options: { readonly language: string }) => { readonly value: string }
 }
 

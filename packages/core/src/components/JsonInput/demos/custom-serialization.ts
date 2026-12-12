@@ -1,3 +1,4 @@
+import type { Schema } from "effect"
 import type { Html, HtmlBuilder } from "foldkit/html"
 import type { Ui } from "../../../Ui.ts"
 import { inputsDemo } from "./inputs.ts"
@@ -5,12 +6,12 @@ import type { Message, Model } from "./inputs.ts"
 
 export { Message, Model } from "./inputs.ts"
 
-const lenient = (text: string): unknown => JSON.parse(text.replaceAll("'", '"'))
+const lenient = (text: string): Schema.Json => JSON.parse(text.replaceAll("'", '"'))
 
-const sorted = (value: unknown, _replacer: null, space: number): string =>
+const sorted = (value: Schema.Json, _replacer: null, space: number): string =>
   JSON.stringify(
     value,
-    (_key, inner: unknown) =>
+    (_key, inner: Schema.Json) =>
       inner !== null && typeof inner === "object" && !Array.isArray(inner)
         ? Object.fromEntries(Object.entries(inner).toSorted(([a], [b]) => a.localeCompare(b)))
         : inner,

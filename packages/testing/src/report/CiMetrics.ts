@@ -1,6 +1,7 @@
 import { Context, Effect, Layer, Redacted, Schema } from "effect"
 import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http"
 import type { Prior } from "./Events.ts"
+import type { LogsRequest } from "./Otlp.ts"
 
 export class CiMetricsError extends Schema.TaggedError<CiMetricsError, { readonly brand: unique symbol }>()(
   "CiMetricsError",
@@ -41,7 +42,7 @@ export class CiMetrics extends Context.Service<
   CiMetrics,
   {
     history(sha: string): Effect.Effect<ReadonlyArray<Prior>, CiMetricsError>
-    send(payload: unknown): Effect.Effect<void, CiMetricsError>
+    send(payload: LogsRequest): Effect.Effect<void, CiMetricsError>
   }
 >()("testing/CiMetrics") {
   static readonly layer = (endpoints: Endpoints) =>
@@ -60,7 +61,7 @@ export class CiMetrics extends Context.Service<
           return body.data.result.map((entry) => priorOf(entry.stream))
         })
 
-        const send = Effect.fn("CiMetrics.send")(function* (payload: unknown) {
+        const send = Effect.fn("CiMetrics.send")(function* (payload: LogsRequest) {
           yield* HttpClientRequest.post(endpoints.ingest).pipe(
             HttpClientRequest.bearerToken(Redacted.value(endpoints.ingestToken)),
             HttpClientRequest.bodyJsonUnsafe(payload),

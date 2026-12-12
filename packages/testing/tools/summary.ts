@@ -1,18 +1,21 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { argv, exit, stdout } from "node:process"
+import { Option, Schema } from "effect"
 import { breaches, describeSummary, summarize } from "../src/Pressure.ts"
-import { fromJson, toPrettyJson } from "../src/json.ts"
+import { toPrettyJson } from "../src/json.ts"
 
 const [reports = "/reports", mode = "report"] = argv.slice(2)
 
 const read = (path: string): string => (existsSync(path) ? readFileSync(path, "utf8") : "")
 
-const waitedMs = (admission: unknown): number => {
-  if (typeof admission !== "object" || admission === null) return 0
+const Admission = Schema.Struct({ waitedMs: Schema.optional(Schema.Finite) })
 
-  return "waitedMs" in admission ? Number(admission.waitedMs ?? 0) : 0
-}
+const waitedMs = (text: string): number =>
+  Option.match(Schema.decodeOption(Schema.fromJsonString(Admission))(text), {
+    onNone: () => 0,
+    onSome: (admission) => admission.waitedMs ?? 0
+  })
 
 const totalMb = Math.round(Number(/MemTotal:\s+(\d+) kB/.exec(read("/proc/meminfo"))?.[1] ?? 0) / 1024)
 
@@ -21,7 +24,7 @@ const governor = join(reports, "governor")
 const waits = existsSync(governor)
   ? readdirSync(governor)
       .filter((name) => name.endsWith(".json") && name !== "summary.json")
-      .map((name) => waitedMs(fromJson(read(join(governor, name)))))
+      .map((name) => waitedMs(read(join(governor, name))))
   : []
 
 const summary = summarize(read(join(governor, "samples.txt")), totalMb, waits, read(join(reports, "log.txt")))

@@ -1,3 +1,4 @@
+import type { Child } from "../../content.ts"
 import * as stylex from "@stylexjs/stylex"
 import type { Html, HtmlBuilder } from "foldkit/html"
 import { sx } from "../../styles/StylesApi.ts"
@@ -64,7 +65,8 @@ const optionOf =
         )
       : option(h, entry)
 
-const isError = (error: unknown): boolean => error !== undefined && error !== false && error !== null
+const isError = (error: boolean | Child | undefined): boolean =>
+  error !== undefined && error !== false && error !== null
 
 export const NativeSelect = (config: Parameters<ReturnType<typeof inputBase<"NativeSelect">>>[0]) => {
   const base = inputBase("NativeSelect")(config)

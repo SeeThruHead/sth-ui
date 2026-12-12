@@ -16,6 +16,8 @@ const value = (raw: string | number) => (typeof raw === "number" ? { doubleValue
 const attributes = (values: Readonly<Record<string, string | number>>) =>
   Object.entries(values).map(([key, raw]) => ({ key, value: value(raw) }))
 
+export type LogsRequest = ReturnType<typeof logsRequest>
+
 export const logsRequest = (events: ReadonlyArray<Event>, context: Context, nanos: bigint) => ({
   resourceLogs: [
     {

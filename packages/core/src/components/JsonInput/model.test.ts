@@ -1,3 +1,4 @@
+import { Predicate } from "effect"
 import { describe, expect, it } from "@effect/vitest"
 import { Story } from "foldkit/test"
 import { init, Message, OutMessage, update, validateJson } from "./model.ts"
@@ -53,8 +54,8 @@ describe("JsonInput update", () => {
       {
         value: "x",
         formatOnBlur: true,
-        deserialize: () => ["custom"],
-        serialize: (value) => `custom ${String(value)}`
+        deserialize: () => "custom",
+        serialize: (value) => `custom ${Predicate.isString(value) ? value : ""}`
       },
       expectOutMessage(OutMessage.Changed({ value: "custom custom" }))
     )

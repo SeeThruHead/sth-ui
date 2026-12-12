@@ -140,7 +140,7 @@ const pressed = <M>(props: RangeSliderProps<M>, x: number, y: number, target: Ev
   })
 
 export type RangeSliderRules = Pick<
-  RangeSliderProps<unknown>,
+  RangeSliderProps<never>,
   "minRange" | "maxRange" | "pushOnOverlap" | "marks" | "restrictToMarks" | "domain" | "orientation"
 >
 

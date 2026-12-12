@@ -1,3 +1,4 @@
+import type { Child } from "../../content.ts"
 import { Option, Predicate, Schema } from "effect"
 import * as Command from "foldkit/command"
 import { defineMessageUnion } from "foldkit/message"
@@ -216,12 +217,12 @@ export const moveTreeNode = <Node extends Branch<Node>>(
   })
 }
 
-export const nodeLabelText = (node: { readonly value: string; readonly label?: unknown }): string =>
+export const nodeLabelText = (node: { readonly value: string; readonly label?: Child }): string =>
   Predicate.isString(node.label) ? node.label : node.value
 
 export type TreeNodeFilter<Node> = (query: string, node: Node) => boolean
 
-export const defaultTreeNodeFilter = (query: string, node: { readonly value: string; readonly label?: unknown }) =>
+export const defaultTreeNodeFilter = (query: string, node: { readonly value: string; readonly label?: Child }) =>
   nodeLabelText(node).toLowerCase().includes(query.toLowerCase().trim())
 
 export const filterTreeData = <Node extends Branch<Node>>(

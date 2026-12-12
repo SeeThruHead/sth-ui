@@ -178,7 +178,7 @@ const whenTrue = <A>(condition: boolean, make: () => A): ReadonlyArray<A> => {
   return [make()]
 }
 
-const overlayStyle = (model: Model, layout: Layout<unknown>, stack: StackState) => {
+const overlayStyle = (model: Model, layout: Pick<Layout<never>, "transition">, stack: StackState) => {
   if (!stack.current) return styles.hidden
   if (stack.stack === undefined) return Transition.transitionStyle(model, { ...layout.transition, transition: "fade" })
 
