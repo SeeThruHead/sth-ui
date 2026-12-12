@@ -1,6 +1,6 @@
 import { Highlight } from "@tiptap/extension-highlight"
 import { StarterKit } from "@tiptap/starter-kit"
-import { Schema } from "effect"
+import { Schema, Predicate } from "effect"
 import * as Command from "foldkit/command"
 import type { Html, HtmlBuilder } from "foldkit/html"
 import { defineMessageUnion } from "foldkit/message"
@@ -41,7 +41,10 @@ const lifted = (result: Editor.Result, model: Model) => ({
   model: {
     ...model,
     editor: result.model,
-    html: result.outMessages.reduce((html, out) => (out._tag === "ChangedContent" ? out.html : html), model.html)
+    html: result.outMessages.reduce(
+      (html, out) => (Predicate.isTagged(out, "ChangedContent") ? out.html : html),
+      model.html
+    )
   },
   commands: result.commands.map((command) =>
     Command.mapMessage(command, (inner) => Message.GotEditor({ message: inner }))

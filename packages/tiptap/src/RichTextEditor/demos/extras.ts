@@ -1,7 +1,7 @@
 import { Details, DetailsContent, DetailsSummary } from "@tiptap/extension-details"
 import { InvisibleCharacters } from "@tiptap/extension-invisible-characters"
 import { StarterKit } from "@tiptap/starter-kit"
-import { Schema } from "effect"
+import { Schema, Predicate } from "effect"
 import * as Command from "foldkit/command"
 import type { Html, HtmlBuilder } from "foldkit/html"
 import { defineMessageUnion } from "foldkit/message"
@@ -43,7 +43,7 @@ export const update = (
         model: {
           editor: result.model,
           sourceCode: result.outMessages.reduce(
-            (active, out) => (out._tag === "SwitchedSourceCode" ? out.active : active),
+            (active, out) => (Predicate.isTagged(out, "SwitchedSourceCode") ? out.active : active),
             model.sourceCode
           )
         },

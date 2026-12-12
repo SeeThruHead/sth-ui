@@ -253,9 +253,11 @@ const opened = (model: Model): Model["link"] => ({
 
 const linkAfter = (model: Model, result: PopoverResult): Model["link"] => {
   const link = { ...model.link, popover: result.model }
-  if (result.outMessage?._tag === "Opened") return { ...opened(model), popover: result.model }
+  if (Predicate.isTagged(result.outMessage, "Opened")) return { ...opened(model), popover: result.model }
 
-  return result.outMessage?._tag === "Closed" ? { ...link, url: "", external: model.link.initialExternal } : link
+  return Predicate.isTagged(result.outMessage, "Closed")
+    ? { ...link, url: "", external: model.link.initialExternal }
+    : link
 }
 
 const linkPopover = (model: Model, result: PopoverResult): Result => ({
@@ -272,7 +274,7 @@ const colorPopover = (model: Model, result: PopoverResult): Result => ({
     color: {
       ...model.color,
       popover: result.model,
-      mode: result.outMessage?._tag === "Closed" ? "palette" : model.color.mode
+      mode: Predicate.isTagged(result.outMessage, "Closed") ? "palette" : model.color.mode
     }
   },
   commands: (result.commands ?? []).map((command) =>
@@ -289,10 +291,9 @@ const withCommand = (result: Result, command: Command.Command<Message>): Result 
 const tablePopover = (model: Model, result: PopoverResult): Result => ({
   model: {
     ...model,
-    table:
-      result.outMessage?._tag === "Closed"
-        ? { popover: result.model, columns: 0, rows: 0 }
-        : { ...model.table, popover: result.model }
+    table: Predicate.isTagged(result.outMessage, "Closed")
+      ? { popover: result.model, columns: 0, rows: 0 }
+      : { ...model.table, popover: result.model }
   },
   commands: (result.commands ?? []).map((command) =>
     Command.mapMessage(command, (message) => Message.GotTablePopover({ message }))
@@ -351,7 +352,7 @@ export const update = (model: Model, message: Message): Result =>
     GotColorPopover: ({ message: inner }) => colorPopover(model, Popover.update(model.color.popover, inner)),
     GotColorPicker: ({ message: inner }) => {
       const result = ColorPicker.update(model.color.picker, inner, { format: "hex" })
-      const changed = result.outMessages.flatMap((out) => (out._tag === "Changed" ? [out.value] : []))
+      const changed = result.outMessages.flatMap((out) => (Predicate.isTagged(out, "Changed") ? [out.value] : []))
 
       return {
         model: { ...model, color: { ...model.color, picker: result.model } },
@@ -374,7 +375,7 @@ export const update = (model: Model, message: Message): Result =>
       ),
     GotImageInput: ({ message: inner }) => {
       const result = FileInput.update(model.image, inner)
-      const files = result.outMessage?._tag === "Changed" ? result.outMessage.files : []
+      const files = Predicate.isTagged(result.outMessage, "Changed") ? result.outMessage.files : []
 
       return {
         model: { ...model, image: result.model },

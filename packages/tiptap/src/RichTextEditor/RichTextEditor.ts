@@ -12,7 +12,7 @@ import { controls } from "../controls.ts"
 import type { ControlName } from "../controls.ts"
 import { richTextEditorLabels } from "../labels.ts"
 import type { RichTextEditorLabels } from "../labels.ts"
-import { Option } from "effect"
+import { Data, Option, Predicate } from "effect"
 import { Button } from "@sth-ui/core/components/Button/Button.ts"
 import { TextInput } from "@sth-ui/core/components/Input/InputBase.ts"
 import { ActionIcon } from "@sth-ui/core/components/ActionIcon/ActionIcon.ts"
@@ -57,119 +57,127 @@ export type RichTextEditorPart =
 
 export type RichTextEditorVariant = "default" | "subtle"
 
-export type RichTextEditorControlItem<M> =
-  | { readonly _tag: "RichTextEditorNamedControl"; readonly name: ControlName }
-  | {
-      readonly _tag: "RichTextEditorControl"
-      readonly label: string
-      readonly children: ReadonlyArray<Child>
-      readonly active?: boolean
-      readonly interactive?: boolean
-      readonly disabled?: boolean
-      readonly onClick?: M
-    }
+export type RichTextEditorItem<M> = Data.TaggedEnum<{
+  RichTextEditorNamedControl: { readonly name: ControlName }
+  RichTextEditorControl: {
+    readonly label: string
+    readonly children: ReadonlyArray<Child>
+    readonly active?: boolean
+    readonly interactive?: boolean
+    readonly disabled?: boolean
+    readonly onClick?: M
+  }
+  RichTextEditorLinkControl: {
+    readonly icon?: Icon
+    readonly disableTooltips?: boolean
+    readonly popoverProps?: PopoverOptions
+  }
+  RichTextEditorSourceCodeControl: { readonly icon?: Icon }
+  RichTextEditorTableInsertControl: {
+    readonly icon?: Icon
+    readonly maxColumns?: number
+    readonly maxRows?: number
+    readonly withHeaderRow?: boolean
+    readonly popoverProps?: PopoverOptions
+  }
+  RichTextEditorImageUploadControl: { readonly icon?: Icon; readonly accept?: string }
+  RichTextEditorColorControl: { readonly color: string }
+  RichTextEditorColorPickerControl: {
+    readonly colors: ReadonlyArray<string>
+    readonly popoverProps?: PopoverOptions
+    readonly colorPickerProps?: ColorPickerOptions
+  }
+}>
 
-export type RichTextEditorLinkControl = {
-  readonly _tag: "RichTextEditorLinkControl"
-  readonly icon?: Icon
-  readonly disableTooltips?: boolean
-  readonly popoverProps?: PopoverOptions
-}
+const items = Data.taggedEnum<RichTextEditorItem<never>>()
 
-export type RichTextEditorSourceCodeControl = { readonly _tag: "RichTextEditorSourceCodeControl"; readonly icon?: Icon }
+export type RichTextEditorControlItem<M> = Data.TaggedEnum.Value<
+  RichTextEditorItem<M>,
+  "RichTextEditorNamedControl" | "RichTextEditorControl"
+>
 
-export type RichTextEditorTableInsertControl = {
-  readonly _tag: "RichTextEditorTableInsertControl"
-  readonly icon?: Icon
-  readonly maxColumns?: number
-  readonly maxRows?: number
-  readonly withHeaderRow?: boolean
-  readonly popoverProps?: PopoverOptions
-}
+export type RichTextEditorLinkControl = Data.TaggedEnum.Value<RichTextEditorItem<never>, "RichTextEditorLinkControl">
 
-export type RichTextEditorImageUploadControl = {
-  readonly _tag: "RichTextEditorImageUploadControl"
-  readonly icon?: Icon
-  readonly accept?: string
-}
+export type RichTextEditorSourceCodeControl = Data.TaggedEnum.Value<
+  RichTextEditorItem<never>,
+  "RichTextEditorSourceCodeControl"
+>
 
-export type RichTextEditorColorControl = { readonly _tag: "RichTextEditorColorControl"; readonly color: string }
+export type RichTextEditorTableInsertControl = Data.TaggedEnum.Value<
+  RichTextEditorItem<never>,
+  "RichTextEditorTableInsertControl"
+>
 
-export type RichTextEditorColorPickerControl = {
-  readonly _tag: "RichTextEditorColorPickerControl"
-  readonly colors: ReadonlyArray<string>
-  readonly popoverProps?: PopoverOptions
-  readonly colorPickerProps?: ColorPickerOptions
-}
+export type RichTextEditorImageUploadControl = Data.TaggedEnum.Value<
+  RichTextEditorItem<never>,
+  "RichTextEditorImageUploadControl"
+>
 
-export type RichTextEditorItem<M> =
-  | RichTextEditorControlItem<M>
-  | RichTextEditorLinkControl
-  | RichTextEditorColorControl
-  | RichTextEditorColorPickerControl
-  | RichTextEditorSourceCodeControl
-  | RichTextEditorTableInsertControl
-  | RichTextEditorImageUploadControl
+export type RichTextEditorColorControl = Data.TaggedEnum.Value<RichTextEditorItem<never>, "RichTextEditorColorControl">
 
-export type RichTextEditorControlsGroup<M> = {
-  readonly _tag: "RichTextEditorControlsGroup"
-  readonly children: ReadonlyArray<RichTextEditorItem<M>>
-}
+export type RichTextEditorColorPickerControl = Data.TaggedEnum.Value<
+  RichTextEditorItem<never>,
+  "RichTextEditorColorPickerControl"
+>
 
-export type RichTextEditorToolbar<M> = {
-  readonly _tag: "RichTextEditorToolbar"
-  readonly sticky?: boolean
-  readonly stickyOffset?: StyleValue
-  readonly children: ReadonlyArray<RichTextEditorControlsGroup<M> | RichTextEditorItem<M>>
-}
+export type RichTextEditorControlsGroup<M> = Data.TaggedEnum<{
+  RichTextEditorControlsGroup: { readonly children: ReadonlyArray<RichTextEditorItem<M>> }
+}>
 
-export type RichTextEditorContent = { readonly _tag: "RichTextEditorContent" }
+export type RichTextEditorSlot<M> = Data.TaggedEnum<{
+  RichTextEditorToolbar: {
+    readonly sticky?: boolean
+    readonly stickyOffset?: StyleValue
+    readonly children: ReadonlyArray<RichTextEditorControlsGroup<M> | RichTextEditorItem<M>>
+  }
+  RichTextEditorContent: {}
+}>
 
-export type RichTextEditorSlot<M> = RichTextEditorToolbar<M> | RichTextEditorContent
+export type RichTextEditorToolbar<M> = Data.TaggedEnum.Value<RichTextEditorSlot<M>, "RichTextEditorToolbar">
 
-export const richTextEditorControl = <M>(name: ControlName): RichTextEditorControlItem<M> => ({
-  _tag: "RichTextEditorNamedControl",
-  name
-})
+export type RichTextEditorContent = Data.TaggedEnum.Value<RichTextEditorSlot<never>, "RichTextEditorContent">
+
+export const richTextEditorControl = <M>(name: ControlName): RichTextEditorControlItem<M> =>
+  Data.taggedEnum<RichTextEditorItem<M>>().RichTextEditorNamedControl({ name })
 
 export const richTextEditorCustomControl = <M>(
-  control: Omit<Extract<RichTextEditorControlItem<M>, { readonly _tag: "RichTextEditorControl" }>, "_tag">
-): RichTextEditorControlItem<M> => ({ _tag: "RichTextEditorControl", ...control })
+  control: Omit<Data.TaggedEnum.Value<RichTextEditorItem<M>, "RichTextEditorControl">, "_tag">
+): RichTextEditorControlItem<M> => Data.taggedEnum<RichTextEditorItem<M>>().RichTextEditorControl(control)
 
-export const richTextEditorControlsGroup = <M>(
+export const richTextEditorControlsGroup = <M = never>(
   children: ReadonlyArray<RichTextEditorItem<M>>
-): RichTextEditorControlsGroup<M> => ({ _tag: "RichTextEditorControlsGroup", children })
+): RichTextEditorControlsGroup<M> =>
+  Data.taggedEnum<RichTextEditorControlsGroup<M>>().RichTextEditorControlsGroup({ children })
 
 export const richTextEditorSourceCodeControl = (
-  control: Omit<RichTextEditorSourceCodeControl, "_tag"> = {}
-): RichTextEditorSourceCodeControl => ({ _tag: "RichTextEditorSourceCodeControl", ...control })
+  control: Data.TaggedEnum.Args<RichTextEditorItem<never>, "RichTextEditorSourceCodeControl"> = {}
+): RichTextEditorSourceCodeControl => items.RichTextEditorSourceCodeControl(control)
 
 export const richTextEditorTableInsertControl = (
-  control: Omit<RichTextEditorTableInsertControl, "_tag"> = {}
-): RichTextEditorTableInsertControl => ({ _tag: "RichTextEditorTableInsertControl", ...control })
+  control: Data.TaggedEnum.Args<RichTextEditorItem<never>, "RichTextEditorTableInsertControl"> = {}
+): RichTextEditorTableInsertControl => items.RichTextEditorTableInsertControl(control)
 
 export const richTextEditorImageUploadControl = (
-  control: Omit<RichTextEditorImageUploadControl, "_tag"> = {}
-): RichTextEditorImageUploadControl => ({ _tag: "RichTextEditorImageUploadControl", ...control })
+  control: Data.TaggedEnum.Args<RichTextEditorItem<never>, "RichTextEditorImageUploadControl"> = {}
+): RichTextEditorImageUploadControl => items.RichTextEditorImageUploadControl(control)
 
-export const richTextEditorColorControl = (color: string): RichTextEditorColorControl => ({
-  _tag: "RichTextEditorColorControl",
-  color
-})
+export const richTextEditorColorControl = (color: string): RichTextEditorColorControl =>
+  items.RichTextEditorColorControl({ color })
 
 export const richTextEditorColorPickerControl = (
-  control: Omit<RichTextEditorColorPickerControl, "_tag">
-): RichTextEditorColorPickerControl => ({ _tag: "RichTextEditorColorPickerControl", ...control })
+  control: Data.TaggedEnum.Args<RichTextEditorItem<never>, "RichTextEditorColorPickerControl">
+): RichTextEditorColorPickerControl => items.RichTextEditorColorPickerControl(control)
 
 export const richTextEditorLinkControl = (
-  control: Omit<RichTextEditorLinkControl, "_tag"> = {}
-): RichTextEditorLinkControl => ({ _tag: "RichTextEditorLinkControl", ...control })
+  control: Data.TaggedEnum.Args<RichTextEditorItem<never>, "RichTextEditorLinkControl"> = {}
+): RichTextEditorLinkControl => items.RichTextEditorLinkControl(control)
 
-export const richTextEditorToolbar = <M>(
+export const richTextEditorToolbar = <M = never>(
   toolbar: Omit<RichTextEditorToolbar<M>, "_tag">
-): RichTextEditorToolbar<M> => ({ _tag: "RichTextEditorToolbar", ...toolbar })
+): RichTextEditorToolbar<M> => Data.taggedEnum<RichTextEditorSlot<M>>().RichTextEditorToolbar(toolbar)
 
-export const richTextEditorContent: RichTextEditorContent = { _tag: "RichTextEditorContent" }
+export const richTextEditorContent: RichTextEditorContent =
+  Data.taggedEnum<RichTextEditorSlot<never>>().RichTextEditorContent()
 
 export type RichTextEditorOptions = {
   readonly variant?: RichTextEditorVariant
@@ -350,7 +358,7 @@ type Described<M> = {
 
 const describe = <M>(context: Context<M>, item: RichTextEditorControlItem<M>): Described<M> => {
   const { props, labels } = context
-  if (item._tag === "RichTextEditorControl") {
+  if (Predicate.isTagged(item, "RichTextEditorControl")) {
     return {
       label: item.label,
       content: item.children,
@@ -701,16 +709,17 @@ const imageUploadNode = <M>(context: Context<M>, control: RichTextEditorImageUpl
       )
   })
 
-const groupItemNode = <M>(context: Context<M>, item: RichTextEditorItem<M>, position: Position): Html => {
-  if (item._tag === "RichTextEditorLinkControl") return linkNode(context, item, position)
-  if (item._tag === "RichTextEditorColorControl") return colorNode(context, item, position)
-  if (item._tag === "RichTextEditorColorPickerControl") return colorPickerNode(context, item, position)
-  if (item._tag === "RichTextEditorSourceCodeControl") return sourceCodeNode(context, item, position)
-  if (item._tag === "RichTextEditorTableInsertControl") return tableInsertNode(context, item, position)
-  if (item._tag === "RichTextEditorImageUploadControl") return imageUploadNode(context, item, position)
-
-  return controlNode(context, item, position)
-}
+const groupItemNode = <M>(context: Context<M>, item: RichTextEditorItem<M>, position: Position): Html =>
+  Data.taggedEnum<RichTextEditorItem<M>>().$match(item, {
+    RichTextEditorNamedControl: (named) => controlNode(context, named, position),
+    RichTextEditorControl: (control) => controlNode(context, control, position),
+    RichTextEditorLinkControl: (link) => linkNode(context, link, position),
+    RichTextEditorColorControl: (color) => colorNode(context, color, position),
+    RichTextEditorColorPickerControl: (picker) => colorPickerNode(context, picker, position),
+    RichTextEditorSourceCodeControl: (sourceCode) => sourceCodeNode(context, sourceCode, position),
+    RichTextEditorTableInsertControl: (tableInsert) => tableInsertNode(context, tableInsert, position),
+    RichTextEditorImageUploadControl: (imageUpload) => imageUploadNode(context, imageUpload, position)
+  })
 
 const groupNode = <M>(context: Context<M>, group: RichTextEditorControlsGroup<M>): Html =>
   context.h.div(
@@ -735,7 +744,9 @@ const toolbarNode = <M>(context: Context<M>, toolbar: RichTextEditorToolbar<M>):
       ...(toolbar.sticky === true ? [context.h.DataAttribute("sticky", "")] : [])
     ],
     toolbar.children.map((item) =>
-      item._tag === "RichTextEditorControlsGroup" ? groupNode(context, item) : groupItemNode(context, item, undefined)
+      Predicate.isTagged(item, "RichTextEditorControlsGroup")
+        ? groupNode(context, item)
+        : groupItemNode(context, item, undefined)
     )
   )
 
@@ -755,7 +766,7 @@ const contentNode = <M>(context: Context<M>): Html =>
   )
 
 const hasStickyToolbar = <M>(slot: RichTextEditorSlot<M>): boolean =>
-  slot._tag === "RichTextEditorToolbar" && slot.sticky === true
+  Predicate.isTagged(slot, "RichTextEditorToolbar") && slot.sticky === true
 
 export const RichTextEditor = (config: RichTextEditorComponents) => {
   const parts = {
@@ -781,7 +792,7 @@ export const RichTextEditor = (config: RichTextEditorComponents) => {
         h.DataAttribute("variant", variant)
       ],
       props.children.map((slot) =>
-        slot._tag === "RichTextEditorToolbar" ? toolbarNode(context, slot) : contentNode(context)
+        Predicate.isTagged(slot, "RichTextEditorToolbar") ? toolbarNode(context, slot) : contentNode(context)
       )
     )
   }

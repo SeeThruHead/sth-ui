@@ -154,7 +154,7 @@ const paragraphClass = (place: Place): string => {
   return className(typographic(place, styles.paragraph), placeholder, typographic(place, endOf(place)))
 }
 
-const headingOf = (level: unknown) => Option.getOrNull(Arr.get(headings, Number(level) - 1))
+const headingOf = (level: number) => Option.getOrNull(Arr.get(headings, level - 1))
 
 const blockClasses: Readonly<Record<string, (place: Place) => string>> = {
   paragraph: paragraphClass,
