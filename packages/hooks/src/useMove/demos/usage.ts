@@ -1,4 +1,4 @@
-import { Schema } from "effect"
+import { Schema, Predicate } from "effect"
 import type { Html, HtmlBuilder } from "foldkit/html"
 import { defineMessageUnion } from "foldkit/message"
 import * as Mount from "foldkit/mount"
@@ -15,9 +15,9 @@ export const init = (): Model => ({ x: 0.2, y: 0.6, active: false })
 
 export const update = (model: Model, message: Message): { readonly model: Model } => {
   const event = message.message
-  if (event._tag === "Moved") return { model: { ...model, x: event.x, y: event.y } }
-  if (event._tag === "ScrubStarted") return { model: { ...model, active: true } }
-  if (event._tag === "ScrubEnded") return { model: { ...model, active: false } }
+  if (Predicate.isTagged(event, "Moved")) return { model: { ...model, x: event.x, y: event.y } }
+  if (Predicate.isTagged(event, "ScrubStarted")) return { model: { ...model, active: true } }
+  if (Predicate.isTagged(event, "ScrubEnded")) return { model: { ...model, active: false } }
 
   return { model }
 }

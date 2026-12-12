@@ -1,4 +1,4 @@
-import { Schema } from "effect"
+import { Schema, Predicate } from "effect"
 import * as Command from "foldkit/command"
 import type { Html, HtmlBuilder } from "foldkit/html"
 import { defineMessageUnion } from "foldkit/message"
@@ -15,8 +15,8 @@ export type Message = typeof Message.Type
 export const init = (): Model => ({ color: "", error: "", supported: eyeDropperSupported() })
 
 const picked = (model: Model, result: BrowserMessage): Model => {
-  if (result._tag === "Picked") return { ...model, color: result.color, error: "" }
-  if (result._tag === "Failed") return { ...model, error: result.error }
+  if (Predicate.isTagged(result, "Picked")) return { ...model, color: result.color, error: "" }
+  if (Predicate.isTagged(result, "Failed")) return { ...model, error: result.error }
 
   return model
 }

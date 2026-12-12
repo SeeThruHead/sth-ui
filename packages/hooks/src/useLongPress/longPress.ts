@@ -1,4 +1,4 @@
-import { Data, Duration, Effect, Stream } from "effect"
+import { Data, Duration, Effect, Stream, Predicate } from "effect"
 
 export type PressAction = Data.TaggedEnum<{
   Down: { readonly x: number; readonly y: number }
@@ -94,7 +94,7 @@ export const longPressOn = (target: EventTarget, options: LongPressOptions = {})
   )
   const threshold = Duration.millis(options.threshold ?? 400)
   const withTimer = (action: PressAction, press: number): Stream.Stream<PressAction> =>
-    action._tag === "Down"
+    Predicate.isTagged(action, "Down")
       ? Stream.concat(
           Stream.succeed(action),
           Stream.fromEffect(Effect.sleep(threshold).pipe(Effect.as(PressAction.Elapsed({ press }))))
@@ -105,7 +105,7 @@ export const longPressOn = (target: EventTarget, options: LongPressOptions = {})
     Stream.mapAccum(
       () => 0,
       (presses: number, action: PressAction): readonly [number, ReadonlyArray<readonly [PressAction, number]>] => {
-        const next = action._tag === "Down" ? presses + 1 : presses
+        const next = Predicate.isTagged(action, "Down") ? presses + 1 : presses
 
         return [next, [[action, next]]]
       }

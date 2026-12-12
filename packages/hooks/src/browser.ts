@@ -1,4 +1,4 @@
-import { Duration, Effect, Option, Stream } from "effect"
+import { Data, Duration, Effect, Option, Stream } from "effect"
 import { colorSchemeChanges, darkQuery } from "./useColorScheme/colorScheme.ts"
 import type { ColorScheme } from "./useColorScheme/colorScheme.ts"
 import { idleChanges } from "./useIdle/idle.ts"
@@ -86,19 +86,22 @@ export const fullscreen: Stream.Stream<boolean> = Stream.suspend(() =>
 
 export const eyeDropperSupported = (): boolean => "EyeDropper" in window && !navigator.userAgent.includes("OPR")
 
-type Scrolled =
-  | { readonly _tag: "Scrolled"; readonly y: number }
-  | { readonly _tag: "Resizing" }
-  | { readonly _tag: "Resized" }
+type Scrolled = Data.TaggedEnum<{
+  Scrolled: { readonly y: number }
+  Resizing: {}
+  Resized: {}
+}>
+
+const Scrolled = Data.taggedEnum<Scrolled>()
 
 const scrolls: Stream.Stream<Scrolled> = Stream.suspend(() =>
   Stream.merge(
-    eventsOf(window, "scroll").pipe(Stream.map((): Scrolled => ({ _tag: "Scrolled", y: window.scrollY }))),
+    eventsOf(window, "scroll").pipe(Stream.map((): Scrolled => Scrolled.Scrolled({ y: window.scrollY }))),
     eventsOf(window, "resize").pipe(
       Stream.switchMap(() =>
         Stream.concat(
-          Stream.succeed<Scrolled>({ _tag: "Resizing" }),
-          Stream.fromEffect(Effect.sleep(Duration.millis(300)).pipe(Effect.as<Scrolled>({ _tag: "Resized" })))
+          Stream.succeed<Scrolled>(Scrolled.Resizing()),
+          Stream.fromEffect(Effect.sleep(Duration.millis(300)).pipe(Effect.as<Scrolled>(Scrolled.Resized())))
         )
       )
     )
@@ -107,16 +110,20 @@ const scrolls: Stream.Stream<Scrolled> = Stream.suspend(() =>
 
 type Direction = { readonly last: number; readonly resizing: boolean }
 
+type Scrolling = readonly [Direction, ReadonlyArray<"up" | "down">]
+
+const scrolledTo = (state: Direction, y: number): Scrolling =>
+  state.resizing ? [state, []] : [{ ...state, last: y }, [scrollDirectionOf(state.last, y)]]
+
 export const scrollDirection: Stream.Stream<"up" | "down"> = scrolls.pipe(
   Stream.mapAccum(
     (): Direction => ({ last: window.scrollY, resizing: false }),
-    (state: Direction, event: Scrolled): readonly [Direction, ReadonlyArray<"up" | "down">] => {
-      if (event._tag === "Resizing") return [{ ...state, resizing: true }, []]
-      if (event._tag === "Resized") return [{ ...state, resizing: false }, []]
-      if (state.resizing) return [state, []]
-
-      return [{ ...state, last: event.y }, [scrollDirectionOf(state.last, event.y)]]
-    }
+    (state: Direction, event: Scrolled): Scrolling =>
+      Scrolled.$match(event, {
+        Resizing: (): Scrolling => [{ ...state, resizing: true }, []],
+        Resized: (): Scrolling => [{ ...state, resizing: false }, []],
+        Scrolled: ({ y }) => scrolledTo(state, y)
+      })
   )
 )
 

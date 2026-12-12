@@ -1,4 +1,4 @@
-import { Schema } from "effect"
+import { Schema, Predicate } from "effect"
 import type { Html, HtmlBuilder } from "foldkit/html"
 import { defineMessageUnion } from "foldkit/message"
 import * as Mount from "foldkit/mount"
@@ -17,7 +17,7 @@ export const init = (): Model => ({ placed: { x: 0, y: 0 }, moving: { x: 0, y: 0
 
 export const update = (model: Model, message: Message): { readonly model: Model } => {
   const event = message.message
-  if (event._tag !== "Dragged") return { model }
+  if (!Predicate.isTagged(event, "Dragged")) return { model }
   if (event.tap) return { model: { ...model, taps: model.taps + 1 } }
   const [x, y] = event.movement
   if (event.last)

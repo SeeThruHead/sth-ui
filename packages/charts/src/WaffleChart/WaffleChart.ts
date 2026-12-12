@@ -1,5 +1,5 @@
 import * as stylex from "@stylexjs/stylex"
-import { Array as Arr } from "effect"
+import { Array as Arr, Predicate } from "effect"
 import type { Html, HtmlBuilder } from "foldkit/html"
 import { setDefinedVars, stylesApi, withDefaults } from "@sth-ui/core/styles/StylesApi.ts"
 import type { ComponentConfig, StylesApiProps } from "@sth-ui/core/styles/StylesApi.ts"
@@ -90,14 +90,14 @@ export const WaffleChart =
 
       return h.rect(
         [
-          ...getStyles("cell", styles.cell, filled._tag === "None" && styles.empty),
+          ...getStyles("cell", styles.cell, Predicate.isTagged(filled, "None") && styles.empty),
           h.Attribute("x", String(place.column * step)),
           h.Attribute("y", String(place.row * step)),
           h.Attribute("width", String(layout.cell)),
           h.Attribute("height", String(layout.cell)),
           h.Attribute("rx", radius),
           h.Attribute("ry", radius),
-          ...(filled._tag === "None"
+          ...(Predicate.isTagged(filled, "None")
             ? [h.DataAttribute("empty", "")]
             : [
                 h.Style({ fill: themeColor(filled.value[0].color) }),

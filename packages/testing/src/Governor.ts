@@ -16,7 +16,7 @@ import {
 import type { Grant, Kind, Machine, Profile } from "./Capacity.ts"
 import { hostProbe, readOrNothing } from "./Host.ts"
 import type { Probe } from "./Host.ts"
-import { Option } from "effect"
+import { Data, Option, Predicate } from "effect"
 import { fromJsonOption, toJson } from "./json.ts"
 
 export type { Probe } from "./Host.ts"
@@ -120,10 +120,13 @@ const takeLock = (lock: string, now: number): boolean => {
   }
 }
 
-type Attempt =
-  | { readonly _tag: "Busy" }
-  | { readonly _tag: "Wait"; readonly reason: string }
-  | { readonly _tag: "Admit"; readonly workers: number }
+type Attempt = Data.TaggedEnum<{
+  Busy: {}
+  Wait: { readonly reason: string }
+  Admit: { readonly workers: number }
+}>
+
+const Attempt = Data.taggedEnum<Attempt>()
 
 const attempt = (
   folder: string,
@@ -134,15 +137,15 @@ const attempt = (
   now: number
 ): Attempt => {
   const lock = join(folder, "lock")
-  if (!takeLock(lock, now)) return { _tag: "Busy" }
+  if (!takeLock(lock, now)) return Attempt.Busy()
   try {
     const decision = decide(want, kind, machine, grantsIn(folder), profile)
-    if (decision._tag === "Wait") return decision
+    if (Predicate.isTagged(decision, "Wait")) return decision
     const grant: Grant = { pid, kind, workers: decision.workers, mb: decision.mb }
     writeFileSync(join(folder, `${pid}.grant`), toJson(grant))
     process.once("exit", release.bind(undefined, join(folder, `${pid}.grant`)))
 
-    return { _tag: "Admit", workers: decision.workers }
+    return Attempt.Admit({ workers: decision.workers })
   } finally {
     rmSync(lock, { recursive: true, force: true })
   }
@@ -152,7 +155,7 @@ export const release = (file: string): void => rmSync(file, { force: true })
 
 const say = (text: string) => stderr.write(`ci-governor: ${text}\n`)
 
-export type Clock = { readonly now: () => number; readonly pause: (ms: number) => Promise<unknown> }
+export type Clock = { readonly now: () => number; readonly pause: (ms: number) => Promise<void> }
 
 export const realClock: Clock = { now: () => performance.timeOrigin + performance.now(), pause: (ms) => sleep(ms) }
 
@@ -173,7 +176,7 @@ const admitting = async (
   const profile = profileFor(machine, overridesOf(environment))
   const now = clock.now()
   const result = attempt(folder, want, kind, profile, machine, now)
-  if (result._tag === "Admit") {
+  if (Predicate.isTagged(result, "Admit")) {
     return {
       workers: result.workers,
       timeoutScale: timeoutScale(machine, profile),
@@ -183,7 +186,7 @@ const admitting = async (
       profile
     }
   }
-  const reason = result._tag === "Wait" ? result.reason : "another run is being admitted"
+  const reason = Predicate.isTagged(result, "Wait") ? result.reason : "another run is being admitted"
   const speak = now - waiting.spoke > 15_000
   if (speak) say(`waiting to start ${kind} tests: ${reason}`)
   await clock.pause(pauseMs())

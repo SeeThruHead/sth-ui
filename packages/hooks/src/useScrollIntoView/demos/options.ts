@@ -1,4 +1,4 @@
-import { Schema } from "effect"
+import { Schema, Predicate } from "effect"
 import * as Command from "foldkit/command"
 import type { Html, HtmlBuilder } from "foldkit/html"
 import { defineMessageUnion } from "foldkit/message"
@@ -39,7 +39,9 @@ export const update = (
       model: { status: "scrolling" },
       commands: [Command.mapMessage(scrollIntoViewOf("#missing", {}), got)]
     }),
-    Got: ({ message: result }) => ({ model: { status: result._tag === "ScrollFinished" ? "finished" : "cancelled" } })
+    Got: ({ message: result }) => ({
+      model: { status: Predicate.isTagged(result, "ScrollFinished") ? "finished" : "cancelled" }
+    })
   })
 
 export const view = (model: Model, h: HtmlBuilder<Message>, ui: Ui): Html =>

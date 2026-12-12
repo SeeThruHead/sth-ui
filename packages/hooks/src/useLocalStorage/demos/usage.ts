@@ -1,4 +1,4 @@
-import { Schema, Stream } from "effect"
+import { Schema, Stream, Predicate } from "effect"
 import * as Command from "foldkit/command"
 import type { Html, HtmlBuilder } from "foldkit/html"
 import { defineMessageUnion } from "foldkit/message"
@@ -37,7 +37,9 @@ export const update = (
     }),
     Removed: () => ({ model, commands: [Command.mapMessage(removeStorage({ kind: "localStorage", key }), got)] }),
     Stored: ({ color }) => ({ model: { ...model, color } }),
-    Got: ({ message: result }) => ({ model: { ...model, error: result._tag === "Failed" ? result.error : "" } })
+    Got: ({ message: result }) => ({
+      model: { ...model, error: Predicate.isTagged(result, "Failed") ? result.error : "" }
+    })
   })
 
 const colorOf = (stored: string | null) =>

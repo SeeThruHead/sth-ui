@@ -1,4 +1,4 @@
-import { Schema } from "effect"
+import { Schema, Predicate } from "effect"
 import * as Command from "foldkit/command"
 import type { Html, HtmlBuilder } from "foldkit/html"
 import { defineMessageUnion } from "foldkit/message"
@@ -24,10 +24,9 @@ export const update = (
       commands: [Command.mapMessage(fileDialog({ accept: "image/*" }), (result) => Message.Got({ message: result }))]
     }),
     Got: ({ message: result }) => ({
-      model:
-        result._tag === "FilesPicked"
-          ? { names: result.files.map(FoldkitFile.name), cancelled: false }
-          : { ...model, cancelled: true }
+      model: Predicate.isTagged(result, "FilesPicked")
+        ? { names: result.files.map(FoldkitFile.name), cancelled: false }
+        : { ...model, cancelled: true }
     })
   })
 

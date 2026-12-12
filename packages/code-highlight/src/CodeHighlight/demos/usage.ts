@@ -1,5 +1,5 @@
 import * as stylex from "@stylexjs/stylex"
-import { Schema } from "effect"
+import { Schema, Predicate } from "effect"
 import * as Command from "foldkit/command"
 import type { Html, HtmlBuilder } from "foldkit/html"
 import { defineMessageUnion } from "foldkit/message"
@@ -59,7 +59,7 @@ export const update = (
   const result = CodeHighlight.update(model[message.name], message.message)
   const events =
     result.outMessages
-      .map((out) => (out._tag === "TabChanged" ? `tab ${out.index}` : `expanded ${String(out.expanded)}`))
+      .map((out) => (Predicate.isTagged(out, "TabChanged") ? `tab ${out.index}` : `expanded ${String(out.expanded)}`))
       .at(-1) ?? model.events
 
   return {

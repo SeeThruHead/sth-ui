@@ -1,4 +1,4 @@
-import { Schema } from "effect"
+import { Schema, Predicate } from "effect"
 import * as Command from "foldkit/command"
 import type { Html, HtmlBuilder } from "foldkit/html"
 import { defineMessageUnion } from "foldkit/message"
@@ -20,7 +20,8 @@ export type Message = typeof Message.Type
 
 export const init = (): Model => ({ focused: 0, cell: 0, clicked: -1 })
 
-const focusedOf = (got: ElementMessage, fallback: number) => (got._tag === "RovingFocused" ? got.index : fallback)
+const focusedOf = (got: ElementMessage, fallback: number) =>
+  Predicate.isTagged(got, "RovingFocused") ? got.index : fallback
 
 export const update = (
   model: Model,

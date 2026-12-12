@@ -1,3 +1,4 @@
+import { Data, Predicate } from "effect"
 export type Kind = "node" | "browser"
 
 export type Machine = {
@@ -23,9 +24,12 @@ export type Profile = {
 
 export type Grant = { readonly pid: number; readonly kind: Kind; readonly workers: number; readonly mb: number }
 
-export type Decision =
-  | { readonly _tag: "Admit"; readonly workers: number; readonly mb: number }
-  | { readonly _tag: "Wait"; readonly reason: string }
+export type Decision = Data.TaggedEnum<{
+  Admit: { readonly workers: number; readonly mb: number }
+  Wait: { readonly reason: string }
+}>
+
+export const Decision = Data.taggedEnum<Decision>()
 
 export type Overrides = Readonly<Partial<Record<keyof Profile, number>>>
 
@@ -60,14 +64,14 @@ const pressureReason = (machine: Machine, profile: Profile): string | undefined 
 const fits = (want: number, kind: Kind, machine: Machine, grants: ReadonlyArray<Grant>, profile: Profile): Decision => {
   const each = perWorker(profile, kind)
   const freeWorkers = profile.workers - grants.reduce((sum, grant) => sum + grant.workers, 0)
-  if (freeWorkers < 1) return { _tag: "Wait", reason: `all ${profile.workers} workers are busy` }
+  if (freeWorkers < 1) return Decision.Wait({ reason: `all ${profile.workers} workers are busy` })
   const pressure = pressureReason(machine, profile)
-  if (pressure !== undefined) return { _tag: "Wait", reason: pressure }
+  if (pressure !== undefined) return Decision.Wait({ reason: pressure })
   const byMemory = Math.floor((machine.availableMb - profile.reserveMb) / each)
-  if (byMemory < 1) return { _tag: "Wait", reason: `only ${machine.availableMb} MB of memory is free` }
+  if (byMemory < 1) return Decision.Wait({ reason: `only ${machine.availableMb} MB of memory is free` })
   const workers = Math.max(1, Math.min(want, profile.perRun, freeWorkers, byMemory))
 
-  return { _tag: "Admit", workers, mb: workers * each }
+  return Decision.Admit({ workers, mb: workers * each })
 }
 
 export const decide = (
@@ -78,8 +82,8 @@ export const decide = (
   profile: Profile
 ): Decision => {
   const decision = fits(want, kind, machine, grants, profile)
-  if (decision._tag === "Wait" && grants.length === 0) {
-    return { _tag: "Admit", workers: 1, mb: perWorker(profile, kind) }
+  if (Predicate.isTagged(decision, "Wait") && grants.length === 0) {
+    return Decision.Admit({ workers: 1, mb: perWorker(profile, kind) })
   }
 
   return decision

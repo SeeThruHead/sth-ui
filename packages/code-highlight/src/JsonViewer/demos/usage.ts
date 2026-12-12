@@ -1,4 +1,4 @@
-import { Schema } from "effect"
+import { Schema, Predicate } from "effect"
 import * as Command from "foldkit/command"
 import type { Html, HtmlBuilder } from "foldkit/html"
 import { defineMessageUnion } from "foldkit/message"
@@ -55,11 +55,11 @@ export const update = (
 ): { readonly model: Model; readonly commands: ReadonlyArray<Command.Command<Message>> } => {
   const result = JsonViewer.update(model[message.name], message.message, { allExpanded: false })
   const selected = result.outMessages.reduce(
-    (last, out) => (out._tag === "ValueSelected" ? out.path.join(".") : last),
+    (last, out) => (Predicate.isTagged(out, "ValueSelected") ? out.path.join(".") : last),
     model.selected
   )
   const paths = result.outMessages.reduce(
-    (last, out) => (out._tag === "ExpandedPathsChanged" ? out.paths.length : last),
+    (last, out) => (Predicate.isTagged(out, "ExpandedPathsChanged") ? out.paths.length : last),
     model.paths
   )
 

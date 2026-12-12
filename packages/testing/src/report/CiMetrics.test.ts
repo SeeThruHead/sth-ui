@@ -1,5 +1,5 @@
 import { assert, describe, it } from "@effect/vitest"
-import { Effect, Layer, Redacted, Ref } from "effect"
+import { Effect, Layer, Redacted, Ref, Predicate } from "effect"
 import { HttpClient, HttpClientError, HttpClientResponse } from "effect/http"
 import type { HttpClientRequest } from "effect/http"
 import { CiMetrics, historyQuery } from "./CiMetrics.ts"
@@ -23,7 +23,7 @@ const answering = Effect.fnUntraced(function* (status: number, payload: unknown)
         method: request.method,
         url: url.toString(),
         auth: request.headers["authorization"] ?? "",
-        body: request.body._tag === "Uint8Array" ? new TextDecoder().decode(request.body.body) : ""
+        body: Predicate.isTagged(request.body, "Uint8Array") ? new TextDecoder().decode(request.body.body) : ""
       }
     ]).pipe(Effect.as(HttpClientResponse.fromWeb(request, new Response(toJson(payload), { status }))))
   )

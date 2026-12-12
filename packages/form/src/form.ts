@@ -277,7 +277,7 @@ const resetForm = (model: Model): Result => ({
   outMessages: [OutMessage.WasReset(), ...changed({ ...model, values: model.snapshot }, model.values)]
 })
 
-const fieldValidated = (model: Model, message: Extract<Message, { readonly _tag: "ValidatedField" }>): Result => {
+const fieldValidated = (model: Model, message: typeof Message.ValidatedField.Type): Result => {
   if (model.fieldGenerations[message.path] !== message.generation) return none(model)
 
   return none({

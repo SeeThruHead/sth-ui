@@ -1,4 +1,4 @@
-import { Schema, Stream } from "effect"
+import { Schema, Stream, Predicate } from "effect"
 import * as Command from "foldkit/command"
 import type { Html, HtmlBuilder } from "foldkit/html"
 import { defineMessageUnion } from "foldkit/message"
@@ -33,7 +33,9 @@ export const update = (
         )
       ]
     }),
-    Got: ({ message: result }) => ({ model: { ...model, error: result._tag === "Failed" ? result.error : "" } })
+    Got: ({ message: result }) => ({
+      model: { ...model, error: Predicate.isTagged(result, "Failed") ? result.error : "" }
+    })
   })
 
 export const subscriptions = Subscription.make<Model, Message>()((entry) => ({

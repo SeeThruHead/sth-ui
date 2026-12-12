@@ -42,9 +42,11 @@ export class ConflictingDependency extends Schema.TaggedError<
 
 export const packageName = "@seethruhead/sth-ui"
 
+type ExportTarget = string | { readonly types: string; readonly default: string }
+
 const entryIn = (folder: string) => ({ types: `./${folder}/lib/*.d.ts`, default: `./${folder}/lib/*.js` })
 
-export const combinedExports = (folders: ReadonlyArray<string>): Readonly<Record<string, unknown>> =>
+export const combinedExports = (folders: ReadonlyArray<string>): Readonly<Record<string, ExportTarget>> =>
   Object.fromEntries([
     ["./package.json", "./package.json"],
     ...folders.flatMap((folder) => [

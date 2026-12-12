@@ -1,4 +1,4 @@
-import { Schema } from "effect"
+import { Schema, Predicate } from "effect"
 import * as Command from "foldkit/command"
 import type { Html, HtmlBuilder } from "foldkit/html"
 import { defineMessageUnion } from "foldkit/message"
@@ -46,9 +46,9 @@ export const update = (
 ): { readonly model: Model; readonly commands: ReadonlyArray<Command.Command<Message>> } => {
   const result = Form.update(model.form, message.message, context)
   const saved = result.outMessages.flatMap((out) => {
-    if (out._tag === "SubmitSucceeded") return [`Saved ${toJson(out.values)}`]
+    if (Predicate.isTagged(out, "SubmitSucceeded")) return [`Saved ${toJson(out.values)}`]
 
-    return out._tag === "SubmitFailed" ? [Object.values(out.errors).join(", ")] : []
+    return Predicate.isTagged(out, "SubmitFailed") ? [Object.values(out.errors).join(", ")] : []
   })
 
   return {

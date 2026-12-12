@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 import {
   availableOf,
   cpusOf,
+  Decision,
   decide,
   defaultProfile,
   megabytes,
@@ -62,45 +63,50 @@ describe("the capacity of a machine", () => {
 
 describe("admitting a test run", () => {
   it("gives a run what it wants while CPUs and memory are free", () => {
-    expect(decide(4, "node", calm, [], profile)).toEqual({ _tag: "Admit", workers: 4, mb: 1800 })
-    expect(decide(64, "node", calm, [], profile)).toEqual({ _tag: "Admit", workers: 4, mb: 1800 })
-    expect(decide(64, "node", calm, [running(5)], profile)).toEqual({ _tag: "Admit", workers: 3, mb: 1350 })
-    expect(decide(64, "node", calm, [running(1)], profileFor(calm, { perRun: 8 }))).toEqual({
-      _tag: "Admit",
-      workers: 7,
-      mb: 3150
-    })
+    expect(decide(4, "node", calm, [], profile)).toEqual(Decision.Admit({ workers: 4, mb: 1800 }))
+    expect(decide(64, "node", calm, [], profile)).toEqual(Decision.Admit({ workers: 4, mb: 1800 }))
+    expect(decide(64, "node", calm, [running(5)], profile)).toEqual(Decision.Admit({ workers: 3, mb: 1350 }))
+    expect(decide(64, "node", calm, [running(1)], profileFor(calm, { perRun: 8 }))).toEqual(
+      Decision.Admit({
+        workers: 7,
+        mb: 3150
+      })
+    )
   })
 
   it("limits the workers to the memory that is left, and browsers need more", () => {
     const tight = { ...calm, availableMb: 4000 }
 
-    expect(decide(64, "node", tight, [running(1)], profile)).toEqual({ _tag: "Admit", workers: 3, mb: 1350 })
-    expect(decide(64, "browser", tight, [running(1)], profile)).toEqual({ _tag: "Admit", workers: 1, mb: 1200 })
+    expect(decide(64, "node", tight, [running(1)], profile)).toEqual(Decision.Admit({ workers: 3, mb: 1350 }))
+    expect(decide(64, "browser", tight, [running(1)], profile)).toEqual(Decision.Admit({ workers: 1, mb: 1200 }))
   })
 
   it("waits while every worker is busy, memory is short or the machine is under pressure", () => {
-    expect(decide(2, "node", calm, [running(8)], profile)).toEqual({ _tag: "Wait", reason: "all 8 workers are busy" })
-    expect(decide(2, "node", { ...calm, availableMb: 2500 }, [running(1)], profile)).toEqual({
-      _tag: "Wait",
-      reason: "only 2500 MB of memory is free"
-    })
-    expect(decide(2, "node", { ...calm, memoryPressure: 30 }, [running(1)], profile)).toEqual({
-      _tag: "Wait",
-      reason: "memory pressure is 30%"
-    })
-    expect(decide(2, "node", { ...calm, cpuPressure: 90 }, [running(1)], profile)).toEqual({
-      _tag: "Wait",
-      reason: "CPU pressure is 90%"
-    })
+    expect(decide(2, "node", calm, [running(8)], profile)).toEqual(Decision.Wait({ reason: "all 8 workers are busy" }))
+    expect(decide(2, "node", { ...calm, availableMb: 2500 }, [running(1)], profile)).toEqual(
+      Decision.Wait({
+        reason: "only 2500 MB of memory is free"
+      })
+    )
+    expect(decide(2, "node", { ...calm, memoryPressure: 30 }, [running(1)], profile)).toEqual(
+      Decision.Wait({
+        reason: "memory pressure is 30%"
+      })
+    )
+    expect(decide(2, "node", { ...calm, cpuPressure: 90 }, [running(1)], profile)).toEqual(
+      Decision.Wait({
+        reason: "CPU pressure is 90%"
+      })
+    )
   })
 
   it("always lets one run start with one worker when nothing else is running, so nothing waits forever", () => {
-    expect(decide(4, "browser", { ...calm, availableMb: 500, cpuPressure: 99 }, [], profile)).toEqual({
-      _tag: "Admit",
-      workers: 1,
-      mb: 1200
-    })
+    expect(decide(4, "browser", { ...calm, availableMb: 500, cpuPressure: 99 }, [], profile)).toEqual(
+      Decision.Admit({
+        workers: 1,
+        mb: 1200
+      })
+    )
   })
 
   it("gives tests more time the more the machine stalls on CPU and disk", () => {
